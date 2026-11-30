@@ -1,0 +1,8 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=0198C42AB9C6AD992D3D4DF0297CB0873CE4F91CC107F36A856117B7126EEC67
+'PathUAM.Phase.haar_cosine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Phase.haar_gram' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Phase.on_flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Phase.annihilator' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Phase.haar_character' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=5 expected=5 passed=True

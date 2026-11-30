@@ -1,0 +1,16 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=39F780E0C617BF7617795E1458C0FDBFCE1BBB73E27C06E8EFE455A2107D2ABE
+PathUAM/PathZZZZZSpectrumReadout.lean:65:35: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+PathUAM/PathZZZZZSpectrumReadout.lean:86:23: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZZZZZSpectrumReadout.lean:86:23: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+'PathUAM.OddSpectrum.uniform_of_odd_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddSpectrum.five_seven_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddSpectrum.uniform_of_trial_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=3 expected=3 passed=True

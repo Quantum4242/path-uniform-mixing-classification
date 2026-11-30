@@ -1,0 +1,25 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=740B4CFA5F18A3D364168FFAF990BE2EB8E0C64D072FAF4FD44B0C773EE4F2AF
+PathUAM/PathZZZZPolynomial.lean:133:37: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+PathUAM/PathZZZZPolynomial.lean:133:46: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+PathUAM/PathZZZZPolynomial.lean:134:37: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+PathUAM/PathZZZZPolynomial.lean:134:46: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+'PathUAM.OddMoments.X_eq_normSq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.exact_power_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.trial_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.path_moments_of_trial_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.frequency_zero_iff_dvd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.coeff_eq_rational' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=6 expected=6 passed=True

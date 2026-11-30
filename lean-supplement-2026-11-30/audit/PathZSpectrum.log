@@ -1,0 +1,43 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=BFCB1F739474169170BF03F6A2CE306974A01A437F6C2BC324066784E4F39081
+PathUAM/PathZSpectrum.lean:106:4: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZSpectrum.lean:106:4: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+PathUAM/PathZSpectrum.lean:181:2: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZSpectrum.lean:181:2: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+'PathUAM.Spectrum.adjacency_sine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Spectrum.wave_norm' depends on axioms: [propext, Classical.choice, Quot.sound]
+PathUAM/PathZSpectrum.lean:260:60: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZSpectrum.lean:260:75: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZSpectrum.lean:260:60: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+PathUAM/PathZSpectrum.lean:260:75: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+'PathUAM.Spectrum.sine_square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Spectrum.evolution_entry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Spectrum.diagonal_ensemble' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Spectrum.projector_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Spectrum.signed_projector_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+PathUAM/PathZSpectrum.lean:329:95: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZSpectrum.lean:329:95: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+'PathUAM.Spectrum.mixing_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Spectrum.target_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Spectrum.uniform_of_gap_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=10 expected=10 passed=True

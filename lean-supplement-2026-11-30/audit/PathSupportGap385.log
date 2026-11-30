@@ -1,0 +1,6 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=EFAA0F4955B36C09B4DD39F59D96C64391D7DB066BB3462099CA1DA55C64E270
+'PathUAM.Conductor385.four_slice_axis' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Conductor385.central_ten_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Conductor385.normalized385_axis' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=3 expected=3 passed=True

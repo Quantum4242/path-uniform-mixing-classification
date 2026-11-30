@@ -1,0 +1,7 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=0C3D19B6B0B4F9AB5F3943186AC49D4478BD00287128ABD4E6B3DAF3C57FCAED
+'PathUAM.AdditiveArray.rectangle' depends on axioms: [propext, Quot.sound]
+'PathUAM.AdditiveArray.fourth_zero' depends on axioms: [propext, Quot.sound]
+'PathUAM.AdditiveArray.at_most_one_implies_zero' depends on axioms: [propext, Quot.sound]
+'PathUAM.AdditiveArray.constant_opposite_axes' depends on axioms: [propext, Quot.sound]
+exit=0 audited=4 expected=4 passed=True

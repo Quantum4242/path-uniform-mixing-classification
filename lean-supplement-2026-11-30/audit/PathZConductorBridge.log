@@ -1,0 +1,14 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=37B95D528D67F9404093F387AF216B21879E8EFFC757933F650878C881711F8F
+PathUAM/PathZConductorBridge.lean:32:4: warning: `simp` already closes the goal
+
+Hint: Use `simp` instead of `simpa`:
+  [apply] simp [he'] at hh
+
+Note: This linter can be disabled with `set_option linter.unnecessarySimpa false`
+'PathUAM.ConductorBridge.large_block_exhausts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ConductorBridge.paired_card_even' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ConductorBridge.budget20_unit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ConductorBridge.axis_not_reduced' depends on axioms: [propext, Quot.sound]
+'PathUAM.ConductorBridge.normalized385_not_reduced' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=5 expected=5 passed=True

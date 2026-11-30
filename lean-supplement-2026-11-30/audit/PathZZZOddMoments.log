@@ -1,0 +1,8 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=BE83C6877AE7EF84F2A0C4819707D6DDAA46C57FD6AE023FF4969E21A369FA3D
+'PathUAM.OddMoments.code_weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.target_orthogonality' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.paired_energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.real_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.OddMoments.frequency_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=5 expected=5 passed=True

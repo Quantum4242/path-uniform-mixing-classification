@@ -1,0 +1,4 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=08E1CD4C1C556203A48DC02EAC687D54EE1CA49559C863931D44D20A67E0C24E
+'PathUAM.SupportBound.two_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=1 expected=1 passed=True

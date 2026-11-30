@@ -1,0 +1,8 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=F8E607842D0BF60BE86F3E75D92C95320B470DA9968DD7AFB6E9FDA6DEDA7834
+'PathUAM.RelativeCyclotomic.product_slices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelativeCyclotomic.two_prime_kernel_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelativeCyclotomic.prime_slices' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelativeCyclotomic.additive_of_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelativeCyclotomic.irreducible_of_coprime' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=5 expected=5 passed=True

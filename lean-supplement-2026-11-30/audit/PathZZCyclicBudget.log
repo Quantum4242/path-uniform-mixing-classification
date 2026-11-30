@@ -1,0 +1,74 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=85C872E4691A2D620F26E534BBAD64FFEDE02C1DC0CF9D8637A817A2EA2EE9B8
+PathUAM/PathZZCyclicBudget.lean:35:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+PathUAM/PathZZCyclicBudget.lean:48:5: warning: Variable name `hp` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hp
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+PathUAM/PathZZCyclicBudget.lean:156:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+PathUAM/PathZZCyclicBudget.lean:157:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+PathUAM/PathZZCyclicBudget.lean:158:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+PathUAM/PathZZCyclicBudget.lean:159:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+PathUAM/PathZZCyclicBudget.lean:172:50: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZZCyclicBudget.lean:175:39: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZZCyclicBudget.lean:252:33: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZZCyclicBudget.lean:172:50: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+PathUAM/PathZZCyclicBudget.lean:175:39: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+PathUAM/PathZZCyclicBudget.lean:252:33: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+'PathUAM.CyclicBudget.pair_of_divisors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.CyclicBudget.four_large_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.CyclicBudget.two_large_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.CyclicBudget.pair_candidate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.CyclicBudget.three_large_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.CyclicBudget.triple_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.CyclicBudget.triple_candidate' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=7 expected=7 passed=True

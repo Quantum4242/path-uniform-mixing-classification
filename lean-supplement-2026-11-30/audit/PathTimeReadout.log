@@ -1,0 +1,5 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=4729E898EBA0C48382CCC3F976C0E3DD424AD62CBF4B6E795241A233D6414AF8
+'PathUAM.Phase.dense_flow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Phase.finite_time_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=2 expected=2 passed=True

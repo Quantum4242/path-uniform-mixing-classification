@@ -1,0 +1,9 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=F8B0716DAB505EAA3F5A624439971404B53A1F79D7AF65FE429D258DD85D0658
+'PathUAM.SupportGap.row_variation_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.SupportGap.additive_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.SupportGap.equal_eval_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.SupportGap.equal_eval_35_singleton' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.SupportGap.kernel_35_small_constant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.SupportGap.two_fibers_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=6 expected=6 passed=True

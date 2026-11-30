@@ -1,0 +1,11 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=76105B34BEADD916E6AB0A8C5530B99AE9AF532034578421D6D0A2BD60B763DB
+'PathUAM.RelationTransport.minimal_image' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelationTransport.cyclic_array' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelationTransport.indexed_triple_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelationTransport.spectral_residue' depends on axioms: [propext, Quot.sound]
+'PathUAM.RelationTransport.spectral_no_collision' depends on axioms: [propext, Quot.sound]
+'PathUAM.RelationTransport.odd_signed_term' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelationTransport.odd_signed_relation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RelationTransport.reduced_no_collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=8 expected=8 passed=True

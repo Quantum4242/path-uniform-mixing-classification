@@ -1,0 +1,20 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=20F5BD4E7FF0E2CA27BB2A6940F3725CBA16FB718FC8217359DDF5EA452190F7
+PathUAM/PathZZShortGap.lean:181:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+PathUAM/PathZZShortGap.lean:185:25: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathZZShortGap.lean:185:25: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+'PathUAM.ShortGap.minimal_small_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ShortGap.even_short_zero_impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ShortGap.odd_spectral_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=3 expected=3 passed=True

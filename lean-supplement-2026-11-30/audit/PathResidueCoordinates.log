@@ -1,0 +1,6 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=B38E11AC2F44EFF982E351583766179748B8126EC2C6CAA1B4F3A2F25FFCCC1A
+'PathUAM.ResidueCoordinates.index_bijective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ResidueCoordinates.evaluation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ResidueCoordinates.cyclic_kernel_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=3 expected=3 passed=True

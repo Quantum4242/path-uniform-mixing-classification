@@ -1,0 +1,9 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=94996EFDB6D766AC972C45BE0C5D42D2A851211991B14AA47C36E0BF97FB949B
+'PathUAM.ConductorBudget.prime_choices' depends on axioms: [propext]
+'PathUAM.ConductorBudget.two_prime_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ConductorBudget.two_prime_products' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ConductorBudget.three_prime_factors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ConductorBudget.three_prime_product' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ConductorBudget.four_prime_exclusion' depends on axioms: [propext, Quot.sound]
+exit=0 audited=6 expected=6 passed=True

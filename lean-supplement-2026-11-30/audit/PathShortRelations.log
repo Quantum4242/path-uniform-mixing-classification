@@ -1,0 +1,9 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=4FCC55B32B551065B914AC93013A4E76AE0560A95703F76E99F70CD05F90474F
+'PathUAM.ShortRelations.mag_eq_abs' depends on axioms: [propext]
+'PathUAM.ShortRelations.anti35_unit_axes' depends on axioms: [propext, Quot.sound]
+'PathUAM.ShortRelations.sym35_unequal_axes' depends on axioms: [propext, Quot.sound]
+'PathUAM.ShortRelations.sym35_equal_axes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ShortRelations.support385' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ShortRelations.central385_no_weight5' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=6 expected=6 passed=True

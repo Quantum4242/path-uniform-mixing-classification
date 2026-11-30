@@ -1,0 +1,15 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=24AE0530BACF785B860761046E79FE0250A36A9C47DB9B023B104A1A54446684
+PathUAM/PathZNormalized385.lean:335:21: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+PathUAM/PathZNormalized385.lean:337:21: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+'PathUAM.Conductor385Closure.singleton_forces_symmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Conductor385Closure.signed_slices_excluded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Conductor385Closure.common_values' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Conductor385Closure.exclude_minimal_signed385' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=4 expected=4 passed=True

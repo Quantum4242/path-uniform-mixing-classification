@@ -1,0 +1,15 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=0C7591896AE862C36E0974BDBA28CB2299BB58AF216CE218A6F5CF953CE09670
+'PathUAM.Positivity.odd0_gap_num' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.odd0_non35_error_num' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.odd0_mult35_error_num' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.q35_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.q33_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.q39_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.odd_three_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.odd_three_extra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.even_err0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.even_err1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.even0_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Positivity.even1_base' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=12 expected=12 passed=True

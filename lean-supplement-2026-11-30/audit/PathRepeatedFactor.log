@@ -1,0 +1,7 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=2A8D9A2F795BB4A685D3514BDF9F095034FA4E2EFCE4AF287CF982ED960AC095
+'PathUAM.RepeatedFactor.minimal_one_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RepeatedFactor.reduced_squarefree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RepeatedFactor.independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.RepeatedFactor.residue_sums_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=4 expected=4 passed=True

@@ -1,0 +1,18 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=0DEFD84E510B8D2187978FF13D7B0DCD87C081F9259ADA2C04486338448A1847
+PathUAM/PathQ33.lean:28:29: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathQ33.lean:28:29: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+PathUAM/PathQ33.lean:52:9: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+PathUAM/PathQ33.lean:52:9: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+'PathUAM.Q33.square_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Q33.exact_margin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Q33.density_floor' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=3 expected=3 passed=True

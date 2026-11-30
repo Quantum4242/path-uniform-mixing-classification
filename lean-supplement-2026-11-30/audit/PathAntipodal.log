@@ -1,0 +1,7 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=78A56929969F35D4D6EEFFDB6FD1F78EF9622FB45B83A58E03F97FD7A0F4B34D
+'PathUAM.Antipodal.half_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Antipodal.shifted_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Antipodal.fold_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.Antipodal.fold_array' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=4 expected=4 passed=True

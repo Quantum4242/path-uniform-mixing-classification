@@ -1,0 +1,5 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=215C7013D6B1749404B897C8478F9B8E0C72D35EB0FB4FCF57465950FFA2CCE0
+'PathUAM.MixedConductor.coprime_tower_degree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.MixedConductor.tower_degree_385' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=2 expected=2 passed=True

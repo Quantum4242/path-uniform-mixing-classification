@@ -1,0 +1,6 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=E0994E3D6D57C9CBCAC541DFE08B9D5C0F718205F9B3E6862A04C251205EAD2A
+'PathUAM.CyclotomicKernel.aeval_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.CyclotomicKernel.degree_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.CyclotomicKernel.integer_array_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=3 expected=3 passed=True

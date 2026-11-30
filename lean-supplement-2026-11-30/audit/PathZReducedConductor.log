@@ -1,0 +1,21 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=FCA2E55B7D484172A373AAA48C21BD503B1CC11A9B35BDB3C70ED9C259EF3BBD
+PathUAM/PathZReducedConductor.lean:49:2: warning: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+PathUAM/PathZReducedConductor.lean:163:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+'PathUAM.ReducedConductor.coset_normal_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ReducedConductor.minimal_squarefree_coset' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ReducedConductor.odd_coset_center' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=3 expected=3 passed=True

@@ -1,0 +1,6 @@
+Lean (version 4.36.0, x86_64-w64-windows-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+sha256=98888BA115D3ABCF3F20693764C2560544A6D734F39C32AD44EB08BD6C14931B
+'PathUAM.ThreePrimeSupport.minimal_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ThreePrimeSupport.common_fiber_nonzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PathUAM.ThreePrimeSupport.bound_or_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit=0 audited=3 expected=3 passed=True
