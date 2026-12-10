@@ -173,6 +173,15 @@ jobs:
             cd lean-ci/workspace
             sha256sum --check --strict ../checkpoint-55/SHA256SUMS
           ) | tee lean-ci-evidence/effective-checkpoint55.log
+          (
+            cd lean-ci/checkpoint-55-repair1
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/checkpoint55-repair1-check.log
+          cp lean-ci/checkpoint-55-repair1/PathUAM/*.lean lean-ci/workspace/PathUAM/
+          (
+            cd lean-ci/workspace
+            sha256sum --check --strict ../checkpoint-55-repair1/SHA256SUMS
+          ) | tee lean-ci-evidence/effective-checkpoint55-repair1.log
           test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 55
           test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 288
           test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 315
@@ -208,7 +217,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-checkpoint-55-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lean-checkpoint-55-repair1-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             lean-ci/workspace/audit/*.log
