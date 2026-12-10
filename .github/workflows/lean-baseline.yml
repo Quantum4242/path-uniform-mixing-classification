@@ -139,6 +139,12 @@ jobs:
             cd lean-ci/workspace
             sha256sum --check --strict ../checkpoint-52/SHA256SUMS
           ) | tee lean-ci-evidence/effective-checkpoint52.log
+          (
+            cd lean-ci/checkpoint-52-repair1
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/repair52-check.log
+          install -m 644 lean-ci/checkpoint-52-repair1/PathUAM/PathZZZZZZZZZZZZZZZTargetCancellation.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZZZZTargetCancellation.lean
+          cmp lean-ci/checkpoint-52-repair1/PathUAM/PathZZZZZZZZZZZZZZZTargetCancellation.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZZZZTargetCancellation.lean
           test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 52
           test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 262
           test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 289
@@ -163,6 +169,7 @@ jobs:
           printf '%s  %s\n' '39e8bc18ae8919c3c91d658db33e530322b86c0a4dc4db1ccd1965f3df290161' 'PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean' | sha256sum --check --strict
           printf '%s  %s\n' '683e638b7daa34a144eb2aa8b496ea219b366fffb9cfd01624fec5379ec040a4' 'PathUAM/PathZZZZZZZZZZZZZOddSupport.lean' | sha256sum --check --strict
           printf '%s  %s\n' 'f18cb0b94e7d8b8c15f691115cc0d9d936f457f3920d0d81eccd569c4bd47eb7' 'PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean' | sha256sum --check --strict
+          printf '%s  %s\n' 'd345e5674c0483a9d211441d5c7b18884f8b6d573e8f3f36f61daf59f761434a' 'PathUAM/PathZZZZZZZZZZZZZZZTargetCancellation.lean' | sha256sum --check --strict
           lake env python3 verify_candidates.py 2>&1 | tee ../../lean-ci-evidence/build.log
           test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 53
           test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 53
@@ -172,7 +179,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-checkpoint-52-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lean-checkpoint-52-repair1-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             lean-ci/workspace/audit/*.log
