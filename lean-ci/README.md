@@ -1,20 +1,26 @@
-# Lean baseline cloud verification
+# Recovered 37-module checkpoint
 
-This branch reproduces the frozen 2026-11-30 checkpoint at commit
-`8a4655f9431466fe20f8055d4aced31b670e9676` before any new mathematical changes.
+The frozen 35-module checkpoint passed an independent Linux project build and
+named axiom audit in [Actions run 48488648602](https://github.com/Quantum4242/path-uniform-mixing-classification/actions/runs/48488648602).
+The arithmetic workflow also passed.
 
-The historical Windows evidence and all 35 Lean modules remain unchanged.
-The workflow verifies the 41 source/configuration hashes, uses Lean 4.36.0
-and the committed Mathlib revision, and builds the project in a fresh local
-kernel directory via the original verifier. The expected named audit inventory
-is 156 module-level declarations and 183 aggregate declarations. Only
-`propext`, `Classical.choice`, and `Quot.sound` are permitted. New logs are
-uploaded separately from the historical archive.
+This overlay restores two previously verified modules and the exact aggregate
+entry point and audit inventory from the maintainer's later Codex archive
+(`outputs/PathUAM-readout`). All four files match the archive's Git blob
+identities and SHA-256 hashes. The 35 underlying source files are unchanged.
+The historical Windows logs in the supplied archive record 37 successful
+modules, 165 module-level audit targets, 192 aggregate targets, and only
+standard permitted axioms. This is historical evidence; the new Linux
+verification is a separate run and must pass before promotion.
 
-This workflow is a reproduction attempt; a successful Linux run has not yet
-been claimed. It does not prove the general arithmetic classification, nor
-does it certify the later q=25 work absent from this checkpoint.
+The recovered theorem `PathUAM.Q25.uniform_twenty_four` establishes
+unconditional `Walk.UniformAverageMixing 24`. Its proof uses the complete
+q=25 relation lattice and exact kernel-checked Fourier budget with margin
+677539/576. The full arithmetic classification, including the remaining
+general-modulus arguments, is not yet machine-verified.
 
-Future mathematical batches should be prepared and reviewed together, with
-one CI run per coherent batch. Do not promote a failed build to verified
-status or overwrite the original evidence.
+The workflow assembles an ephemeral workspace from the frozen supplement
+and this overlay, retaining the old repository evidence untouched. It reuses
+the baseline's tested verifier and pinned toolchain/dependencies. Newly
+generated logs are separate Actions artifacts. No new mathematical proof is
+claimed in this recovery batch.

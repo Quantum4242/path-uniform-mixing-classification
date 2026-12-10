@@ -1,4 +1,4 @@
-name: Lean baseline kernel verification
+name: Lean restored checkpoint kernel verification
 
 on:
   push:
@@ -24,23 +24,33 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check frozen source inventory and isolate new logs
-        working-directory: lean-supplement-2026-11-30
+      - name: Check frozen baseline and recovered q25 sources
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p ../lean-ci-evidence
-          mv audit audit-original
-          mkdir audit
-          awk '$2 ~ /^(PathUAM\/.*\.lean|PathUAM\.lean|audit-targets\.txt|lean-toolchain|lakefile\.toml|lake-manifest\.json|verify\.ps1)$/' SHA256SUMS > ../lean-ci-evidence/checked-sources.sha256
-          test "$(wc -l < ../lean-ci-evidence/checked-sources.sha256)" -eq 41
-          sha256sum --check --strict ../lean-ci-evidence/checked-sources.sha256 | tee ../lean-ci-evidence/source-check.log
-          test "$(find PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 35
+          mkdir -p lean-ci-evidence lean-ci/workspace/audit
+          (
+            cd lean-supplement-2026-11-30
+            awk '$2 ~ /^(PathUAM\/.*\.lean|PathUAM\.lean|audit-targets\.txt|lean-toolchain|lakefile\.toml|lake-manifest\.json|verify\.ps1)$/' SHA256SUMS > ../lean-ci-evidence/baseline-sources.sha256
+            test "$(wc -l < ../lean-ci-evidence/baseline-sources.sha256)" -eq 41
+            sha256sum --check --strict ../lean-ci-evidence/baseline-sources.sha256
+          ) | tee lean-ci-evidence/baseline-check.log
+          (
+            cd lean-ci/checkpoint-37
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/recovered-check.log
+          cp -a lean-supplement-2026-11-30/PathUAM lean-ci/workspace/
+          cp lean-supplement-2026-11-30/{lean-toolchain,lakefile.toml,lake-manifest.json,verify.ps1} lean-ci/workspace/
+          cp lean-ci/checkpoint-37/PathUAM/*.lean lean-ci/workspace/PathUAM/
+          cp lean-ci/checkpoint-37/{PathUAM.lean,audit-targets.txt} lean-ci/workspace/
+          test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 37
+          test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 165
+          test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 192
 
       - name: Set up pinned Lean and Mathlib cache
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
-          lake-package-directory: lean-supplement-2026-11-30
+          lake-package-directory: lean-ci/workspace
           auto-config: "false"
           build: "false"
           test: "false"
@@ -49,21 +59,22 @@ jobs:
           use-github-cache: "false"
 
       - name: Fresh kernel build and named axiom audits
-        working-directory: lean-supplement-2026-11-30
+        working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env pwsh -NoProfile -File ./verify.ps1 -UseLakeEnv 2>&1 | tee ../lean-ci-evidence/build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 36
+          lake env pwsh -NoProfile -File ./verify.ps1 -UseLakeEnv 2>&1 | tee ../../lean-ci-evidence/build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 38
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 37
           grep -q '^exit=0' audit/aggregate.log
-          echo "35 modules and aggregate audit completed."
+          echo "37 modules and 192 aggregate audit targets completed."
 
       - name: Upload newly generated evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lean-checkpoint-37-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
-            lean-supplement-2026-11-30/audit/*.log
+            lean-ci/workspace/audit/*.log
           if-no-files-found: warn
