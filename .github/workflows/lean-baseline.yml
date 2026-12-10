@@ -1,4 +1,4 @@
-name: Lean large-prime family kernel verification
+name: Lean short-relation convolution verification
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check frozen baseline and both overlays
+      - name: Check frozen baseline and all overlays
         shell: bash
         run: |
           set -euo pipefail
@@ -43,15 +43,21 @@ jobs:
             cd lean-ci/checkpoint-40
             sha256sum --check --strict SHA256SUMS
           ) | tee lean-ci-evidence/new-check.log
+          (
+            cd lean-ci/checkpoint-43
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/relations-check.log
           cp -a lean-supplement-2026-11-30/PathUAM lean-ci/workspace/
           cp lean-supplement-2026-11-30/{lean-toolchain,lakefile.toml,lake-manifest.json,verify.ps1} lean-ci/workspace/
           cp lean-ci/checkpoint-37/PathUAM/*.lean lean-ci/workspace/PathUAM/
           cp lean-ci/checkpoint-37/{PathUAM.lean,audit-targets.txt} lean-ci/workspace/
           cp lean-ci/checkpoint-40/PathUAM/*.lean lean-ci/workspace/PathUAM/
           cp lean-ci/checkpoint-40/{PathUAM.lean,audit-targets.txt} lean-ci/workspace/
-          test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 40
-          test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 187
-          test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 214
+          cp lean-ci/checkpoint-43/PathUAM/*.lean lean-ci/workspace/PathUAM/
+          cp lean-ci/checkpoint-43/{PathUAM.lean,audit-targets.txt} lean-ci/workspace/
+          test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 43
+          test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 199
+          test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 226
 
       - name: Set up pinned Lean and Mathlib cache
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
@@ -70,16 +76,16 @@ jobs:
         run: |
           set -euo pipefail
           lake env pwsh -NoProfile -File ./verify.ps1 -UseLakeEnv 2>&1 | tee ../../lean-ci-evidence/build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 41
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 40
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 44
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 43
           grep -q '^exit=0' audit/aggregate.log
-          echo "40 modules and 214 aggregate audit targets completed."
+          echo "43 modules and 226 aggregate audit targets completed."
 
       - name: Upload newly generated evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-checkpoint-40-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lean-checkpoint-43-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             lean-ci/workspace/audit/*.log
