@@ -80,8 +80,13 @@ jobs:
           cp lean-ci/checkpoint-46-repair1/PathUAM/*.lean lean-ci/workspace/PathUAM/
           cp lean-ci/checkpoint-46-repair1/verify.ps1 lean-ci/workspace/
           cp lean-ci/checkpoint-46-repair2/PathUAM/*.lean lean-ci/workspace/PathUAM/
-          cp lean-ci/checkpoint-46-repair3/PathUAM/*.lean lean-ci/workspace/
-          cp lean-ci/checkpoint-46-repair4/PathUAM/*.lean lean-ci/workspace/PathUAM/
+          install -m 644 lean-ci/checkpoint-46-repair3/PathUAM/PathZZZZZZZZZRelationCorrection.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZRelationCorrection.lean
+          install -m 644 lean-ci/checkpoint-46-repair4/PathUAM/PathZZZZZZZZZZQ35Relations.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZQ35Relations.lean
+          cmp lean-ci/checkpoint-46-repair3/PathUAM/PathZZZZZZZZZRelationCorrection.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZRelationCorrection.lean
+          cmp lean-ci/checkpoint-46-repair4/PathUAM/PathZZZZZZZZZZQ35Relations.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZQ35Relations.lean
+          test ! -e lean-ci/workspace/PathZZZZZZZZZRelationCorrection.lean
+          test ! -e lean-ci/workspace/PathZZZZZZZZZZQ35Relations.lean
+          sha256sum lean-ci/workspace/PathUAM/PathZZZZZZZZZRelationCorrection.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZQ35Relations.lean | tee lean-ci-evidence/effective-repairs.sha256
           test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 46
           test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 212
           test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 239
@@ -102,6 +107,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          printf '%s  %s\n' 'd0f9f19d3c38e18b061423bcaf2f48c057a7ba491e9788172534b08d3ea12c08' 'PathUAM/PathZZZZZZZZZRelationCorrection.lean' '7e3b73a434746bf18dd09eb61edae1f0062f629b3d45cdef826546b132bc9fb6' 'PathUAM/PathZZZZZZZZZZQ35Relations.lean' | sha256sum --check --strict
           lake env pwsh -NoProfile -File ./verify.ps1 -UseLakeEnv 2>&1 | tee ../../lean-ci-evidence/build.log
           test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 47
           test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 46
@@ -112,7 +118,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-checkpoint-46-repair4-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lean-checkpoint-46-effective-repairs-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             lean-ci/workspace/audit/*.log
