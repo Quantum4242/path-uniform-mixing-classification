@@ -219,6 +219,16 @@ jobs:
             cd lean-ci/workspace
             sha256sum --check --strict ../checkpoint-60-repair2/SHA256SUMS
           ) | tee lean-ci-evidence/effective-checkpoint60-repair2.log
+          (
+            cd lean-ci/checkpoint-60-repair3
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/checkpoint60-repair3-check.log
+          cp lean-ci/checkpoint-60-repair3/PathUAM/*.lean lean-ci/workspace/PathUAM/
+          cp lean-ci/checkpoint-60-repair3/verify_candidates.py lean-ci/workspace/
+          (
+            cd lean-ci/workspace
+            sha256sum --check --strict ../checkpoint-60-repair3/SHA256SUMS
+          ) | tee lean-ci-evidence/effective-checkpoint60-repair3.log
           test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 60
           test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 322
           test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 349
@@ -245,7 +255,7 @@ jobs:
           printf '%s  %s\n' 'f18cb0b94e7d8b8c15f691115cc0d9d936f457f3920d0d81eccd569c4bd47eb7' 'PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean' | sha256sum --check --strict
           printf '%s  %s\n' '305637c7af02d9de9f42e223d6382f49b4aefc7e32b39af72ff735f50bdb9cc3' 'PathUAM/PathZZZZZZZZZZZZZZZTargetCancellation.lean' | sha256sum --check --strict
           printf '%s  %s\n' '754e8333ac0024528ff7f4a7ec143192e2cebed039b5a041d6da2020c2daa039' 'PathUAM/PathZZZZZZZZZZZZZZZZZClassCosts.lean' | sha256sum --check --strict
-          lake env python3 verify_candidates.py 2>&1 | tee ../../lean-ci-evidence/build.log
+          lake env python3 verify_candidates.py --jobs 2 2>&1 | tee ../../lean-ci-evidence/build.log
           test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 61
           test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 61
           echo "60 modules and 349 aggregate audit targets completed."
