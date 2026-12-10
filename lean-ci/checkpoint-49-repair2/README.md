@@ -1,0 +1,1 @@
+Run 48536768039 passed 48 of 49 modules, including all OddSupport and OddCostBounds audits. OccupancyBound.ways_bound passed, and the remaining four declarations encountered ambiguous Vec aliases. Qualify the four binders as OddSupport.Vec; the types are definitionally identical. No mathematical statements or audit targets changed. Await fresh kernel verification.
