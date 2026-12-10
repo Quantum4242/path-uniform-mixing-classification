@@ -1,0 +1,1 @@
+Run 48541384279 passed 48 modules and 2/5 OccupancyBound audits. Qualify FastOccupancy.cost; replace failed linarith on rational expressions by monotone multiplication, addition and ring normalization with common denominators. Existing theorem statements and audit inventory unchanged. Candidate pending fresh verification.

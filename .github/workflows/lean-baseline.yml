@@ -123,6 +123,12 @@ jobs:
           ) | tee lean-ci-evidence/repair49-2-check.log
           install -m 644 lean-ci/checkpoint-49-repair2/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean
           cmp lean-ci/checkpoint-49-repair2/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean
+          (
+            cd lean-ci/checkpoint-49-repair3
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/repair49-3-check.log
+          install -m 644 lean-ci/checkpoint-49-repair3/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean
+          cmp lean-ci/checkpoint-49-repair3/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean
           test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 49
           test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 237
           test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 264
@@ -146,7 +152,7 @@ jobs:
           printf '%s  %s\n' 'd0f9f19d3c38e18b061423bcaf2f48c057a7ba491e9788172534b08d3ea12c08' 'PathUAM/PathZZZZZZZZZRelationCorrection.lean' 'fcac0f1a325d34d6c622c13595b5e037ea60be44d2c31072d538956cb6b967aa' 'PathUAM/PathZZZZZZZZZZQ35Relations.lean' | sha256sum --check --strict
           printf '%s  %s\n' '39e8bc18ae8919c3c91d658db33e530322b86c0a4dc4db1ccd1965f3df290161' 'PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean' | sha256sum --check --strict
           printf '%s  %s\n' '683e638b7daa34a144eb2aa8b496ea219b366fffb9cfd01624fec5379ec040a4' 'PathUAM/PathZZZZZZZZZZZZZOddSupport.lean' | sha256sum --check --strict
-          printf '%s  %s\n' 'd060d537c563f5126211a64ba2532a5c80832aef864cca505bde11ca4ce276a4' 'PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean' | sha256sum --check --strict
+          printf '%s  %s\n' 'f18cb0b94e7d8b8c15f691115cc0d9d936f457f3920d0d81eccd569c4bd47eb7' 'PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean' | sha256sum --check --strict
           lake env python3 verify_candidates.py 2>&1 | tee ../../lean-ci-evidence/build.log
           test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 50
           test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 50
@@ -156,7 +162,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-checkpoint-49-repair2-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lean-checkpoint-49-repair3-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             lean-ci/workspace/audit/*.log
