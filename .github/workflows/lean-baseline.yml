@@ -75,6 +75,10 @@ jobs:
             cd lean-ci/checkpoint-46-repair6
             sha256sum --check --strict SHA256SUMS
           ) | tee lean-ci-evidence/repair6-check.log
+          (
+            cd lean-ci/checkpoint-46-repair7
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/repair7-check.log
           cp -a lean-supplement-2026-11-30/PathUAM lean-ci/workspace/
           cp lean-supplement-2026-11-30/{lean-toolchain,lakefile.toml,lake-manifest.json,verify.ps1} lean-ci/workspace/
           cp lean-ci/checkpoint-37/PathUAM/*.lean lean-ci/workspace/PathUAM/
@@ -90,8 +94,8 @@ jobs:
           cp lean-ci/checkpoint-46-repair2/PathUAM/*.lean lean-ci/workspace/PathUAM/
           install -m 644 lean-ci/checkpoint-46-repair3/PathUAM/PathZZZZZZZZZRelationCorrection.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZRelationCorrection.lean
           install -m 644 lean-ci/checkpoint-46-repair5/PathUAM/PathZZZZZZZZZZQ35Relations.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZQ35Relations.lean
-          install -m 644 lean-ci/checkpoint-46-repair6/PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean
-          cmp lean-ci/checkpoint-46-repair6/PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean
+          install -m 644 lean-ci/checkpoint-46-repair7/PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean
+          cmp lean-ci/checkpoint-46-repair7/PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean
           cmp lean-ci/checkpoint-46-repair3/PathUAM/PathZZZZZZZZZRelationCorrection.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZRelationCorrection.lean
           cmp lean-ci/checkpoint-46-repair5/PathUAM/PathZZZZZZZZZZQ35Relations.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZQ35Relations.lean
           test ! -e lean-ci/workspace/PathZZZZZZZZZRelationCorrection.lean
@@ -118,7 +122,7 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s  %s\n' 'd0f9f19d3c38e18b061423bcaf2f48c057a7ba491e9788172534b08d3ea12c08' 'PathUAM/PathZZZZZZZZZRelationCorrection.lean' 'fcac0f1a325d34d6c622c13595b5e037ea60be44d2c31072d538956cb6b967aa' 'PathUAM/PathZZZZZZZZZZQ35Relations.lean' | sha256sum --check --strict
-          printf '%s  %s\n' 'e7fcc0fa624430c479ba30b41302520aad7363e227cddcdc2de368940d4704bc' 'PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean' | sha256sum --check --strict
+          printf '%s  %s\n' '39e8bc18ae8919c3c91d658db33e530322b86c0a4dc4db1ccd1965f3df290161' 'PathUAM/PathZZZZZZZZZZZZQ35Mixing.lean' | sha256sum --check --strict
           lake env pwsh -NoProfile -File ./verify.ps1 -UseLakeEnv 2>&1 | tee ../../lean-ci-evidence/build.log
           test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 47
           test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 46
@@ -129,7 +133,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-checkpoint-46-repair6-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lean-checkpoint-46-repair7-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             lean-ci/workspace/audit/*.log
