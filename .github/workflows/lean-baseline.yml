@@ -1,0 +1,69 @@
+name: Lean baseline kernel verification
+
+on:
+  push:
+    branches:
+      - formalization/lean-baseline
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-baseline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check frozen source inventory and isolate new logs
+        working-directory: lean-supplement-2026-11-30
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../lean-ci-evidence
+          mv audit audit-original
+          mkdir audit
+          awk '$2 ~ /^(PathUAM\/.*\.lean|PathUAM\.lean|audit-targets\.txt|lean-toolchain|lakefile\.toml|lake-manifest\.json|verify\.ps1)$/' SHA256SUMS > ../lean-ci-evidence/checked-sources.sha256
+          test "$(wc -l < ../lean-ci-evidence/checked-sources.sha256)" -eq 41
+          sha256sum --check --strict ../lean-ci-evidence/checked-sources.sha256 | tee ../lean-ci-evidence/source-check.log
+          test "$(find PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 35
+
+      - name: Set up pinned Lean and Mathlib cache
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: lean-supplement-2026-11-30
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+
+      - name: Fresh kernel build and named axiom audits
+        working-directory: lean-supplement-2026-11-30
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env pwsh -NoProfile -File ./verify.ps1 -UseLakeEnv 2>&1 | tee ../lean-ci-evidence/build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 36
+          grep -q '^exit=0' audit/aggregate.log
+          echo "35 modules and aggregate audit completed."
+
+      - name: Upload newly generated evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-baseline-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            lean-ci-evidence/
+            lean-supplement-2026-11-30/audit/*.log
+          if-no-files-found: warn
