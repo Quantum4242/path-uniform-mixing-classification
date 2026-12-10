@@ -126,8 +126,8 @@ private theorem nat_axis_bounds (a b c d e ac ad ae bc bd be : ℕ)
   have he : e ≤ 2 := col_bound a b e ae be hce ha hb hea heb
   exact ⟨ha,hb,hc,hd,he⟩
 
-/-- A 20-root support budget implies that every axis lies in [-2,2]. -/
 set_option maxHeartbeats 400000 in
+/-- A 20-root support budget implies that every axis lies in [-2,2]. -/
 theorem axis_bounds (a b c d e : ℤ) (h : axisWeight a b c d e ≤ 10) :
     a.natAbs ≤ 2 ∧ b.natAbs ≤ 2 ∧ c.natAbs ≤ 2 ∧ d.natAbs ≤ 2 ∧ e.natAbs ≤ 2 := by
   have hca : c.natAbs ≤ a.natAbs + (a+c).natAbs := by
