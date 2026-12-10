@@ -129,9 +129,19 @@ jobs:
           ) | tee lean-ci-evidence/repair49-3-check.log
           install -m 644 lean-ci/checkpoint-49-repair3/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean
           cmp lean-ci/checkpoint-49-repair3/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean lean-ci/workspace/PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean
-          test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 49
-          test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 237
-          test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 264
+          (
+            cd lean-ci/checkpoint-52
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/checkpoint52-check.log
+          cp lean-ci/checkpoint-52/PathUAM/*.lean lean-ci/workspace/PathUAM/
+          cp lean-ci/checkpoint-52/{PathUAM.lean,audit-targets.txt} lean-ci/workspace/
+          (
+            cd lean-ci/workspace
+            sha256sum --check --strict ../checkpoint-52/SHA256SUMS
+          ) | tee lean-ci-evidence/effective-checkpoint52.log
+          test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 52
+          test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 262
+          test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 289
 
       - name: Set up pinned Lean and Mathlib cache
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
@@ -154,15 +164,15 @@ jobs:
           printf '%s  %s\n' '683e638b7daa34a144eb2aa8b496ea219b366fffb9cfd01624fec5379ec040a4' 'PathUAM/PathZZZZZZZZZZZZZOddSupport.lean' | sha256sum --check --strict
           printf '%s  %s\n' 'f18cb0b94e7d8b8c15f691115cc0d9d936f457f3920d0d81eccd569c4bd47eb7' 'PathUAM/PathZZZZZZZZZZZZZZOccupancyBound.lean' | sha256sum --check --strict
           lake env python3 verify_candidates.py 2>&1 | tee ../../lean-ci-evidence/build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 50
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 50
-          echo "49 modules and 264 aggregate audit targets completed."
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 53
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/build.log)" -eq 53
+          echo "52 modules and 289 aggregate audit targets completed."
 
       - name: Upload newly generated evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lean-checkpoint-49-repair3-${{ github.run_id }}-${{ github.run_attempt }}
+          name: lean-checkpoint-52-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             lean-ci/workspace/audit/*.log
