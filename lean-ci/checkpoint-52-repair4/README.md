@@ -1,0 +1,1 @@
+Run 48565117263: 51/52 modules and 9/11 ClassCosts audits passed. The sole direct error was argument orientation of add_le_add_left in Lean 4.36. Use add_le_add (le_refl _) to prove monotonicity of the right summand explicitly. All statements and audit targets unchanged. Await fresh kernel verification.
