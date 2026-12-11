@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: lean-baseline-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -423,39 +423,42 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           path = Path("lean-ci/checkpoint-126-candidate/assemble_checkpoint126.py")
           source = path.read_text(encoding="utf-8-sig")
-          old = """    for name in sorted(new_names):
-          targets = PRINT_RE.findall((source_dir / f"{name}.lean").read_text(encoding="utf-8-sig"))
-          if not targets or len(targets) != len(set(targets)):
-              raise SystemExit(f"{name} has empty or duplicate module audit targets")
-          new_audit_lines.extend(f"{name} {target}" for target in targets)
-          new_target_names.extend(targets)
-          """
-          new = """    for name in sorted(new_names):
-          module_source = (source_dir / f"{name}.lean").read_text(encoding="utf-8-sig")
-          targets = PRINT_RE.findall(module_source)
-          if not targets or len(targets) != len(set(targets)):
-              raise SystemExit(f"{name} has empty or duplicate module audit targets")
-          namespaces = re.findall(
-              r"^\\s*namespace\\s+([A-Za-z_][A-Za-z0-9_'.]*)\\s*$",
-              module_source,
-              re.M,
-          )
-          if len(namespaces) != 1 or not namespaces[0].startswith("PathUAM."):
-              raise SystemExit(f"{name} must declare exactly one PathUAM namespace: {namespaces}")
-          namespace = namespaces[0]
-          qualified_targets = [
-              target if target.startswith("PathUAM.") else f"{namespace}.{target}"
-              for target in targets
+          old_lines = [
+              "    for name in sorted(new_names):",
+              '        targets = PRINT_RE.findall((source_dir / f"{name}.lean").read_text(encoding="utf-8-sig"))',
+              "        if not targets or len(targets) != len(set(targets)):",
+              '            raise SystemExit(f"{name} has empty or duplicate module audit targets")',
+              '        new_audit_lines.extend(f"{name} {target}" for target in targets)',
+              "        new_target_names.extend(targets)",
           ]
-          if len(qualified_targets) != len(set(qualified_targets)):
-              raise SystemExit(f"{name} has duplicate namespace-qualified audit targets")
-          new_audit_lines.extend(f"{name} {target}" for target in qualified_targets)
-          new_target_names.extend(qualified_targets)
-          """
+          new_lines = [
+              "    for name in sorted(new_names):",
+              '        module_source = (source_dir / f"{name}.lean").read_text(encoding="utf-8-sig")',
+              "        targets = PRINT_RE.findall(module_source)",
+              "        if not targets or len(targets) != len(set(targets)):",
+              '            raise SystemExit(f"{name} has empty or duplicate module audit targets")',
+              "        namespaces = [",
+              '            line.strip().split(maxsplit=1)[1]',
+              "            for line in module_source.splitlines()",
+              '            if line.strip().startswith("namespace ")',
+              "        ]",
+              '        if len(namespaces) != 1 or not namespaces[0].startswith("PathUAM."):',
+              '            raise SystemExit(f"{name} must declare exactly one PathUAM namespace: {namespaces}")',
+              "        namespace = namespaces[0]",
+              "        qualified_targets = [",
+              '            target if target.startswith("PathUAM.") else f"{namespace}.{target}"',
+              "            for target in targets",
+              "        ]",
+              "        if len(qualified_targets) != len(set(qualified_targets)):",
+              '            raise SystemExit(f"{name} has duplicate namespace-qualified audit targets")',
+              '        new_audit_lines.extend(f"{name} {target}" for target in qualified_targets)',
+              "        new_target_names.extend(qualified_targets)",
+          ]
+          old = "\n".join(old_lines) + "\n"
+          new = "\n".join(new_lines) + "\n"
           if source.count(old) != 1:
               raise SystemExit("Expected exactly one unpatched checkpoint-126 target block")
           path.write_text(source.replace(old, new), encoding="utf-8")
