@@ -293,6 +293,15 @@ jobs:
             cd lean-ci/workspace
             sha256sum --check --strict ../checkpoint-70-repair6/SHA256SUMS
           ) | tee lean-ci-evidence/effective-checkpoint70-repair6.log
+          (
+            cd lean-ci/checkpoint-70-repair7
+            sha256sum --check --strict SHA256SUMS
+          ) | tee lean-ci-evidence/checkpoint70-repair7-check.log
+          cp lean-ci/checkpoint-70-repair7/PathUAM/*.lean lean-ci/workspace/PathUAM/
+          (
+            cd lean-ci/workspace
+            sha256sum --check --strict ../checkpoint-70-repair7/SHA256SUMS
+          ) | tee lean-ci-evidence/effective-checkpoint70-repair7.log
           test "$(find lean-ci/workspace/PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 70
           test "$(wc -l < lean-ci/workspace/audit-targets.txt)" -eq 397
           test "$(grep -c '^#print axioms ' lean-ci/workspace/PathUAM.lean)" -eq 424
