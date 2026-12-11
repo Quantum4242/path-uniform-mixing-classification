@@ -426,3 +426,62 @@ jobs:
             lean-ci/workspace/audit/*.raw.txt
             lean-ci/workspace/audit/status.json
           if-no-files-found: warn
+
+      - name: Checkout checkpoint-109 candidate archive
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: formalization/archive-checkpoint109
+          path: lean-ci/archive109
+          persist-credentials: false
+
+      - name: Decode checkpoint-125 candidate overlay
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd lean-ci/checkpoint-125-candidate && cat overlay.tar.xz.b64.part00 overlay.tar.xz.b64.part01 overlay.tar.xz.b64.part02 overlay.tar.xz.b64.part03 overlay.tar.xz.b64.part04 overlay.tar.xz.b64.part05 overlay.tar.xz.b64.part06 overlay.tar.xz.b64.part07 overlay.tar.xz.b64.part08 overlay.tar.xz.b64.part09 > /tmp/pathuam125-overlay.tar.xz.b64)
+          base64 -d /tmp/pathuam125-overlay.tar.xz.b64 > /tmp/pathuam125-overlay.tar.xz
+          printf '%s  %s\\n' '64028af352140ac86776fcc2d6354db4ab304192895e6ae1cc6ce3749c7fc275' '/tmp/pathuam125-overlay.tar.xz' | sha256sum --check --strict
+          tar -xJf /tmp/pathuam125-overlay.tar.xz -C .
+          (cd lean-ci/checkpoint-125-candidate && sha256sum --check --strict overlay.SHA256SUMS)
+
+      - name: Assemble and independently check checkpoint-125 workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-125-candidate/assemble_checkpoint125.py --workspace lean-ci/workspace --archive-root lean-ci/archive109 --overlay lean-ci/checkpoint-125-candidate
+
+      - name: Check checkpoint-125 inventory and exact arithmetic
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 124
+          test "$(wc -l < audit-targets.txt)" -eq 846
+          test "$(grep -c '^#print axioms ' PathUAM.lean)" -eq 873
+          lake env python3 checks/check_even_inventory_multiplicity.py | tee ../../lean-ci-evidence/checkpoint125-inventory.log
+          lake env python3 checks/check_even_origin_count.py | tee ../../lean-ci-evidence/checkpoint125-origin-count.log
+
+      - name: Fresh checkpoint-125 kernel build and named-axiom audit
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env python3 verify_candidates.py --jobs 2 2>&1 | tee ../../lean-ci-evidence/checkpoint125-build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 125
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint125-build.log)" -eq 125
+          echo '124 modules and 873 aggregate audit targets completed.'
+
+      - name: Upload checkpoint-125 candidate evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pathuam-checkpoint-125-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            lean-ci-evidence/checkpoint125-build.log
+            lean-ci-evidence/checkpoint125-inventory.log
+            lean-ci-evidence/checkpoint125-origin-count.log
+            lean-ci/workspace/audit/*.log
+            lean-ci/workspace/audit/*.raw.txt
+            lean-ci/workspace/audit/status.json
+          if-no-files-found: warn
