@@ -417,6 +417,51 @@ jobs:
           tar -xJf /tmp/pathuam126-overlay.tar.xz -C .
           (cd lean-ci/checkpoint-126-candidate && sha256sum --check --strict overlay.SHA256SUMS)
 
+      - name: Qualify namespace-local checkpoint-126 audit targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          path = Path("lean-ci/checkpoint-126-candidate/assemble_checkpoint126.py")
+          source = path.read_text(encoding="utf-8-sig")
+          old = """    for name in sorted(new_names):
+          targets = PRINT_RE.findall((source_dir / f"{name}.lean").read_text(encoding="utf-8-sig"))
+          if not targets or len(targets) != len(set(targets)):
+              raise SystemExit(f"{name} has empty or duplicate module audit targets")
+          new_audit_lines.extend(f"{name} {target}" for target in targets)
+          new_target_names.extend(targets)
+          """
+          new = """    for name in sorted(new_names):
+          module_source = (source_dir / f"{name}.lean").read_text(encoding="utf-8-sig")
+          targets = PRINT_RE.findall(module_source)
+          if not targets or len(targets) != len(set(targets)):
+              raise SystemExit(f"{name} has empty or duplicate module audit targets")
+          namespaces = re.findall(
+              r"^\\s*namespace\\s+([A-Za-z_][A-Za-z0-9_'.]*)\\s*$",
+              module_source,
+              re.M,
+          )
+          if len(namespaces) != 1 or not namespaces[0].startswith("PathUAM."):
+              raise SystemExit(f"{name} must declare exactly one PathUAM namespace: {namespaces}")
+          namespace = namespaces[0]
+          qualified_targets = [
+              target if target.startswith("PathUAM.") else f"{namespace}.{target}"
+              for target in targets
+          ]
+          if len(qualified_targets) != len(set(qualified_targets)):
+              raise SystemExit(f"{name} has duplicate namespace-qualified audit targets")
+          new_audit_lines.extend(f"{name} {target}" for target in qualified_targets)
+          new_target_names.extend(qualified_targets)
+          """
+          if source.count(old) != 1:
+              raise SystemExit("Expected exactly one unpatched checkpoint-126 target block")
+          path.write_text(source.replace(old, new), encoding="utf-8")
+          print("Qualified all post-baseline audit names by their Lean namespaces.")
+          PY
+
       - name: Assemble and independently check checkpoint-126 workspace
         shell: bash
         run: |
