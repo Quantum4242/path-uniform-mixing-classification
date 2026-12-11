@@ -441,7 +441,7 @@ jobs:
           set -euo pipefail
           (cd lean-ci/checkpoint-125-candidate && cat overlay.tar.xz.b64.part00 overlay.tar.xz.b64.part01 overlay.tar.xz.b64.part02 overlay.tar.xz.b64.part03 overlay.tar.xz.b64.part04 overlay.tar.xz.b64.part05 overlay.tar.xz.b64.part06 overlay.tar.xz.b64.part07 overlay.tar.xz.b64.part08 overlay.tar.xz.b64.part09 > /tmp/pathuam125-overlay.tar.xz.b64)
           base64 -d /tmp/pathuam125-overlay.tar.xz.b64 > /tmp/pathuam125-overlay.tar.xz
-          printf '%s  %s\\n' '64028af352140ac86776fcc2d6354db4ab304192895e6ae1cc6ce3749c7fc275' '/tmp/pathuam125-overlay.tar.xz' | sha256sum --check --strict
+          printf '%s  %s\n' '64028af352140ac86776fcc2d6354db4ab304192895e6ae1cc6ce3749c7fc275' '/tmp/pathuam125-overlay.tar.xz' | sha256sum --check --strict
           tar -xJf /tmp/pathuam125-overlay.tar.xz -C .
           (cd lean-ci/checkpoint-125-candidate && sha256sum --check --strict overlay.SHA256SUMS)
 
