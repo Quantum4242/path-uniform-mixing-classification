@@ -1,9 +1,9 @@
-name: Lean exact q35 and general odd-budget verification
+name: Lean focused dependency audit
 
 on:
   push:
     branches:
-      - formalization/lean-parallel
+      - formalization/lean-focused
   workflow_dispatch:
 
 permissions:
@@ -744,21 +744,41 @@ jobs:
           python3 lean-archive/checkpoint-155/merge155.py lean-ci/workspace | tee lean-ci-evidence/checkpoint155-inventory.log
           python3 lean-ci/checkpoint-156/repair156.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint156-repair.log
 
-      - name: Fresh checkpoint-156 kernel build and named-axiom audit
+      - name: Install checkpoint-157 packing module
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-archive/checkpoint-157/merge157.py lean-ci/workspace | tee lean-ci-evidence/checkpoint157-inventory.log
+
+      - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 3600 2>&1 | tee ../../lean-ci-evidence/checkpoint156-build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 156
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint156-build.log)" -eq 156
-          echo '155 modules and 1203 aggregate audit targets completed.'
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          for suffix,lo,hi in [('EvenLargeCenter',72,120),('TripleFinalBudget',165,212),('EvenCosetTransport',1,120)]:
+              ps=list(Path('PathUAM').glob('*'+suffix+'.lean'))
+              assert len(ps)==1
+              p=ps[0]; raw=p.read_bytes()
+              print(p.name,'sha256='+hashlib.sha256(raw).hexdigest())
+              for i,line in enumerate(raw.decode().splitlines(),1):
+                  if lo<=i<=hi: print(f'{i}: {line}')
+          PY
+
+      - name: Focused checkpoint-158 kernel audit
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenPrimeSectorPacking PathEvenPolynomialRead PathEvenMarkCoverage PathEvenLargeCenter 2>&1 | tee ../../lean-ci-evidence/checkpoint158-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-156-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-focused-158-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -791,7 +811,8 @@ jobs:
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint156-build.log
+            lean-ci-evidence/checkpoint157-inventory.log
+            lean-ci-evidence/checkpoint158-focused.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
