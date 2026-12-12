@@ -1,9 +1,9 @@
-name: Lean focused central 35 audit
+name: Lean focused dependency audit
 
 on:
   push:
     branches:
-      - formalization/lean-focused-central35
+      - formalization/lean-focused
   workflow_dispatch:
 
 permissions:
@@ -852,6 +852,13 @@ jobs:
             python3 lean-archive/checkpoint-181/merge181_$k.py lean-ci/workspace | tee lean-ci-evidence/checkpoint181-inventory-$k.log
           done
 
+      - name: Repair actual 385 and global mixed counts, install central transport
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-182/repair182.py lean-ci/workspace | tee lean-ci-evidence/checkpoint182-repair.log
+          python3 lean-archive/checkpoint-182/merge182.py lean-ci/workspace | tee lean-ci-evidence/checkpoint182-inventory.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -869,18 +876,18 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-181 central 35 inventories audit
+      - name: Focused checkpoint-182 actual 385 and large counts repair audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCentral35Anti 2>&1 | tee ../../lean-ci-evidence/checkpoint181-focused.log
+          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenActual385 PathEvenLargeUnits 2>&1 | tee ../../lean-ci-evidence/checkpoint182-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-focused-central35-181-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-focused-182-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -942,7 +949,9 @@ jobs:
             lean-ci-evidence/checkpoint180-repair.log
             lean-ci-evidence/checkpoint180-inventory.log
             lean-ci-evidence/checkpoint181-inventory-*.log
-            lean-ci-evidence/checkpoint181-focused.log
+            lean-ci-evidence/checkpoint182-repair.log
+            lean-ci-evidence/checkpoint182-inventory.log
+            lean-ci-evidence/checkpoint182-focused.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
