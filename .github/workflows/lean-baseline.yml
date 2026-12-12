@@ -779,6 +779,11 @@ jobs:
           python3 lean-archive/checkpoint-166/merge166.py lean-ci/workspace | tee lean-ci-evidence/checkpoint166-inventory.log
           python3 lean-ci/checkpoint-167/repair167.py lean-ci/workspace | tee lean-ci-evidence/checkpoint167-repair.log
 
+      - name: Repair TripleFinalBudget from exact source
+        shell: bash
+        run: |
+          python3 lean-ci/checkpoint-172/repair172.py lean-ci/workspace | tee lean-ci-evidence/checkpoint172-triple.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -796,11 +801,18 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
+      - name: Focused checkpoint-172 triple audit
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleFinalBudget 2>&1 | tee ../../lean-ci-evidence/checkpoint172-triple-audit.log
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-focused-triple-167-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-focused-triple-172-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
