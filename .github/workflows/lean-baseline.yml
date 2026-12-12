@@ -1,9 +1,9 @@
-name: Lean focused central 35 audit
+name: Lean parallel closure audit
 
 on:
   push:
     branches:
-      - formalization/lean-focused-central35
+      - formalization/lean-focused-parallel
   workflow_dispatch:
 
 permissions:
@@ -15,6 +15,21 @@ concurrency:
 
 jobs:
   verify:
+    name: ${{ matrix.lane }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - lane: certificate-A
+            target: PathEvenCertificateBlocksA
+            workers: 1
+          - lane: certificate-B
+            target: PathEvenCertificateBlocksB
+            workers: 1
+          - lane: noncentral-35-count
+            target: PathEvenNoncentral35PairCount
+            workers: 2
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -896,18 +911,32 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-185 central 35 repair audit
+      - name: Focused checkpoint-186 independent closure audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCentral35AntiTransport 2>&1 | tee ../../lean-ci-evidence/checkpoint185-focused.log
+          free -m
+          df -h .
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          for p in sorted(Path('PathUAM').glob('PathEvenCertificate*.lean')):
+              raw=p.read_bytes()
+              lines=raw.decode().splitlines()
+              print(p.name, 'bytes=',len(raw),'lines=',len(lines),'sha256=',hashlib.sha256(raw).hexdigest())
+              if 'Blocks' in p.name:
+                  for i,line in enumerate(lines,1):
+                      if i<=10 or i>len(lines)-12:
+                          print(f'{i}: {line[:300]}')
+          PY
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs ${{ matrix.workers }} --timeout 3600 --targets ${{ matrix.target }} 2>&1 | tee ../../lean-ci-evidence/checkpoint186-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-focused-central35-185-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-closure-186-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -976,7 +1005,7 @@ jobs:
             lean-ci-evidence/checkpoint184-inventory.log
             lean-ci-evidence/checkpoint185-repair.log
             lean-ci-evidence/checkpoint185-inventory.log
-            lean-ci-evidence/checkpoint185-focused.log
+            lean-ci-evidence/checkpoint186-focused.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
