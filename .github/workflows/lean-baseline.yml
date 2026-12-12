@@ -611,22 +611,68 @@ jobs:
           cmp "$d/check_read_certificate.log" lean-ci-evidence/checkpoint141-certificate.log
           python3 "$d/merge140.py" lean-ci/workspace | tee lean-ci-evidence/checkpoint141-inventory.log
 
-      - name: Fresh checkpoint-141 kernel build and named-axiom audit
+      - name: Apply checkpoint-143 repairs and install certificate and moment modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=lean-ci/checkpoint-143/decoded
+          g=lean-archive/checkpoint-142/decoded
+          mkdir -p "$d" "$g"
+          printf '%s  %s\n' '5c1c7cb21293ed02595486b27263a302a2b2e92526ec86920c818d5c32ed439a' 'lean-ci/checkpoint-143/increment143.tar.xz' 'ba56973cd441256d73c902b17e9c608a2d927916f78924404a4e69978e74fc57' 'lean-archive/checkpoint-142/increment142.tar.xz' | sha256sum --check --strict
+          tar -xJf lean-ci/checkpoint-143/increment143.tar.xz -C "$d"
+          tar -xJf lean-archive/checkpoint-142/increment142.tar.xz -C "$g"
+          python3 "$d/repair143.py" lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint143-repair.log
+          cp lean-ci/checkpoint-139/decoded/check_polynomial_read.py "$g/"
+          cp lean-archive/checkpoint-140/decoded/check_read_certificate.py "$g/"
+          python3 "$g/generate142.py" "$g/generated" --workspace lean-ci/workspace | tee lean-ci-evidence/checkpoint143-generation.log
+          head -n 7 lean-ci-evidence/checkpoint143-generation.log | cmp "$g/generate142.log" -
+          python3 "$d/check_moment_input.py" "$g/generated" | tee lean-ci-evidence/checkpoint143-moments.log
+          cmp "$d/check_moment_input.log" lean-ci-evidence/checkpoint143-moments.log
+          python3 - <<'PY' | tee lean-ci-evidence/checkpoint143-inventory.log
+          from pathlib import Path
+          import hashlib,re
+          w=Path("lean-ci/workspace"); name="PathEvenMomentIdentification"
+          source=Path("lean-ci/checkpoint-143/decoded")/(name+".lean")
+          assert hashlib.sha256(source.read_bytes()).hexdigest()=="14a4bd25ab98d921efd99f581b22d6e770e594be0db95249751510cbb9495fce"
+          dst=w/"PathUAM"/(name+".lean"); assert not dst.exists()
+          root=w/"PathUAM.lean"; audit=w/"audit-targets.txt"
+          r=root.read_text(); a=audit.read_text().splitlines(); s=source.read_text()
+          rx=r"^#print axioms (\S+)[ \t]*$"
+          ts=re.findall(rx,s,re.M); rt=re.findall(rx,r,re.M)
+          imps=list(re.finditer(r"^import PathUAM\.(\w+)[ \t]*$",r,re.M))
+          assert len(imps)==143 and len(a)==1069 and len(rt)==1096
+          assert len(ts)==len(set(ts))==9 and not set(ts)&set(rt)
+          assert set(re.findall(r"^import PathUAM\.(\w+)",s,re.M))<={m[1] for m in imps}
+          assert not re.search(r"\b(?:sorry|admit|native_decide)\b|^\s*axiom\s",s,re.M)
+          pos=imps[-1].end(); r=r[:pos]+"\nimport PathUAM."+name+r[pos:]
+          r=r.rstrip()+"\n\n"+"\n".join("#print axioms "+t for t in ts)+"\n"
+          a += [name+" "+t for t in ts]
+          assert len(re.findall(rx,r,re.M))==1105 and len(a)==1078
+          dst.write_bytes(source.read_bytes());root.write_text(r);audit.write_text("\n".join(a)+"\n")
+          assert len(list((w/"PathUAM").glob("*.lean")))==144
+          print("PASS 144 modules / 1078 module targets / 1105 aggregate targets")
+          PY
+
+      - name: Fresh checkpoint-143 kernel build and named-axiom audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint141-build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 138
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint141-build.log)" -eq 138
-          echo '137 modules and 979 aggregate audit targets completed.'
+          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint143-build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 145
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint143-build.log)" -eq 145
+          echo '144 modules and 1105 aggregate audit targets completed.'
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-141-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-143-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint143-repair.log
+            lean-ci-evidence/checkpoint143-generation.log
+            lean-ci-evidence/checkpoint143-moments.log
+            lean-ci-evidence/checkpoint143-inventory.log
             lean-ci-evidence/checkpoint141-repair.log
             lean-ci-evidence/checkpoint141-certificate.log
             lean-ci-evidence/checkpoint141-inventory.log
@@ -641,7 +687,7 @@ jobs:
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint141-build.log
+            lean-ci-evidence/checkpoint143-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
