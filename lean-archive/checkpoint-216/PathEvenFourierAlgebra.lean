@@ -170,6 +170,46 @@ theorem hasFourier_corrected_formula (a : Fin n → ℝ)
   have h' := hasFourier_scale h (K:ℂ)
   simpa only [Complex.ofReal_mul,Complex.ofReal_add,Complex.ofReal_sum] using h'
 
+/-- The exact unsimplified trial polynomial from DP III §3. It is
+defined even at n=0 (Lean division by zero is total); all physical uses
+have n≥2. Its equality with EvenFourier.trial is a separate source bridge. -/
+def paperTrial (a : Fin n → ℝ) (b : Bool) (z : Phase.group a) : ℝ :=
+  let S := ∑ i : Fin n, Phase.cosine a (OddMoments.unit i) z
+  let T := ∑ i : Fin n, Phase.cosine a (OddMoments.unit i+OddMoments.unit i) z
+  let X := (2/(n:ℝ))*(S+(if b then (1:ℝ)/2 else 0))^2
+  (10000-3707*X+254*X^2-1336*T/(n:ℝ))^2
+
+theorem hasFourier_paperTrial (a : Fin n → ℝ) (b : Bool) :
+    HasFourier a (fun z => (paperTrial a b z:ℂ)) := by
+  let S := fun z : Phase.group a => ∑ i : Fin n, (Phase.cosine a (OddMoments.unit i) z:ℂ)
+  let T := fun z : Phase.group a => ∑ i : Fin n,
+    (Phase.cosine a (OddMoments.unit i+OddMoments.unit i) z:ℂ)
+  let d : ℂ := (if b then (1:ℝ)/2 else 0 : ℝ)
+  let P := fun z : Phase.group a => S z+d
+  let X := fun z : Phase.group a => (2/(n:ℂ))*(P z*P z)
+  let Q := fun z : Phase.group a =>
+    10000+(-3707:ℂ)*X z+254*(X z*X z)+(-1336/(n:ℂ))*T z
+  have hS : HasFourier a S :=
+    hasFourier_sum Finset.univ _ (fun i _ => hasFourier_cosine a (OddMoments.unit i))
+  have hT : HasFourier a T :=
+    hasFourier_sum Finset.univ _ (fun i _ =>
+      hasFourier_cosine a (OddMoments.unit i+OddMoments.unit i))
+  have hP : HasFourier a P := hasFourier_add hS (hasFourier_const a d)
+  have hX : HasFourier a X := hasFourier_scale (hasFourier_mul hP hP) (2/(n:ℂ))
+  have hQ : HasFourier a Q :=
+    hasFourier_add
+      (hasFourier_add
+        (hasFourier_add (hasFourier_const a 10000) (hasFourier_scale hX (-3707)))
+        (hasFourier_scale (hasFourier_mul hX hX) 254))
+      (hasFourier_scale hT (-1336/(n:ℂ)))
+  have h := hasFourier_mul hQ hQ
+  have he : (fun z => (paperTrial a b z:ℂ))=fun z => Q z*Q z := by
+    funext z
+    dsimp [paperTrial,Q,X,P,S,T,d]
+    push_cast
+    ring
+  rwa [he]
+
 end PathUAM.EvenSectorFourier
 #print axioms PathUAM.EvenSectorFourier.hasFourier_char
 #print axioms PathUAM.EvenSectorFourier.hasFourier_const
@@ -184,3 +224,4 @@ end PathUAM.EvenSectorFourier
 #print axioms PathUAM.EvenSectorFourier.integral_factor_fourier
 #print axioms PathUAM.EvenSectorFourier.integral_factor_real
 #print axioms PathUAM.EvenSectorFourier.hasFourier_corrected_formula
+#print axioms PathUAM.EvenSectorFourier.hasFourier_paperTrial
