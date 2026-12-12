@@ -477,6 +477,12 @@ jobs:
           set -euo pipefail
           python3 lean-ci/checkpoint-127-repair1/repair127.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint127-repair.log
 
+      - name: Apply checkpoint-130 batched candidate repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-130-repair2/repair130.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint130-repair.log
+
       - name: Check checkpoint-126 inventory and exact arithmetic
         working-directory: lean-ci/workspace
         shell: bash
@@ -502,8 +508,9 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-127-repair1-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-130-repair2-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
             lean-ci-evidence/checkpoint126-build.log
             lean-ci-evidence/checkpoint126-inventory.log
