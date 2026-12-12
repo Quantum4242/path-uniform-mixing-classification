@@ -796,12 +796,12 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-167 density audit
+      - name: Focused checkpoint-167 density audit (single worker)
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenGlobalBudget PathEvenSelectedAxis 2>&1 | tee ../../lean-ci-evidence/checkpoint167-focused.log
+          lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 3600 --targets PathEvenGlobalBudget PathEvenSelectedAxis 2>&1 | tee ../../lean-ci-evidence/checkpoint167-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
