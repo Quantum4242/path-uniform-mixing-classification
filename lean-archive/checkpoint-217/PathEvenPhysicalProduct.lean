@@ -44,8 +44,7 @@ theorem corrected_apply (a : Fin n → ℝ) (b : Bool) (N : ℝ)
   classical
   simp only [corrected,Correction.density,Correction.numerator,
     ContinuousMap.smul_apply,ContinuousMap.add_apply,ContinuousMap.one_apply,
-    ContinuousMap.sum_apply,smul_eq_mul,mul_one]
-  rfl
+    ContinuousMap.sum_apply,smul_eq_mul,mul_one] <;> rfl
 
 theorem hasFourier_corrected (a : Fin n → ℝ) (b : Bool) (N : ℝ) :
     HasFourier a (fun z => (corrected a b N z:ℂ)) := by
@@ -128,7 +127,7 @@ theorem physicalSector_single (m : ℕ) (s : Bool) (hm : 70≤m) (h3 : ¬3∣mod
       -EvenBudget.bias (sectorBias m s)/(2*(m:ℝ)+1) :=
   physicalSector_mark m s hm h3 (Sum.inr (Sum.inl i))
 
-/-- Both signed cross-sector singleton moments vanish, since exactly
+/-- The cross-sector singleton sum moment vanishes, since exactly
 one of the physical parity sectors has bias zero. -/
 theorem physical_cross_single (m : ℕ) (hm : 70≤m) (h3 : ¬3∣modulus m)
     (i : Fin (sectorSize m false)) (j : Fin (sectorSize m true)) :
