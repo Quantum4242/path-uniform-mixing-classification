@@ -682,22 +682,68 @@ jobs:
             test "$(grep -c '^#print axioms ' PathUAM.lean)" -eq 1144
           } | tee lean-ci-evidence/checkpoint148-inventory.log
 
-      - name: Fresh checkpoint-148 kernel build and named-axiom audit
+      - name: Apply checkpoint-151 repairs and merge global density and prime pair modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-151/repair151.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint151-repair.log
+          d=lean-archive/checkpoint-149/decoded
+          mkdir -p "$d"
+          printf '%s  %s\n' 'f7a5a228ff4a913a439f31fa2e82f307b31dea42cc18326c110fd52ef9904e4c' 'lean-archive/checkpoint-149/increment149.tar.xz' | sha256sum --check --strict
+          tar -xJf lean-archive/checkpoint-149/increment149.tar.xz -C "$d"
+          python3 "$d/check149.py" lean-archive/checkpoint-147/decoded/PathEvenEnvelopeBridge.lean | tee lean-ci-evidence/checkpoint151-geometry.log
+          cmp "$d/check149.log" lean-ci-evidence/checkpoint151-geometry.log
+          python3 lean-archive/checkpoint-150/check_prime_geometry.py | tee lean-ci-evidence/checkpoint151-prime.log
+          cmp lean-archive/checkpoint-150/check_prime_geometry.log lean-ci-evidence/checkpoint151-prime.log
+          {
+            python3 "$d/merge149.py" lean-ci/workspace
+            python3 lean-archive/checkpoint-150/merge150.py lean-ci/workspace
+            python3 - <<'PY'
+          from pathlib import Path
+          import re
+          w=Path("lean-ci/workspace"); name="PathEvenPrimePairMass"
+          source=Path("lean-ci/checkpoint-151")/(name+".lean")
+          s=source.read_text();dst=w/"PathUAM"/(name+".lean")
+          assert not dst.exists()
+          root=w/"PathUAM.lean"; audit=w/"audit-targets.txt"
+          r=root.read_text(); a=audit.read_text().splitlines()
+          rx=r"^#print axioms (\S+)[ \t]*$"
+          ts=re.findall(rx,s,re.M); rt=re.findall(rx,r,re.M)
+          imps=list(re.finditer(r"^import PathUAM\.(\w+)[ \t]*$",r,re.M))
+          assert len(imps)==150 and len(a)==1144 and len(rt)==1171
+          assert len(ts)==len(set(ts))==11 and not set(ts)&set(rt)
+          assert set(re.findall(r"^import PathUAM\.(\w+)",s,re.M))<={m[1] for m in imps}
+          assert not re.search(r"\b(?:sorry|admit|native_decide)\b|^\s*axiom\s",s,re.M)
+          pos=imps[-1].end();r=r[:pos]+"\nimport PathUAM."+name+r[pos:]
+          r=r.rstrip()+"\n\n"+"\n".join("#print axioms "+t for t in ts)+"\n"
+          a += [name+" "+t for t in ts]
+          assert len(re.findall(rx,r,re.M))==1182 and len(a)==1155
+          dst.write_bytes(source.read_bytes());root.write_text(r);audit.write_text("\n".join(a)+"\n")
+          assert len(list((w/"PathUAM").glob("*.lean")))==151
+          print("PASS 151 modules / 1155 module audit targets / 1182 aggregate targets")
+          PY
+          } | tee lean-ci-evidence/checkpoint151-inventory.log
+
+      - name: Fresh checkpoint-151 kernel build and named-axiom audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 3600 2>&1 | tee ../../lean-ci-evidence/checkpoint148-build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 148
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint148-build.log)" -eq 148
-          echo '147 modules and 1144 aggregate audit targets completed.'
+          lake env python3 verify_candidates.py --jobs 2 --timeout 3600 2>&1 | tee ../../lean-ci-evidence/checkpoint151-build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 152
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint151-build.log)" -eq 152
+          echo '151 modules and 1182 aggregate audit targets completed.'
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-148-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-151-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint151-repair.log
+            lean-ci-evidence/checkpoint151-geometry.log
+            lean-ci-evidence/checkpoint151-prime.log
+            lean-ci-evidence/checkpoint151-inventory.log
             lean-ci-evidence/checkpoint148-repair.log
             lean-ci-evidence/checkpoint148-generation.log
             lean-ci-evidence/checkpoint148-inventory.log
@@ -720,7 +766,7 @@ jobs:
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint148-build.log
+            lean-ci-evidence/checkpoint151-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
