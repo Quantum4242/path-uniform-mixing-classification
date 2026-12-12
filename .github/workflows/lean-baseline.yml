@@ -1,9 +1,9 @@
-name: Lean central physical statistics audit
+name: Lean full local root readout audit
 
 on:
   push:
     branches:
-      - formalization/lean-focused
+      - formalization/lean-focused-localroots
   workflow_dispatch:
 
 permissions:
@@ -940,6 +940,14 @@ jobs:
           python3 lean-ci/checkpoint-194/repair194.py lean-ci/workspace
           python3 lean-archive/checkpoint-196/merge196.py lean-ci/workspace | tee lean-ci-evidence/checkpoint196-inventory.log
 
+      - name: Install full local row and root proof DAG
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-197/generate197.py lean-archive/checkpoint-197/roots197.py
+          python3 lean-archive/checkpoint-197/generate197.py lean-ci/workspace lean-ci-evidence/checkpoint197-targets.txt | tee lean-ci-evidence/checkpoint197-generation.log
+          python3 lean-archive/checkpoint-197/roots197.py lean-ci/workspace lean-ci-evidence/checkpoint197-targets.txt | tee lean-ci-evidence/checkpoint197-root.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -957,7 +965,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-196 central physical statistics audit
+      - name: Focused checkpoint-197 local root readout and density chain
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -976,13 +984,13 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCentral35Stat 2>&1 | tee ../../lean-ci-evidence/checkpoint196-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 900 --targets PathEvenCertificateValuesA PathEvenCertificateValuesB PathEvenGlobalBudget 2>&1 | tee ../../lean-ci-evidence/checkpoint197-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-central-stat-196-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-localroots-197-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1061,7 +1069,10 @@ jobs:
             lean-ci-evidence/checkpoint192-inventory-*.log
             lean-ci-evidence/checkpoint193-repair.log
             lean-ci-evidence/checkpoint193-inventory.log
-            lean-ci-evidence/checkpoint196-focused.log
+            lean-ci-evidence/checkpoint197-focused.log
+            lean-ci-evidence/checkpoint197-targets.txt
+            lean-ci-evidence/checkpoint197-generation.log
+            lean-ci-evidence/checkpoint197-root.log
             lean-ci-evidence/checkpoint196-inventory.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
