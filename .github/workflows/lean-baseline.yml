@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -659,22 +659,48 @@ jobs:
           set -euo pipefail
           python3 lean-ci/checkpoint-144/repair144.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint144-repair.log
 
-      - name: Fresh checkpoint-144 kernel build and named-axiom audit
+      - name: Apply checkpoint-148 repairs and merge signed-cost envelope batch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-148/repair148.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint148-repair.log
+          d=lean-archive/checkpoint-146/decoded
+          e=lean-archive/checkpoint-147/decoded
+          mkdir -p "$d" "$e"
+          printf '%s\n' '28ec492090b07b8c8ea10510d972183ac910849471b6bd8ac273bc3626b95628  lean-archive/checkpoint-146/increment146.tar.xz' '0a0850117974d9e3ac1c9de6f9ef483bb15520a64065d0853d862558c77c8cee  lean-archive/checkpoint-147/generator147.tar.xz' | sha256sum --check --strict
+          tar -xJf lean-archive/checkpoint-146/increment146.tar.xz -C "$d"
+          tar -xJf lean-archive/checkpoint-147/generator147.tar.xz -C "$e"
+          python3 "$e/generate147.py" lean-ci/checkpoint-139/decoded/check_polynomial_read.py lean-archive/checkpoint-142/decoded/generated "$e/PathEvenEnvelopeBridge.lean" | tee lean-ci-evidence/checkpoint148-generation.log
+          cmp "$e/generate147.log" lean-ci-evidence/checkpoint148-generation.log
+          {
+            python3 lean-archive/checkpoint-145/merge145.py lean-ci/workspace
+            python3 "$d/merge146.py" lean-ci/workspace
+            python3 "$e/merge147.py" lean-ci/workspace
+            cd lean-ci/workspace
+            test "$(find PathUAM -maxdepth 1 -type f -name '*.lean' | wc -l)" -eq 147
+            test "$(wc -l < audit-targets.txt)" -eq 1117
+            test "$(grep -c '^#print axioms ' PathUAM.lean)" -eq 1144
+          } | tee lean-ci-evidence/checkpoint148-inventory.log
+
+      - name: Fresh checkpoint-148 kernel build and named-axiom audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint144-build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 145
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint144-build.log)" -eq 145
-          echo '144 modules and 1105 aggregate audit targets completed.'
+          lake env python3 verify_candidates.py --jobs 2 --timeout 3600 2>&1 | tee ../../lean-ci-evidence/checkpoint148-build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 148
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint148-build.log)" -eq 148
+          echo '147 modules and 1144 aggregate audit targets completed.'
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-144-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-148-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint148-repair.log
+            lean-ci-evidence/checkpoint148-generation.log
+            lean-ci-evidence/checkpoint148-inventory.log
             lean-ci-evidence/checkpoint144-repair.log
             lean-ci-evidence/checkpoint143-repair.log
             lean-ci-evidence/checkpoint143-generation.log
@@ -694,7 +720,7 @@ jobs:
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint144-build.log
+            lean-ci-evidence/checkpoint148-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log

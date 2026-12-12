@@ -1,0 +1,2 @@
+PASS exhaustive vectors: 3906 actual signed shifts: 219726
+PASS seven pattern signed permutations: 224 actual signed shifts: 653856
