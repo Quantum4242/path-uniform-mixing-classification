@@ -68,7 +68,15 @@ def main():
         print(n,summary,flush=True)
         if not passed:
             output.unlink(missing_ok=True)
-            print(report[-5000:],flush=True)
+            lines=report.splitlines()
+            keep=set()
+            for i,line in enumerate(lines):
+                if 'error:' in line or 'error(' in line:
+                    keep.update(range(max(0,i-2),min(len(lines),i+75)))
+            if keep:
+                print('\n'.join(lines[i] for i in sorted(keep)),flush=True)
+            else:
+                print(report[-10000:],flush=True)
         return {'status':'passed' if passed else 'failed','exit':code,'audited':len(got),'expected':len(wanted),'rejected':rejected}
     selected=set()
     todo=list(args.targets)
