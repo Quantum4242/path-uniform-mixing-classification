@@ -950,6 +950,30 @@ jobs:
           python3 -m py_compile lean-ci/checkpoint-201/repair201roots.py
           python3 lean-ci/checkpoint-201/repair201roots.py lean-ci/workspace | tee lean-ci-evidence/checkpoint201-root-repair.log
 
+      - name: Repair histogram list lookup and strict multiline audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-204/repair204.py lean-ci/checkpoint-204/verify_focused.py
+          python3 lean-ci/checkpoint-204/repair204.py lean-ci/workspace | tee lean-ci-evidence/checkpoint204-bridge-repair.log
+          python3 - <<'PY'
+          import runpy
+          a=runpy.run_path('lean-ci/checkpoint-204/verify_focused.py')['audit']
+          assert a(["'T' depends on axioms: [propext,", " Classical.choice,", " Quot.sound]"])==(['T'],[])
+          assert a(["'T' depends on axioms: [propext,", " sorryAx]"])==([],[('T',['sorryAx'])])
+          assert a(["'T' depends on axioms: [propext,"])==([],[])
+          PY
+          cp lean-ci/checkpoint-204/verify_focused.py lean-ci/checkpoint-158/verify_focused.py
+          for name in PathEvenGlobalBudget PathEvenEnvelopeBridge PathEvenMomentIdentification; do
+            echo "BEGIN SOURCE $name"
+            if [ "$name" = PathEvenEnvelopeBridge ]; then
+              sed -n '1,40p;1010,1080p' "lean-ci/workspace/PathUAM/$name.lean"
+            else
+              cat "lean-ci/workspace/PathUAM/$name.lean"
+            fi
+            echo "END SOURCE $name"
+          done
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -967,7 +991,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-201 repaired root envelopes and density chain
+      - name: Focused checkpoint-204 histogram bridge and density chain
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -986,13 +1010,13 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 900 --targets PathEvenCertificateValuesA PathEvenCertificateValuesB PathEvenGlobalBudget 2>&1 | tee ../../lean-ci-evidence/checkpoint201-root-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 900 --targets PathEvenCertificateValuesA PathEvenCertificateValuesB PathEvenGlobalBudget 2>&1 | tee ../../lean-ci-evidence/checkpoint204-root-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-localroots-201-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-localroots-204-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1071,11 +1095,12 @@ jobs:
             lean-ci-evidence/checkpoint192-inventory-*.log
             lean-ci-evidence/checkpoint193-repair.log
             lean-ci-evidence/checkpoint193-inventory.log
-            lean-ci-evidence/checkpoint201-root-focused.log
+            lean-ci-evidence/checkpoint204-root-focused.log
             lean-ci-evidence/checkpoint197-targets.txt
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
             lean-ci-evidence/checkpoint201-root-repair.log
+            lean-ci-evidence/checkpoint204-bridge-repair.log
             lean-ci-evidence/checkpoint196-inventory.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
