@@ -17,9 +17,9 @@ for suffix,nums in [('A',[1140,1227,1314]),('B',[1138,1225,1312])]:
     for n in reversed(nums):
         line=ls[n-1]
         print(p.name,n,line[:240])
-        assert line.rstrip().endswith(':= by'),line
-        indent=' '*(len(line)-len(line.lstrip())+2)
-        ls.insert(n,indent+'try simp only ['+', '.join(eqs)+']')
+        assert line.strip()=='_ = _ := by norm_num [value,absP,Int.natAbs] <;> ring',line
+        indent=' '*(len(line)-len(line.lstrip()))
+        ls[n-1]=indent+'_ = _ := by\n'+indent+'  simp only ['+', '.join(eqs)+'] <;>\n'+indent+'  norm_num [value,absP,Int.natAbs] <;> ring'
     t='\n'.join(ls)+'\n'
     assert re.findall(r'^theorem root_\d+[\s\S]*? := by$',s,re.M)==re.findall(r'^theorem root_\d+[\s\S]*? := by$',t,re.M)
     assert re.findall(r'^#print axioms .+$',s,re.M)==re.findall(r'^#print axioms .+$',t,re.M)

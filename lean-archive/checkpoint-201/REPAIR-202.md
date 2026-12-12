@@ -1,0 +1,1 @@
+CI134 failed before Lean: target is a single-line calc equality, not a standalone `:= by`. Replace that entire exact line with a multiline proof, keep original statement, use concrete kernel absP equalities before normalization. No new certification claimed.
