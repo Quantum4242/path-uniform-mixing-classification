@@ -1,9 +1,9 @@
-name: Lean central closure and physical count audit
+name: Lean merged source preflight
 
 on:
   push:
     branches:
-      - formalization/lean-focused-sector
+      - formalization/lean-focused-merged-preflight
   workflow_dispatch:
 
 permissions:
@@ -1043,6 +1043,48 @@ jobs:
           python3 -m py_compile lean-ci/checkpoint-211/repair211.py
           python3 lean-ci/checkpoint-211/repair211.py lean-ci/workspace | tee lean-ci-evidence/checkpoint211-repair.log
 
+      - name: Install actual sector density bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-212/merge212.py
+          python3 lean-archive/checkpoint-212/merge212.py lean-ci/workspace | tee lean-ci-evidence/checkpoint212-density-inventory.log
+
+      - name: Install full local row and root proof DAG
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-212/generate212.py lean-archive/checkpoint-197/roots197.py
+          python3 lean-archive/checkpoint-212/generate212.py lean-ci/workspace lean-ci-evidence/checkpoint197-targets.txt | tee lean-ci-evidence/checkpoint197-generation.log
+          python3 lean-archive/checkpoint-197/roots197.py lean-ci/workspace lean-ci-evidence/checkpoint197-targets.txt | tee lean-ci-evidence/checkpoint197-root.log
+          python3 -m py_compile lean-ci/checkpoint-201/repair201roots.py
+          python3 lean-ci/checkpoint-201/repair201roots.py lean-ci/workspace | tee lean-ci-evidence/checkpoint201-root-repair.log
+
+      - name: Repair histogram list lookup and strict multiline audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-204/repair204.py lean-ci/checkpoint-204/verify_focused.py
+          python3 lean-ci/checkpoint-204/repair204.py lean-ci/workspace | tee lean-ci-evidence/checkpoint204-bridge-repair.log
+          python3 - <<'PY'
+          import runpy
+          a=runpy.run_path('lean-ci/checkpoint-204/verify_focused.py')['audit']
+          assert a(["'T' depends on axioms: [propext,", " Classical.choice,", " Quot.sound]"])==(['T'],[])
+          assert a(["'T' depends on axioms: [propext,", " sorryAx]"])==([],[('T',['sorryAx'])])
+          assert a(["'T' depends on axioms: [propext,"])==([],[])
+          PY
+          cp lean-ci/checkpoint-204/verify_focused.py lean-ci/checkpoint-158/verify_focused.py
+          for name in PathEvenGlobalBudget PathEvenEnvelopeBridge PathEvenMomentIdentification; do
+            echo "BEGIN SOURCE $name"
+            if [ "$name" = PathEvenEnvelopeBridge ]; then
+              sed -n '1,40p' "lean-ci/workspace/PathUAM/$name.lean"
+              tail -n 80 "lean-ci/workspace/PathUAM/$name.lean"
+            else
+              cat "lean-ci/workspace/PathUAM/$name.lean"
+            fi
+            echo "END SOURCE $name"
+          done
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -1060,7 +1102,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-211 actual inventory and canonical sectors
+      - name: Checkpoint-212 merged source DAG preflight
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1079,13 +1121,34 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCanonicalSector 2>&1 | tee ../../lean-ci-evidence/checkpoint211-focused.log
+          python3 - <<'PY' | tee ../../lean-ci-evidence/checkpoint212-preflight.log
+          from pathlib import Path
+          import re
+          d=Path('PathUAM')
+          names={p.stem for p in d.glob('*.lean')}
+          imports=lambda p:set(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(),re.M))
+          assert imports(Path('PathUAM.lean'))==names
+          audit=[l.split() for l in Path('audit-targets.txt').read_text().splitlines() if l.strip()]
+          assert {n for n,t in audit}==names
+          assert len({t for n,t in audit})==len(audit)
+          assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
+          assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector'}<=names
+          deps={n:imports(d/(n+'.lean')) for n in names}
+          assert all(ds<=names for ds in deps.values())
+          pending=set(names);done=set()
+          while pending:
+              ready={n for n in pending if deps[n]<=done}
+              assert ready,sorted(pending)
+              done.update(ready);pending.difference_update(ready)
+          print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
+          print('Next focused command: lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenActualSectorDensity')
+          PY
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-canonical-sector-211-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-merged-preflight-212-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1164,7 +1227,12 @@ jobs:
             lean-ci-evidence/checkpoint192-inventory-*.log
             lean-ci-evidence/checkpoint193-repair.log
             lean-ci-evidence/checkpoint193-inventory.log
-            lean-ci-evidence/checkpoint211-focused.log
+            lean-ci-evidence/checkpoint212-preflight.log
+            lean-ci-evidence/checkpoint212-density-inventory.log
+            lean-ci-evidence/checkpoint197-generation.log
+            lean-ci-evidence/checkpoint197-root.log
+            lean-ci-evidence/checkpoint201-root-repair.log
+            lean-ci-evidence/checkpoint204-bridge-repair.log
             lean-ci-evidence/checkpoint196-inventory.log
             lean-ci-evidence/checkpoint198-repair.log
             lean-ci-evidence/checkpoint199-inventory.log
