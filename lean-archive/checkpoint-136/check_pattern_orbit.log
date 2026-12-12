@@ -1,0 +1,2 @@
+PASS exhaustive matching: 19531 vectors in dimensions 0..6
+PASS seven pattern matching: 1792 signed permutations in dimensions 10,17,35,64

@@ -1,0 +1,9 @@
+n 2 bias 0 support 81 radius-two 13
+n 2 bias 1 support 145 radius-two 13
+n 3 bias 0 support 489 radius-two 25
+n 3 bias 1 support 833 radius-two 25
+n 4 bias 0 support 2241 radius-two 41
+n 4 bias 1 support 3649 radius-two 41
+n 5 bias 0 support 8361 radius-two 61
+n 5 bias 1 support 13073 radius-two 61
+PASS 230976 coefficient checks; 256 full signed cost comparisons; radius-two coverage verified for n=2..5
