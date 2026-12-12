@@ -1,9 +1,9 @@
-name: Lean focused half-turn audit
+name: Lean focused dependency audit
 
 on:
   push:
     branches:
-      - formalization/lean-focused-half
+      - formalization/lean-focused
   workflow_dispatch:
 
 permissions:
@@ -814,6 +814,13 @@ jobs:
           set -euo pipefail
           python3 lean-archive/checkpoint-176/merge176.py lean-ci/workspace | tee lean-ci-evidence/checkpoint176-inventory.log
 
+      - name: Install actual half-turn exclusion and repair masks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-177/repair177.py lean-ci/workspace | tee lean-ci-evidence/checkpoint177-repair.log
+          python3 lean-archive/checkpoint-177/merge177.py lean-ci/workspace | tee lean-ci-evidence/checkpoint177-inventory.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -831,18 +838,18 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-176 half selected audit
+      - name: Focused checkpoint-177 actual half exclusion audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenHalfSelected 2>&1 | tee ../../lean-ci-evidence/checkpoint176-focused.log
+          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenLargeHalfExclude 2>&1 | tee ../../lean-ci-evidence/checkpoint177-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-focused-half-176-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-focused-177-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -895,7 +902,9 @@ jobs:
             lean-ci-evidence/checkpoint175-inventory.log
             lean-ci-evidence/checkpoint175-repair.log
             lean-ci-evidence/checkpoint176-inventory.log
-            lean-ci-evidence/checkpoint176-focused.log
+            lean-ci-evidence/checkpoint177-repair.log
+            lean-ci-evidence/checkpoint177-inventory.log
+            lean-ci-evidence/checkpoint177-focused.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
