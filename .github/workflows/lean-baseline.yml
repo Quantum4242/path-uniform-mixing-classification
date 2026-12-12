@@ -1,9 +1,9 @@
-name: Lean central physical statistics audit
+name: Lean central physical catalogue count audit
 
 on:
   push:
     branches:
-      - formalization/lean-focused
+      - formalization/lean-focused-central-count
   workflow_dispatch:
 
 permissions:
@@ -947,6 +947,13 @@ jobs:
           python3 -m py_compile lean-ci/checkpoint-198/repair198.py
           python3 lean-ci/checkpoint-198/repair198.py lean-ci/workspace | tee lean-ci-evidence/checkpoint198-repair.log
 
+      - name: Install physical central catalogue counts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-199/merge199.py
+          python3 lean-archive/checkpoint-199/merge199.py lean-ci/workspace | tee lean-ci-evidence/checkpoint199-inventory.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -964,7 +971,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-198 companion correction and physical statistics
+      - name: Focused checkpoint-199 physical catalogue counts
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -983,13 +990,13 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCentral35Stat 2>&1 | tee ../../lean-ci-evidence/checkpoint198-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCentral35PhysicalCount 2>&1 | tee ../../lean-ci-evidence/checkpoint199-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-central-stat-198-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-central-count-199-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1068,9 +1075,10 @@ jobs:
             lean-ci-evidence/checkpoint192-inventory-*.log
             lean-ci-evidence/checkpoint193-repair.log
             lean-ci-evidence/checkpoint193-inventory.log
-            lean-ci-evidence/checkpoint198-focused.log
+            lean-ci-evidence/checkpoint199-focused.log
             lean-ci-evidence/checkpoint196-inventory.log
             lean-ci-evidence/checkpoint198-repair.log
+            lean-ci-evidence/checkpoint199-inventory.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
