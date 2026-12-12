@@ -597,22 +597,39 @@ jobs:
           PY
           } | tee lean-ci-evidence/checkpoint139-inventory.log
 
-      - name: Fresh checkpoint-139 kernel build and named-axiom audit
+      - name: Apply checkpoint-141 batched repairs and install shared recurrence checker
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-141/repair141.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint141-repair.log
+          d=lean-archive/checkpoint-140/decoded
+          mkdir -p "$d"
+          printf '%s  %s\n' '8eed882eb52e33511e62884b99ac4bcfa6c3bfd072cbcd478bb2f3a7f63ef0d1' 'lean-archive/checkpoint-140/increment140.tar.xz' | sha256sum --check --strict
+          tar -xJf lean-archive/checkpoint-140/increment140.tar.xz -C "$d"
+          cp lean-ci/checkpoint-139/decoded/check_polynomial_read.py "$d/"
+          python3 "$d/check_read_certificate.py" | tee lean-ci-evidence/checkpoint141-certificate.log
+          cmp "$d/check_read_certificate.log" lean-ci-evidence/checkpoint141-certificate.log
+          python3 "$d/merge140.py" lean-ci/workspace | tee lean-ci-evidence/checkpoint141-inventory.log
+
+      - name: Fresh checkpoint-141 kernel build and named-axiom audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint139-build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 137
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint139-build.log)" -eq 137
-          echo '136 modules and 970 aggregate audit targets completed.'
+          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint141-build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 138
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint141-build.log)" -eq 138
+          echo '137 modules and 979 aggregate audit targets completed.'
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-139-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-141-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint141-repair.log
+            lean-ci-evidence/checkpoint141-certificate.log
+            lean-ci-evidence/checkpoint141-inventory.log
             lean-ci-evidence/checkpoint139-repair.log
             lean-ci-evidence/checkpoint139-polynomial.log
             lean-ci-evidence/checkpoint139-inventory.log
@@ -624,7 +641,7 @@ jobs:
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint139-build.log
+            lean-ci-evidence/checkpoint141-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
