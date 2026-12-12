@@ -1,0 +1,10 @@
+n=0: 1 distinct signed marks, exhaustive coverage PASS
+n=1: 5 distinct signed marks, exhaustive coverage PASS
+n=2: 13 distinct signed marks, exhaustive coverage PASS
+n=3: 25 distinct signed marks, exhaustive coverage PASS
+n=4: 41 distinct signed marks, exhaustive coverage PASS
+n=5: 61 distinct signed marks, exhaustive coverage PASS
+n=6: 85 distinct signed marks, exhaustive coverage PASS
+n=7: 113 distinct signed marks, exhaustive coverage PASS
+n=8: 145 distinct signed marks, exhaustive coverage PASS
+PASS 489 distinct signed marks across 9 dimensions; 488281 integer vectors examined
