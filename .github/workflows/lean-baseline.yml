@@ -1,4 +1,4 @@
-name: Lean merged source preflight
+name: Lean merged sector density audit
 
 on:
   push:
@@ -1085,6 +1085,13 @@ jobs:
             echo "END SOURCE $name"
           done
 
+      - name: Apply targeted sector and envelope dispatch repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-213/repair213.py
+          python3 lean-ci/checkpoint-213/repair213.py lean-ci/workspace | tee lean-ci-evidence/checkpoint213-repair.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -1102,7 +1109,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Checkpoint-212 merged source DAG preflight
+      - name: Checkpoint-213 merged source DAG preflight and density audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1141,14 +1148,14 @@ jobs:
               assert ready,sorted(pending)
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
-          print('Next focused command: lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenActualSectorDensity')
           PY
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathEvenActualSectorDensity 2>&1 | tee ../../lean-ci-evidence/checkpoint213-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-merged-preflight-212-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-merged-density-213-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1228,6 +1235,8 @@ jobs:
             lean-ci-evidence/checkpoint193-repair.log
             lean-ci-evidence/checkpoint193-inventory.log
             lean-ci-evidence/checkpoint212-preflight.log
+            lean-ci-evidence/checkpoint213-repair.log
+            lean-ci-evidence/checkpoint213-focused.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
