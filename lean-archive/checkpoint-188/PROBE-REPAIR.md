@@ -1,0 +1,1 @@
+CI120 failed before Lean due to malformed generated Python. Replace entire diagnostic generator with straightforward line insertion, add py_compile before execution. Four ephemeral modules, no production certificate changed.

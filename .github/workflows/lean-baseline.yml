@@ -890,6 +890,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-188/probe188.py
           python3 lean-archive/checkpoint-188/probe188.py lean-ci/workspace | tee lean-ci-evidence/checkpoint188-probe.log
 
       - name: Read effective remaining failure source windows
