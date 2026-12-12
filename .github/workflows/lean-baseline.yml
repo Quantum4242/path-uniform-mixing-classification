@@ -1,9 +1,9 @@
-name: Lean closure coverage and local certificate audit
+name: Lean actual companion classification audit
 
 on:
   push:
     branches:
-      - formalization/lean-focused
+      - formalization/lean-focused-companion
   workflow_dispatch:
 
 permissions:
@@ -924,6 +924,14 @@ jobs:
               for line in lines[:24]: print(line[:1000])
           PY
 
+      - name: Repair central split and install actual companion classification
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-193/repair193.py lean-archive/checkpoint-193/merge193.py
+          python3 lean-ci/checkpoint-193/repair193.py lean-ci/workspace | tee lean-ci-evidence/checkpoint193-repair.log
+          python3 lean-archive/checkpoint-193/merge193.py lean-ci/workspace | tee lean-ci-evidence/checkpoint193-inventory.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -941,7 +949,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-192 coverage and local certificate audit
+      - name: Focused checkpoint-193 actual companion audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -960,13 +968,13 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenNoncentral35Coverage PathEvenCentral35Actual PathEvenCentral35CompanionCount PathEvenLocalCertificate 2>&1 | tee ../../lean-ci-evidence/checkpoint192-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCentral35CompanionActual 2>&1 | tee ../../lean-ci-evidence/checkpoint193-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-closure-192-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-companion-193-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1043,7 +1051,9 @@ jobs:
             lean-ci-evidence/checkpoint191-inventory.log
             lean-ci-evidence/checkpoint192-repair.log
             lean-ci-evidence/checkpoint192-inventory-*.log
-            lean-ci-evidence/checkpoint192-focused.log
+            lean-ci-evidence/checkpoint193-repair.log
+            lean-ci-evidence/checkpoint193-inventory.log
+            lean-ci-evidence/checkpoint193-focused.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
