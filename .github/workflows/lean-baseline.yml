@@ -1,9 +1,9 @@
-name: Lean full local certificate DAG audit
+name: Lean central physical statistics audit
 
 on:
   push:
     branches:
-      - formalization/lean-focused-localdag-full
+      - formalization/lean-focused
   workflow_dispatch:
 
 permissions:
@@ -932,17 +932,13 @@ jobs:
           python3 lean-ci/checkpoint-193/repair193.py lean-ci/workspace | tee lean-ci-evidence/checkpoint193-repair.log
           python3 lean-archive/checkpoint-193/merge193.py lean-ci/workspace | tee lean-ci-evidence/checkpoint193-inventory.log
 
-      - name: Generate full local proof DAG
+      - name: Repair companion count and install central coefficient statistics
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile lean-archive/checkpoint-195/generate195.py lean-ci/checkpoint-194/repair194.py
+          python3 -m py_compile lean-archive/checkpoint-196/merge196.py lean-ci/checkpoint-194/repair194.py
           python3 lean-ci/checkpoint-194/repair194.py lean-ci/workspace
-          python3 lean-archive/checkpoint-195/generate195.py lean-ci/workspace lean-ci-evidence/checkpoint195-targets.txt | tee lean-ci-evidence/checkpoint195-generation.log
-          echo 'BEGIN original root semantics'
-          cat lean-ci/workspace/PathUAM/PathEvenCertificateRoots.lean | tee lean-ci-evidence/checkpoint195-root-source.log
-          echo 'END original root semantics'
-          ls lean-ci/workspace/PathUAM/PathEvenCertificateValues*.lean
+          python3 lean-archive/checkpoint-196/merge196.py lean-ci/workspace | tee lean-ci-evidence/checkpoint196-inventory.log
 
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
@@ -961,7 +957,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-195 all 6473 local certificate rows
+      - name: Focused checkpoint-196 central physical statistics audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -980,15 +976,13 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          mapfile -t targets < ../../lean-ci-evidence/checkpoint195-targets.txt
-          test "${#targets[@]}" -gt 0
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 900 --targets "${targets[@]}" 2>&1 | tee ../../lean-ci-evidence/checkpoint195-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCentral35Stat 2>&1 | tee ../../lean-ci-evidence/checkpoint196-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-localdag-full-195-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-central-stat-196-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1067,10 +1061,8 @@ jobs:
             lean-ci-evidence/checkpoint192-inventory-*.log
             lean-ci-evidence/checkpoint193-repair.log
             lean-ci-evidence/checkpoint193-inventory.log
-            lean-ci-evidence/checkpoint195-focused.log
-            lean-ci-evidence/checkpoint195-targets.txt
-            lean-ci-evidence/checkpoint195-generation.log
-            lean-ci-evidence/checkpoint195-root-source.log
+            lean-ci-evidence/checkpoint196-focused.log
+            lean-ci-evidence/checkpoint196-inventory.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
