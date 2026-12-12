@@ -471,6 +471,12 @@ jobs:
           set -euo pipefail
           python3 lean-ci/checkpoint-126-candidate/assemble_checkpoint126.py --workspace lean-ci/workspace --archive-root lean-ci/archive109 --overlay lean-ci/checkpoint-126-candidate
 
+      - name: Apply checkpoint-127 batched candidate repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-127-repair1/repair127.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint127-repair.log
+
       - name: Check checkpoint-126 inventory and exact arithmetic
         working-directory: lean-ci/workspace
         shell: bash
@@ -487,7 +493,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 2>&1 | tee ../../lean-ci-evidence/checkpoint126-build.log
+          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint126-build.log
           test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 126
           test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint126-build.log)" -eq 126
           echo '125 modules and 875 aggregate audit targets completed.'
@@ -496,8 +502,9 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-126-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-127-repair1-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint127-repair.log
             lean-ci-evidence/checkpoint126-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
