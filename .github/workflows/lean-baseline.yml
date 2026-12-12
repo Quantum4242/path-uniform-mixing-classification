@@ -985,6 +985,17 @@ jobs:
           python3 lean-ci/checkpoint-203/repair203.py lean-ci/workspace | tee lean-ci-evidence/checkpoint203-repair.log
           python3 lean-archive/checkpoint-203/merge203.py lean-ci/workspace | tee lean-ci-evidence/checkpoint203-inventory.log
 
+      - name: Repair physical count and install unconditional actual families
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-205/repair205.py lean-archive/checkpoint-205/merge205.py
+          python3 lean-ci/checkpoint-205/repair205.py lean-ci/workspace | tee lean-ci-evidence/checkpoint205-repair.log
+          python3 lean-archive/checkpoint-205/merge205.py lean-ci/workspace | tee lean-ci-evidence/checkpoint205-inventory.log
+          echo 'BEGIN actual global budget source'
+          cat lean-ci/workspace/PathUAM/PathEvenGlobalBudget.lean
+          echo 'END actual global budget source'
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -1002,7 +1013,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-203 weighted cover and symbolic statistics
+      - name: Focused checkpoint-205 actual families
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1021,13 +1032,13 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenCentral35Closure PathEvenGlobalCounts PathEvenWeightedCover 2>&1 | tee ../../lean-ci-evidence/checkpoint203-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenActualFamilies 2>&1 | tee ../../lean-ci-evidence/checkpoint205-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-weighted-cover-203-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-actual-families-205-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1106,7 +1117,7 @@ jobs:
             lean-ci-evidence/checkpoint192-inventory-*.log
             lean-ci-evidence/checkpoint193-repair.log
             lean-ci-evidence/checkpoint193-inventory.log
-            lean-ci-evidence/checkpoint203-focused.log
+            lean-ci-evidence/checkpoint205-focused.log
             lean-ci-evidence/checkpoint196-inventory.log
             lean-ci-evidence/checkpoint198-repair.log
             lean-ci-evidence/checkpoint199-inventory.log
@@ -1117,6 +1128,8 @@ jobs:
             lean-ci-evidence/checkpoint202-inventory.log
             lean-ci-evidence/checkpoint203-repair.log
             lean-ci-evidence/checkpoint203-inventory.log
+            lean-ci-evidence/checkpoint205-repair.log
+            lean-ci-evidence/checkpoint205-inventory.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
