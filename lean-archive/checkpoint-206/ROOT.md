@@ -1,0 +1,1 @@
+CI139 163/165 modules; MomentIdentification 9/9, EnvelopeBridge22/23. Only grouped_pattern_bound timeout at whnf after 4m heartbeats. Increase heartbeat only for this theorem, bounded process timeout1800s, print exact tail for next repair. No change to statements or allowed axioms. GlobalBudget still blocked in CI139.

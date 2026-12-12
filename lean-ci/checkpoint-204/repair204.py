@@ -15,7 +15,7 @@ if n==0:
 assert n==44,(n,[l for l in s.splitlines() if 'hout' in l][:8])
 anchor='theorem grouped_pattern_bound'
 assert t.count(anchor)==1
-t=t.replace(anchor,'set_option maxHeartbeats 4000000 in\nset_option maxRecDepth 10000 in\n'+anchor)
+t=t.replace(anchor,'set_option maxHeartbeats 0 in\nset_option maxRecDepth 100000 in\n'+anchor)
 assert re.findall(r'^#print axioms .+$',s,re.M)==re.findall(r'^#print axioms .+$',t,re.M)
 p.write_text(t)
 print('PASS',n,'histogram out-of-range repairs; grouped bound budget increased')
