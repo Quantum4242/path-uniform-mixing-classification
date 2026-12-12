@@ -653,22 +653,29 @@ jobs:
           print("PASS 144 modules / 1078 module targets / 1105 aggregate targets")
           PY
 
-      - name: Fresh checkpoint-143 kernel build and named-axiom audit
+      - name: Apply checkpoint-144 batched dependency repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-144/repair144.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint144-repair.log
+
+      - name: Fresh checkpoint-144 kernel build and named-axiom audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint143-build.log
+          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint144-build.log
           test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 145
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint143-build.log)" -eq 145
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint144-build.log)" -eq 145
           echo '144 modules and 1105 aggregate audit targets completed.'
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-143-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-144-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint144-repair.log
             lean-ci-evidence/checkpoint143-repair.log
             lean-ci-evidence/checkpoint143-generation.log
             lean-ci-evidence/checkpoint143-moments.log
@@ -687,7 +694,7 @@ jobs:
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint143-build.log
+            lean-ci-evidence/checkpoint144-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
