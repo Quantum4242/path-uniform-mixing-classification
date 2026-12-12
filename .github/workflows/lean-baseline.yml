@@ -3,7 +3,7 @@ name: Lean exact q35 and general odd-budget verification
 on:
   push:
     branches:
-      - formalization/lean-baseline
+      - formalization/lean-parallel
   workflow_dispatch:
 
 permissions:
@@ -730,23 +730,32 @@ jobs:
           set -euo pipefail
           python3 lean-archive/checkpoint-152/merge152.py lean-ci/workspace | tee lean-ci-evidence/checkpoint152-inventory.log
 
-      - name: Fresh checkpoint-152 kernel build and named-axiom audit
+      - name: Install checkpoint-153 and 154 pure prime modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-archive/checkpoint-153/merge153.py lean-ci/workspace | tee lean-ci-evidence/checkpoint153-inventory.log
+          python3 lean-archive/checkpoint-154/merge154.py lean-ci/workspace | tee lean-ci-evidence/checkpoint154-inventory.log
+
+      - name: Fresh checkpoint-154 kernel build and named-axiom audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 3600 2>&1 | tee ../../lean-ci-evidence/checkpoint152-build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 153
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint152-build.log)" -eq 153
-          echo '152 modules and 1187 aggregate audit targets completed.'
+          lake env python3 verify_candidates.py --jobs 2 --timeout 3600 2>&1 | tee ../../lean-ci-evidence/checkpoint154-build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 155
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint154-build.log)" -eq 155
+          echo '154 modules and 1198 aggregate audit targets completed.'
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-152-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-154-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
+            lean-ci-evidence/checkpoint153-inventory.log
+            lean-ci-evidence/checkpoint154-inventory.log
             lean-ci-evidence/checkpoint151-repair.log
             lean-ci-evidence/checkpoint151-geometry.log
             lean-ci-evidence/checkpoint151-prime.log
@@ -773,7 +782,7 @@ jobs:
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint152-build.log
+            lean-ci-evidence/checkpoint154-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
