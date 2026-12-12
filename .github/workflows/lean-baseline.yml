@@ -800,6 +800,14 @@ jobs:
           python3 lean-archive/checkpoint-172/merge172.py lean-ci/workspace | tee lean-ci-evidence/checkpoint172-inventory.log
           python3 lean-archive/checkpoint-173/merge173.py lean-ci/workspace | tee lean-ci-evidence/checkpoint173-inventory.log
 
+      - name: Install genuine physical relation classification
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-archive/checkpoint-174/merge174.py lean-ci/workspace | tee lean-ci-evidence/checkpoint174-inventory.log
+          python3 lean-archive/checkpoint-175/merge175.py lean-ci/workspace | tee lean-ci-evidence/checkpoint175-inventory.log
+          python3 lean-ci/checkpoint-175/repair175.py lean-ci/workspace | tee lean-ci-evidence/checkpoint175-repair.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -817,18 +825,18 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-173 symmetric masks audit
+      - name: Focused checkpoint-175 actual zero coset audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenLargeSymMask 2>&1 | tee ../../lean-ci-evidence/checkpoint173-focused.log
+          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenActualZeroMask 2>&1 | tee ../../lean-ci-evidence/checkpoint175-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-focused-173-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-focused-175-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -877,7 +885,10 @@ jobs:
             lean-ci-evidence/checkpoint172-inventory.log
             lean-ci-evidence/checkpoint173-inventory.log
             lean-ci-evidence/checkpoint173-repair.log
-            lean-ci-evidence/checkpoint173-focused.log
+            lean-ci-evidence/checkpoint174-inventory.log
+            lean-ci-evidence/checkpoint175-inventory.log
+            lean-ci-evidence/checkpoint175-repair.log
+            lean-ci-evidence/checkpoint175-focused.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
