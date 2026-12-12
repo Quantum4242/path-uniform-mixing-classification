@@ -510,27 +510,61 @@ jobs:
           test "$(wc -l < audit-targets.txt)" -eq 893
           test "$(grep -c '^#print axioms ' PathUAM.lean)" -eq 920
 
-      - name: Fresh checkpoint-132 kernel build and named-axiom audit
+      - name: Apply checkpoint-133 batched repairs and install envelope module
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-133/repair133.py lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint133-repair.log
+          python3 - <<'PY' | tee lean-ci-evidence/checkpoint133-inventory.log
+          from pathlib import Path
+          import hashlib, re
+          w=Path("lean-ci/workspace")
+          source=Path("lean-ci/checkpoint-133/PathEvenEnvelope.lean").read_bytes()
+          assert hashlib.sha256(source).hexdigest()=="75b197f907e6bd767c3ce1589b9f7f1c79879a03896dc604e43fc4235c3d8874"
+          name="PathEvenEnvelope"; dst=w/"PathUAM"/(name+".lean")
+          assert not dst.exists()
+          text=source.decode("utf-8"); root=w/"PathUAM.lean"; audit=w/"audit-targets.txt"
+          r=root.read_text(); a=audit.read_text().splitlines()
+          rx=r"^#print axioms (\S+)[ \t]*$"
+          ts=re.findall(rx,text,re.M); rt=re.findall(rx,r,re.M)
+          imps=list(re.finditer(r"^import PathUAM\.(\w+)[ \t]*$",r,re.M))
+          assert len(imps)==130 and len(a)==893 and len(rt)==920
+          assert len(ts)==len(set(ts))==5 and not set(ts)&set(rt)
+          assert not re.search(r"\b(?:sorry|admit|native_decide)\b|^\s*axiom\s",text,re.M)
+          assert set(re.findall(r"^import PathUAM\.(\w+)",text,re.M))<={m[1] for m in imps}
+          pos=imps[-1].end()
+          r=r[:pos]+"\nimport PathUAM."+name+r[pos:]
+          r=r.rstrip()+"\n\n"+"\n".join("#print axioms "+t for t in ts)+"\n"
+          a += [name+" "+t for t in ts]
+          assert len(re.findall(rx,r,re.M))==925 and len(a)==898
+          dst.write_bytes(source); root.write_text(r); audit.write_text("\n".join(a)+"\n")
+          assert len(list((w/"PathUAM").glob("*.lean")))==131
+          print("PASS 131 modules / 898 module audit targets / 925 aggregate targets")
+          PY
+
+      - name: Fresh checkpoint-133 kernel build and named-axiom audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint132-build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 131
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint132-build.log)" -eq 131
-          echo '130 modules and 920 aggregate audit targets completed.'
+          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint133-build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 132
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint133-build.log)" -eq 132
+          echo '131 modules and 925 aggregate audit targets completed.'
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-132-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-133-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint133-repair.log
+            lean-ci-evidence/checkpoint133-inventory.log
             lean-ci-evidence/checkpoint132-repair.log
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint132-build.log
+            lean-ci-evidence/checkpoint133-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
