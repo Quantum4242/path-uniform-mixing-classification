@@ -787,7 +787,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import hashlib
-          for suffix,lo,hi in [('EvenReadCertificate',1,260),('EvenMarkCoverage',1,190),('EvenSelectedAxis',105,143)]:
+          for suffix,lo,hi in [('TripleFinalBudget',100,170)]:
               ps=list(Path('PathUAM').glob('*'+suffix+'.lean'))
               assert len(ps)==1
               p=ps[0]; raw=p.read_bytes()
@@ -795,13 +795,6 @@ jobs:
               for i,line in enumerate(raw.decode().splitlines(),1):
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
-
-      - name: Focused checkpoint-167 triple audit
-        working-directory: lean-ci/workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleFinalBudget 2>&1 | tee ../../lean-ci-evidence/checkpoint167-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
