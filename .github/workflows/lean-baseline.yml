@@ -786,6 +786,12 @@ jobs:
           python3 lean-archive/checkpoint-168/merge168.py lean-ci/workspace | tee lean-ci-evidence/checkpoint168-inventory.log
           python3 lean-archive/checkpoint-169/merge169.py lean-ci/workspace | tee lean-ci-evidence/checkpoint169-inventory.log
 
+      - name: Install checkpoint 170 large mixed counts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-archive/checkpoint-170/merge170.py lean-ci/workspace | tee lean-ci-evidence/checkpoint170-inventory.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -803,18 +809,18 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-169 pure real audit
+      - name: Focused checkpoint-171 large mixed audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenPureRealCount 2>&1 | tee ../../lean-ci-evidence/checkpoint169-focused.log
+          lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenLargeMixedCount PathEvenSelectedAxis 2>&1 | tee ../../lean-ci-evidence/checkpoint171-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-focused-169-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-focused-171-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -859,7 +865,8 @@ jobs:
             lean-ci-evidence/checkpoint167-repair.log
             lean-ci-evidence/checkpoint168-inventory.log
             lean-ci-evidence/checkpoint169-inventory.log
-            lean-ci-evidence/checkpoint169-focused.log
+            lean-ci-evidence/checkpoint170-inventory.log
+            lean-ci-evidence/checkpoint171-focused.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
