@@ -1006,6 +1006,14 @@ jobs:
           cat lean-ci/workspace/PathUAM/PathEvenParity.lean
           cat lean-ci/workspace/PathUAM/PathEvenEnvelope.lean
 
+      - name: Install disjoint companion data and concrete classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-207/repair207.py lean-archive/checkpoint-207/merge207.py
+          python3 lean-ci/checkpoint-207/repair207.py lean-ci/workspace | tee lean-ci-evidence/checkpoint207-repair.log
+          python3 lean-archive/checkpoint-207/merge207.py lean-ci/workspace | tee lean-ci-evidence/checkpoint207-inventory.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -1023,7 +1031,7 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-206 actual physical patterns
+      - name: Focused checkpoint-207 concrete actual classes
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1042,13 +1050,13 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenPhysicalPatterns 2>&1 | tee ../../lean-ci-evidence/checkpoint206-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets PathEvenConcreteClasses 2>&1 | tee ../../lean-ci-evidence/checkpoint207-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-physical-patterns-206-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-concrete-classes-207-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1127,7 +1135,7 @@ jobs:
             lean-ci-evidence/checkpoint192-inventory-*.log
             lean-ci-evidence/checkpoint193-repair.log
             lean-ci-evidence/checkpoint193-inventory.log
-            lean-ci-evidence/checkpoint206-focused.log
+            lean-ci-evidence/checkpoint207-focused.log
             lean-ci-evidence/checkpoint196-inventory.log
             lean-ci-evidence/checkpoint198-repair.log
             lean-ci-evidence/checkpoint199-inventory.log
@@ -1142,6 +1150,8 @@ jobs:
             lean-ci-evidence/checkpoint205-inventory.log
             lean-ci-evidence/checkpoint206-repair.log
             lean-ci-evidence/checkpoint206-inventory.log
+            lean-ci-evidence/checkpoint207-repair.log
+            lean-ci-evidence/checkpoint207-inventory.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
