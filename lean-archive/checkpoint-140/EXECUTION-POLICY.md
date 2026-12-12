@@ -1,0 +1,2 @@
+# PathUAM execution policy update
+Continue the latest archive and CI state without restarting completed work. User explicitly permits somewhat more frequent submissions for faster progress. Submit small mature groups of fixes and independent modules when useful, avoid excessive runs and repeated uploads, and do not cancel a healthy active full audit merely to send another candidate. Continue mathematical development during CI. Preserve the original constraints, GitHub-first archival, and module/audit/estimated total progress reporting in checkpoint134 RESUME.zh-CN.md.
