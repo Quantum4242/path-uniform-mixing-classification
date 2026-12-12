@@ -557,22 +557,65 @@ jobs:
             test "$(grep -c '^#print axioms ' PathUAM.lean)" -eq 950
           } | tee lean-ci-evidence/checkpoint137-inventory.log
 
-      - name: Fresh checkpoint-137 kernel build and named-axiom audit
+      - name: Apply checkpoint-139 batched repairs and polynomial certificate modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=lean-ci/checkpoint-139/decoded
+          mkdir -p "$d"
+          printf '%s  %s\n' '3a0f8dbf9615482e8c25f4b0485eecd25033d477cb61c6390ea956ee1004bd11' 'lean-ci/checkpoint-139/increment139.tar.xz' | sha256sum --check --strict
+          tar -xJf lean-ci/checkpoint-139/increment139.tar.xz -C "$d"
+          (cd "$d" && printf '%s\n' '8d50cbad8b143aa1604a1fafc2c73c61273789afd8288022438def75d5c41db9  repair139.py' '2c5cc0f07807a64c67b77ac8517d070eb941f072b03fd20b948b01c58c2e629f  PathEvenPolynomialRead.lean' 'd60e5de4bf8d9e720bf01373a1c180fcee6f7139e8441213fc156f0cf66d935c  check_polynomial_read.py' 'a03a45f93a351d80825c3f3c09dce217d20fe67bf91495801f23907dada80a14  check_polynomial_read.log' | sha256sum --check --strict)
+          python3 "$d/repair139.py" lean-ci/workspace lean-ci/checkpoint-75/PathUAM.lean | tee lean-ci-evidence/checkpoint139-repair.log
+          python3 "$d/check_polynomial_read.py" | tee lean-ci-evidence/checkpoint139-polynomial.log
+          cmp "$d/check_polynomial_read.log" lean-ci-evidence/checkpoint139-polynomial.log
+          {
+            python3 lean-archive/checkpoint-138/merge138.py lean-ci/workspace
+            python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          w=Path("lean-ci/workspace"); name="PathEvenPolynomialRead"
+          source=Path("lean-ci/checkpoint-139/decoded")/(name+".lean")
+          s=source.read_text(); dst=w/"PathUAM"/(name+".lean")
+          assert not dst.exists()
+          root=w/"PathUAM.lean"; audit=w/"audit-targets.txt"
+          r=root.read_text(); a=audit.read_text().splitlines()
+          rx=r"^#print axioms (\S+)[ \t]*$"
+          ts=re.findall(rx,s,re.M); rt=re.findall(rx,r,re.M)
+          imps=list(re.finditer(r"^import PathUAM\.(\w+)[ \t]*$",r,re.M))
+          assert len(imps)==135 and len(a)==930 and len(rt)==957
+          assert len(ts)==len(set(ts))==13 and not set(ts)&set(rt)
+          assert set(re.findall(r"^import PathUAM\.(\w+)",s,re.M))<={m[1] for m in imps}
+          assert not re.search(r"\b(?:sorry|admit|native_decide)\b|^\s*axiom\s",s,re.M)
+          pos=imps[-1].end(); r=r[:pos]+"\nimport PathUAM."+name+r[pos:]
+          r=r.rstrip()+"\n\n"+"\n".join("#print axioms "+t for t in ts)+"\n"
+          a += [name+" "+t for t in ts]
+          assert len(re.findall(rx,r,re.M))==970 and len(a)==943
+          dst.write_bytes(source.read_bytes());root.write_text(r);audit.write_text("\n".join(a)+"\n")
+          assert len(list((w/"PathUAM").glob("*.lean")))==136
+          print("PASS 136 modules / 943 module audit targets / 970 aggregate targets")
+          PY
+          } | tee lean-ci-evidence/checkpoint139-inventory.log
+
+      - name: Fresh checkpoint-139 kernel build and named-axiom audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint137-build.log
-          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 135
-          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint137-build.log)" -eq 135
-          echo '134 modules and 950 aggregate audit targets completed.'
+          lake env python3 verify_candidates.py --jobs 2 --timeout 1800 2>&1 | tee ../../lean-ci-evidence/checkpoint139-build.log
+          test "$(find audit -maxdepth 1 -name '*.log' | wc -l)" -eq 137
+          test "$(grep -c 'exit=0 audited=.*passed=True' ../../lean-ci-evidence/checkpoint139-build.log)" -eq 137
+          echo '136 modules and 970 aggregate audit targets completed.'
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint-137-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint-139-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci-evidence/checkpoint139-repair.log
+            lean-ci-evidence/checkpoint139-polynomial.log
+            lean-ci-evidence/checkpoint139-inventory.log
             lean-ci-evidence/checkpoint137-repair.log
             lean-ci-evidence/checkpoint137-inventory.log
             lean-ci-evidence/checkpoint133-repair.log
@@ -581,7 +624,7 @@ jobs:
             lean-ci-evidence/checkpoint132-restore.log
             lean-ci-evidence/checkpoint130-repair.log
             lean-ci-evidence/checkpoint127-repair.log
-            lean-ci-evidence/checkpoint137-build.log
+            lean-ci-evidence/checkpoint139-build.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log

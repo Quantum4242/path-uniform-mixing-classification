@@ -1,0 +1,16 @@
+bias 0 pattern (1, 1, 1, 1, 1) shift classes 10 envelope numerator 549974040*N**2 + 4435175280*N - 5961278400
+bias 0 pattern (1, 1, 1, 1, 1, 1, 1) shift classes 10 envelope numerator 1493946720*N + 6828373440
+bias 0 pattern (1, 1, 1, 1, 1, 1, 1, 1) shift classes 10 envelope numerator 11178357120*N - 4552248960
+bias 0 pattern (1, 1, 1, 1, 1, 1, 1, 1, 1) shift classes 10 envelope numerator 5852891520
+bias 0 pattern (1, 1, 1, 1, 1, 1, 1, 1, 1, 1) shift classes 10 envelope numerator 29264457600
+bias 0 pattern (2, 2, 2, 2, 2) shift classes 13 envelope numerator 1016127000
+bias 0 pattern (1, 1, 1, 1, 1, 1, 1, 1, 2) shift classes 17 envelope numerator 14957389440
+bias 1 pattern (1, 1, 1, 1, 1) shift classes 10 envelope numerator 3116253960*N**2 + 9348825600*N - 28912200240
+bias 1 pattern (1, 1, 1, 1, 1, 1, 1) shift classes 10 envelope numerator 11178357120*N - 8454176640
+bias 1 pattern (1, 1, 1, 1, 1, 1, 1, 1) shift classes 10 envelope numerator 11178357120*N - 8454176640
+bias 1 pattern (1, 1, 1, 1, 1, 1, 1, 1, 1) shift classes 10 envelope numerator 29264457600
+bias 1 pattern (1, 1, 1, 1, 1, 1, 1, 1, 1, 1) shift classes 10 envelope numerator 29264457600
+bias 1 pattern (2, 2, 2, 2, 2) shift classes 13 envelope numerator 1016127000
+bias 1 pattern (1, 1, 1, 1, 1, 1, 1, 1, 2) shift classes 17 envelope numerator 14957389440
+PASS 8 moment polynomials + 14 full signed cost envelopes (symbolic histogram recurrence)
+PASS 35400 independent Laurent coefficient comparisons, including absent terms
