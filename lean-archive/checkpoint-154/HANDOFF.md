@@ -1,0 +1,2 @@
+# Checkpoint 154 — canonical pure-prime support labels
+Six candidate targets, actual noncentral coset half-support representative in Fin(g/2), finite family bound and exact half-spacing product. This is an unsigned support bound in the ambient half-modulus m+1; the original parity-sector n/p bound needs further parity-sector geometry and signed coefficient uniqueness. No kernel claim. Static token/count check only. CI 90 in progress and CI 91 pending at observation. Candidate 154 modules / 1171 module audit targets / 1198 aggregate targets.
