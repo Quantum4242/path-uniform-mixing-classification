@@ -1,4 +1,4 @@
-name: Lean merged sector density audit
+name: Lean merged physical sector and full module audit
 
 on:
   push:
@@ -1109,7 +1109,26 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Checkpoint-213 merged source DAG preflight and density audit
+      - name: Checkout pinned checkpoint-215 archive
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 76c4780c5ccc74f9eacf9dfb4f2960f12b8318ee
+          path: lean-ci/archive215
+          persist-credentials: false
+
+      - name: Install physical density and finite Fourier factorization candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-214/merge214.py lean-ci/archive215/lean-archive/checkpoint-215/merge215.py
+          python3 lean-ci/archive215/lean-archive/checkpoint-214/merge214.py lean-ci/workspace | tee lean-ci-evidence/checkpoint214-inventory.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-215/merge215.py lean-ci/workspace | tee lean-ci-evidence/checkpoint215-inventory.log
+          echo 'BEGIN effective minN'
+          grep -A 8 -B 2 'def minN' lean-ci/workspace/PathUAM/PathEvenBudget.lean
+          echo 'END effective minN'
+
+      - name: Checkpoint-215 full candidate module audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1139,7 +1158,8 @@ jobs:
           assert {n for n,t in audit}==names
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
-          assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector'}<=names
+          assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
+          assert len(names)==303 and len(audit)==7873
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1149,13 +1169,15 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathEvenActualSectorDensity 2>&1 | tee ../../lean-ci-evidence/checkpoint213-focused.log
+          mapfile -t targets < <(find PathUAM -maxdepth 1 -name '*.lean' -printf '%f\n' | sed 's/\.lean$//' | sort)
+          test "${#targets[@]}" -eq 303
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets "${targets[@]}" 2>&1 | tee ../../lean-ci-evidence/checkpoint215-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-merged-density-213-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-merged-full-215-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1236,7 +1258,9 @@ jobs:
             lean-ci-evidence/checkpoint193-inventory.log
             lean-ci-evidence/checkpoint212-preflight.log
             lean-ci-evidence/checkpoint213-repair.log
-            lean-ci-evidence/checkpoint213-focused.log
+            lean-ci-evidence/checkpoint214-inventory.log
+            lean-ci-evidence/checkpoint215-inventory.log
+            lean-ci-evidence/checkpoint215-focused.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
