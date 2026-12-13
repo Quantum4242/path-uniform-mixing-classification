@@ -1,0 +1,3 @@
+# CP276 final candidate closure
+
+Added seven small-even readout statements, including the three finite rational checks and physical grid realization; added three final classification statements. All 23 mass/target constraints checked independently using exact BigInt common denominators 3,50,784, including weight <=10 for every tested sum/difference. All Lean source is candidate, not compiled or certified. Final inventory 365 modules / 8552 named targets / 8579 aggregate. Apply merge276.py then merge276b.py then merge276c.py. Main remains unchanged. Next prioritize small-even audit and final dependency repair, no new research scope.
