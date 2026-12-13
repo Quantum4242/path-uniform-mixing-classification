@@ -1113,7 +1113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: b103ae91ee635381f718dac9c571ea5b129cfaee
+          ref: d9782539882ac70ef0da195be6c21f73ffdf6120
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1329,10 +1329,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 lean-ci/archive215/lean-archive/checkpoint-262/repair262.py lean-ci/workspace | tee lean-ci-evidence/checkpoint262-repair.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-263/repair263.py lean-ci/workspace | tee lean-ci-evidence/checkpoint262-repair.log
           python3 lean-ci/archive215/lean-archive/checkpoint-262/merge262.py lean-ci/workspace | tee lean-ci-evidence/checkpoint262-inventory.log
 
-      - name: CP262 collision and necessary linear constraints audit
+      - name: CP263 install cosine interpolation and edge coefficient recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-263/merge263.py lean-ci/workspace | tee lean-ci-evidence/checkpoint263-inventory.log
+
+      - name: CP263 necessary linear equations and coefficient recovery audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1363,7 +1369,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==348 and len(audit)==8475
+          assert len(names)==349 and len(audit)==8480
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1373,13 +1379,13 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathNecessityOddCollision PathNecessityLinear 2>&1 | tee ../../lean-ci-evidence/checkpoint262-necessity.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathNecessityOddCollision PathNecessityCosine 2>&1 | tee ../../lean-ci-evidence/checkpoint263-necessity.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-necessity-262-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-necessity-263-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1508,7 +1514,8 @@ jobs:
             lean-ci-evidence/checkpoint261-inventory.log
             lean-ci-evidence/checkpoint262-repair.log
             lean-ci-evidence/checkpoint262-inventory.log
-            lean-ci-evidence/checkpoint262-necessity.log
+            lean-ci-evidence/checkpoint263-inventory.log
+            lean-ci-evidence/checkpoint263-necessity.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
