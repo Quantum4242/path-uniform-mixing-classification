@@ -7,7 +7,7 @@ r=root.read_text(encoding='utf-8-sig');a=audit.read_text(encoding='utf-8-sig').s
 pat=r'^#print axioms (\S+)[ \t]*$'
 names={p.stem for p in d.glob('*.lean')}
 assert len(names)==338 and len(a)==8442 and len(re.findall(pat,r,re.M))==8469
-for name,count in [["PathGridFiniteEven",1],["PathGridFiniteEvenCases0",2],["PathGridFiniteEvenCases1",4],["PathGridFiniteEvenCases2",4],["PathGridFiniteEvenCases3",3]]:
+for name,count in [["PathGridFiniteEven",1],["PathGridFiniteEvenCases0",2],["PathGridFiniteEvenCases1",4],["PathGridFiniteEvenCases2",4],["PathGridFiniteEvenCases3",3],["PathGridFiniteEvenDispatch",2]]:
     s=(Path(__file__).resolve().parent/(name+'.lean')).read_text()
     assert name not in names
     ts=re.findall(pat,s,re.M)
@@ -19,6 +19,6 @@ for name,count in [["PathGridFiniteEven",1],["PathGridFiniteEvenCases0",2],["Pat
     r=r.rstrip()+'\n\n'+'\n'.join('#print axioms '+t for t in ts)+'\n'
     a.extend(name+' '+t for t in ts)
     names.add(name);(d/(name+'.lean')).write_text(s)
-assert len(names)==343 and len(a)==8456 and len(re.findall(pat,r,re.M))==8483
+assert len(names)==344 and len(a)==8458 and len(re.findall(pat,r,re.M))==8485
 root.write_text(r);audit.write_text('\n'.join(a)+'\n')
-print('CP257: 343 modules / 8456 targets / 8483 aggregate targets')
+print('CP257: 344 modules / 8458 targets / 8485 aggregate targets')
