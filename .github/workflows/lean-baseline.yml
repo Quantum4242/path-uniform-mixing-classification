@@ -1,4 +1,4 @@
-name: Lean parallel closure audit
+name: Lean CP244 independent uncovered module audit
 
 on:
   push:
@@ -15,21 +15,6 @@ concurrency:
 
 jobs:
   verify:
-    name: ${{ matrix.lane }}
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        include:
-          - lane: certificate-A
-            target: PathEvenCertificateBlocksA
-            workers: 1
-          - lane: certificate-B
-            target: PathEvenCertificateBlocksB
-            workers: 1
-          - lane: noncentral-35-count
-            target: PathEvenNoncentral35PairCount
-            workers: 2
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -894,6 +879,219 @@ jobs:
           python3 lean-ci/checkpoint-185/repair185.py lean-ci/workspace | tee lean-ci-evidence/checkpoint185-repair.log
           python3 lean-archive/checkpoint-185/merge185.py lean-ci/workspace | tee lean-ci-evidence/checkpoint185-inventory.log
 
+      - name: Install 35 packing and repair redundant tactic
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/checkpoint-187/repair187.py lean-ci/workspace | tee lean-ci-evidence/checkpoint187-repair.log
+          python3 lean-archive/checkpoint-187/merge187.py lean-ci/workspace | tee lean-ci-evidence/checkpoint187-inventory.log
+
+      - name: Install canonical noncentral 35 coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-archive/checkpoint-189/merge189.py lean-ci/workspace | tee lean-ci-evidence/checkpoint189-inventory.log
+
+      - name: Repair 35 packing and install actual central cosets
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-190/repair190.py lean-archive/checkpoint-190/merge190.py
+          python3 lean-ci/checkpoint-190/repair190.py lean-ci/workspace | tee lean-ci-evidence/checkpoint190-repair.log
+          python3 lean-archive/checkpoint-190/merge190.py lean-ci/workspace | tee lean-ci-evidence/checkpoint190-inventory.log
+
+      - name: Install actual central coset decomposition
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-191/merge191.py
+          python3 lean-archive/checkpoint-191/merge191.py lean-ci/workspace | tee lean-ci-evidence/checkpoint191-inventory.log
+
+      - name: Repair central and noncentral coverage; install local certificate and companion count
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-192/repair192.py lean-archive/checkpoint-192/merge192_1.py lean-archive/checkpoint-192/merge192_2.py
+          python3 lean-ci/checkpoint-192/repair192.py lean-ci/workspace | tee lean-ci-evidence/checkpoint192-repair.log
+          python3 lean-archive/checkpoint-192/merge192_1.py lean-ci/workspace | tee lean-ci-evidence/checkpoint192-inventory-1.log
+          python3 lean-archive/checkpoint-192/merge192_2.py lean-ci/workspace | tee lean-ci-evidence/checkpoint192-inventory-2.log
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('lean-ci/workspace/PathUAM')
+          for name in ['PathEvenCertificateData','PathEvenCertificateRoots','PathEvenCertificateValuesA']:
+              lines=(p/(name+'.lean')).read_text().splitlines()
+              print(name)
+              for line in lines[:24]: print(line[:1000])
+          PY
+
+      - name: Repair central split and install actual companion classification
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-193/repair193.py lean-archive/checkpoint-193/merge193.py
+          python3 lean-ci/checkpoint-193/repair193.py lean-ci/workspace | tee lean-ci-evidence/checkpoint193-repair.log
+          python3 lean-archive/checkpoint-193/merge193.py lean-ci/workspace | tee lean-ci-evidence/checkpoint193-inventory.log
+
+      - name: Repair companion count and install central coefficient statistics
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-196/merge196.py lean-ci/checkpoint-194/repair194.py
+          python3 lean-ci/checkpoint-194/repair194.py lean-ci/workspace
+          python3 lean-archive/checkpoint-196/merge196.py lean-ci/workspace | tee lean-ci-evidence/checkpoint196-inventory.log
+
+      - name: Repair actual companion after CI129
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-198/repair198.py
+          python3 lean-ci/checkpoint-198/repair198.py lean-ci/workspace | tee lean-ci-evidence/checkpoint198-repair.log
+
+      - name: Install physical central catalogue counts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-199/merge199.py
+          python3 lean-archive/checkpoint-199/merge199.py lean-ci/workspace | tee lean-ci-evidence/checkpoint199-inventory.log
+
+      - name: Install global reduced relation cover
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-200/merge200.py
+          python3 lean-archive/checkpoint-200/merge200.py lean-ci/workspace | tee lean-ci-evidence/checkpoint200-inventory.log
+
+      - name: Repair physical statistics and install central closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-201/repair201stat.py lean-archive/checkpoint-201/merge201.py
+          python3 lean-ci/checkpoint-201/repair201stat.py lean-ci/workspace | tee lean-ci-evidence/checkpoint201-stat.log
+          python3 lean-archive/checkpoint-201/merge201.py lean-ci/workspace | tee lean-ci-evidence/checkpoint201-inventory.log
+
+      - name: Repair global cover and install actual count aggregation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-202/repair202.py lean-archive/checkpoint-202/merge202.py
+          python3 lean-ci/checkpoint-202/repair202.py lean-ci/workspace | tee lean-ci-evidence/checkpoint202-repair.log
+          python3 lean-archive/checkpoint-202/merge202.py lean-ci/workspace | tee lean-ci-evidence/checkpoint202-inventory.log
+
+      - name: Repair symbolic statistics and install weighted cover
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-203/repair203.py lean-archive/checkpoint-203/merge203.py
+          python3 lean-ci/checkpoint-203/repair203.py lean-ci/workspace | tee lean-ci-evidence/checkpoint203-repair.log
+          python3 lean-archive/checkpoint-203/merge203.py lean-ci/workspace | tee lean-ci-evidence/checkpoint203-inventory.log
+
+      - name: Repair physical count and install unconditional actual families
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-205/repair205.py lean-archive/checkpoint-205/merge205.py
+          python3 lean-ci/checkpoint-205/repair205.py lean-ci/workspace | tee lean-ci-evidence/checkpoint205-repair.log
+          python3 lean-archive/checkpoint-205/merge205.py lean-ci/workspace | tee lean-ci-evidence/checkpoint205-inventory.log
+          echo 'BEGIN actual global budget source'
+          cat lean-ci/workspace/PathUAM/PathEvenGlobalBudget.lean
+          echo 'END actual global budget source'
+
+      - name: Repair half-spacing and install physical patterns
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-206/repair206.py lean-archive/checkpoint-206/merge206.py
+          python3 lean-ci/checkpoint-206/repair206.py lean-ci/workspace | tee lean-ci-evidence/checkpoint206-repair.log
+          python3 lean-archive/checkpoint-206/merge206.py lean-ci/workspace | tee lean-ci-evidence/checkpoint206-inventory.log
+          cat lean-ci/workspace/PathUAM/PathEvenParity.lean
+          cat lean-ci/workspace/PathUAM/PathEvenEnvelope.lean
+
+      - name: Install disjoint companion data and concrete classes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-207/repair207.py lean-archive/checkpoint-207/merge207.py
+          python3 lean-ci/checkpoint-207/repair207.py lean-ci/workspace | tee lean-ci-evidence/checkpoint207-repair.log
+          python3 lean-archive/checkpoint-207/merge207.py lean-ci/workspace | tee lean-ci-evidence/checkpoint207-inventory.log
+
+      - name: Install actual seven-pattern inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-208/merge208.py
+          python3 lean-archive/checkpoint-208/merge208.py lean-ci/workspace | tee lean-ci-evidence/checkpoint208-inventory.log
+
+      - name: Install restricted parity-sector inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-209/merge209.py
+          python3 lean-archive/checkpoint-209/merge209.py lean-ci/workspace | tee lean-ci-evidence/checkpoint209-inventory.log
+
+      - name: Repair companion proof and install canonical parity sectors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-210/repair210.py lean-archive/checkpoint-210/merge210.py
+          python3 lean-ci/checkpoint-210/repair210.py lean-ci/workspace | tee lean-ci-evidence/checkpoint210-repair.log
+          python3 lean-archive/checkpoint-210/merge210.py lean-ci/workspace | tee lean-ci-evidence/checkpoint210-inventory.log
+
+      - name: Repair explicit pure-pattern signatures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-211/repair211.py
+          python3 lean-ci/checkpoint-211/repair211.py lean-ci/workspace | tee lean-ci-evidence/checkpoint211-repair.log
+
+      - name: Install actual sector density bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-212/merge212.py
+          python3 lean-archive/checkpoint-212/merge212.py lean-ci/workspace | tee lean-ci-evidence/checkpoint212-density-inventory.log
+
+      - name: Install full local row and root proof DAG
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-archive/checkpoint-212/generate212.py lean-archive/checkpoint-197/roots197.py
+          python3 lean-archive/checkpoint-212/generate212.py lean-ci/workspace lean-ci-evidence/checkpoint197-targets.txt | tee lean-ci-evidence/checkpoint197-generation.log
+          python3 lean-archive/checkpoint-197/roots197.py lean-ci/workspace lean-ci-evidence/checkpoint197-targets.txt | tee lean-ci-evidence/checkpoint197-root.log
+          python3 -m py_compile lean-ci/checkpoint-201/repair201roots.py
+          python3 lean-ci/checkpoint-201/repair201roots.py lean-ci/workspace | tee lean-ci-evidence/checkpoint201-root-repair.log
+
+      - name: Repair histogram list lookup and strict multiline audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-204/repair204.py lean-ci/checkpoint-204/verify_focused.py
+          python3 lean-ci/checkpoint-204/repair204.py lean-ci/workspace | tee lean-ci-evidence/checkpoint204-bridge-repair.log
+          python3 - <<'PY'
+          import runpy
+          a=runpy.run_path('lean-ci/checkpoint-204/verify_focused.py')['audit']
+          assert a(["'T' depends on axioms: [propext,", " Classical.choice,", " Quot.sound]"])==(['T'],[])
+          assert a(["'T' depends on axioms: [propext,", " sorryAx]"])==([],[('T',['sorryAx'])])
+          assert a(["'T' depends on axioms: [propext,"])==([],[])
+          PY
+          cp lean-ci/checkpoint-204/verify_focused.py lean-ci/checkpoint-158/verify_focused.py
+          for name in PathEvenGlobalBudget PathEvenEnvelopeBridge PathEvenMomentIdentification; do
+            echo "BEGIN SOURCE $name"
+            if [ "$name" = PathEvenEnvelopeBridge ]; then
+              sed -n '1,40p' "lean-ci/workspace/PathUAM/$name.lean"
+              tail -n 80 "lean-ci/workspace/PathUAM/$name.lean"
+            else
+              cat "lean-ci/workspace/PathUAM/$name.lean"
+            fi
+            echo "END SOURCE $name"
+          done
+
+      - name: Apply targeted sector and envelope dispatch repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/checkpoint-213/repair213.py
+          python3 lean-ci/checkpoint-213/repair213.py lean-ci/workspace | tee lean-ci-evidence/checkpoint213-repair.log
+
       - name: Read effective remaining failure source windows
         working-directory: lean-ci/workspace
         shell: bash
@@ -911,7 +1109,157 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Focused checkpoint-186 independent closure audit
+      - name: Checkout pinned checkpoint-233 archive
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 6787102fea47d9664c5ecee85a58a4755e7db33e
+          path: lean-ci/archive215
+          persist-credentials: false
+
+      - name: Install physical density and finite Fourier factorization candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-214/merge214.py lean-ci/archive215/lean-archive/checkpoint-215/merge215.py
+          python3 lean-ci/archive215/lean-archive/checkpoint-214/merge214.py lean-ci/workspace | tee lean-ci-evidence/checkpoint214-inventory.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-215/merge215.py lean-ci/workspace | tee lean-ci-evidence/checkpoint215-inventory.log
+          echo 'BEGIN effective minN'
+          grep -A 8 -B 2 'def minN' lean-ci/workspace/PathUAM/PathEvenBudget.lean
+          echo 'END effective minN'
+
+      - name: Install CP216 and CP217 and apply CP218 repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-{216/merge216,217/merge217,218/repair218}.py
+          python3 lean-ci/archive215/lean-archive/checkpoint-216/merge216.py lean-ci/workspace | tee lean-ci-evidence/checkpoint216-inventory.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-217/merge217.py lean-ci/workspace | tee lean-ci-evidence/checkpoint217-inventory.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-218/repair218.py lean-ci/workspace | tee lean-ci-evidence/checkpoint218-repair.log
+          python3 - <<'PY'
+          from pathlib import Path
+          for suffix in ['EvenSelectedTransport','TripleTargetCounts','TripleFinalBudget','Q35Mixing','EvenFourier','EvenGlobalBudget']:
+              ps=list(Path('lean-ci/workspace/PathUAM').glob('*'+suffix+'.lean'))
+              assert len(ps)==1,(suffix,ps)
+              print('BEGIN EFFECTIVE SOURCE',ps[0].name)
+              for i,line in enumerate(ps[0].read_text().splitlines(),1):
+                  print(f'{i}: {line}')
+              print('END EFFECTIVE SOURCE',ps[0].name)
+          PY
+
+      - name: Install CP219 to CP221 and apply CP222 batch repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-{219/merge219,220/merge220,221/merge221,222/repair222}.py
+          for cp in 219 220 221; do
+            python3 lean-ci/archive215/lean-archive/checkpoint-${cp}/merge${cp}.py lean-ci/workspace | tee lean-ci-evidence/checkpoint${cp}-inventory.log
+          done
+          python3 lean-ci/archive215/lean-archive/checkpoint-222/repair222.py lean-ci/workspace | tee lean-ci-evidence/checkpoint222-repair.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-221/check_small_pattern_budget.py records/small-density.log | tee lean-ci-evidence/checkpoint221-small-budget.log
+
+      - name: Install CP223 and CP224, apply CP225 fixes and emit legacy source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-{223/merge223,224/merge224,225/repair225}.py
+          for cp in 223 224; do
+            python3 lean-ci/archive215/lean-archive/checkpoint-${cp}/merge${cp}.py lean-ci/workspace | tee lean-ci-evidence/checkpoint${cp}-inventory.log
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          for suffix in ['EvenSymTransport','Even385Closure','TripleQ39','EvenCorrection','EvenMomentIdentification','EvenSignedCost']:
+              ps=list(Path('lean-ci/workspace/PathUAM').glob('*'+suffix+'.lean'))
+              assert len(ps)==1,(suffix,ps)
+              print('BEGIN EFFECTIVE SOURCE',ps[0].name)
+              for i,line in enumerate(ps[0].read_text().splitlines(),1):
+                  print(f'{i}: {line}')
+              print('END EFFECTIVE SOURCE',ps[0].name)
+          PY
+          python3 lean-ci/archive215/lean-archive/checkpoint-225/repair225.py lean-ci/workspace | tee lean-ci-evidence/checkpoint225-repair.log
+
+      - name: Generate CP226 and CP227 finite certificates, apply CP228 repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-{226/merge226,227/generate227,227/merge227,228/repair228}.py
+          for cp in 226 227; do
+            python3 lean-ci/archive215/lean-archive/checkpoint-${cp}/merge${cp}.py lean-ci/workspace | tee lean-ci-evidence/checkpoint${cp}-inventory.log
+          done
+          python3 lean-ci/archive215/lean-archive/checkpoint-228/repair228.py lean-ci/workspace | tee lean-ci-evidence/checkpoint228-repair.log
+          python3 - <<'PY'
+          from pathlib import Path
+          for suffix in ['EvenPolynomialRead','EvenCostGrouping','EvenReadCertificate','EvenGlobalBudget','EvenPhysicalTarget']:
+              ps=list(Path('lean-ci/workspace/PathUAM').glob('*'+suffix+'.lean'))
+              assert len(ps)==1,(suffix,ps)
+              print('BEGIN EFFECTIVE SOURCE',ps[0].name)
+              for i,line in enumerate(ps[0].read_text().splitlines(),1):
+                  print(f'{i}: {line}')
+              print('END EFFECTIVE SOURCE',ps[0].name)
+          PY
+
+      - name: Install CP229 integer gap bridge and reproduce signed gaps
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-229/{merge229,check_exact_gaps}.py
+          python3 lean-ci/archive215/lean-archive/checkpoint-229/merge229.py lean-ci/workspace | tee lean-ci-evidence/checkpoint229-inventory.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-229/check_exact_gaps.py | tee lean-ci-evidence/checkpoint229-exact-gaps.log
+
+      - name: CP233 install concrete gap certificates and optimized caches
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-{230/generate230,230/merge230,232/repair232,232/repair232blocks,233/repair233}.py
+          python3 lean-ci/archive215/lean-archive/checkpoint-230/merge230.py lean-ci/workspace | tee lean-ci-evidence/checkpoint230-inventory.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-232/repair232.py lean-ci/workspace | tee lean-ci-evidence/checkpoint232-cache.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-232/repair232blocks.py lean-ci/workspace | tee lean-ci-evidence/checkpoint232-blocks.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-233/repair233.py lean-ci/workspace | tee lean-ci-evidence/checkpoint233-repair.log
+
+      - name: CP237 apply actual pilot error repairs and install readout bounds
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-237/repair237.py lean-ci/workspace | tee lean-ci-evidence/checkpoint237-repair.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-236/merge236.py lean-ci/workspace | tee lean-ci-evidence/checkpoint236-inventory.log
+
+      - name: CP238 finite search common repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-238/repair238.py lean-ci/workspace | tee lean-ci-evidence/checkpoint238-repair.log
+
+      - name: CP239 fix readout comparison parser
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-239/repair239.py lean-ci/workspace | tee lean-ci-evidence/checkpoint239-repair.log
+
+      - name: CP240 install attributed Lindemann compatibility backport
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-240/merge240.py lean-ci/workspace | tee lean-ci-evidence/checkpoint240-inventory.log
+
+      - name: CP241 apply guarded compatibility repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-241/repair241.py lean-ci/workspace | tee lean-ci-evidence/checkpoint241-repair.log
+
+      - name: CP242 apply batched dependency repairs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-242/repair242.py lean-ci/workspace | tee lean-ci-evidence/checkpoint242-repair.log
+
+      - name: CP243 apply pinned Finsupp summation repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-243/repair243.py lean-ci/workspace | tee lean-ci-evidence/checkpoint243-repair.log
+
+      - name: CP244 independent uncovered module audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -930,13 +1278,41 @@ jobs:
                       if i<=10 or i>len(lines)-12:
                           print(f'{i}: {line[:300]}')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs ${{ matrix.workers }} --timeout 3600 --targets ${{ matrix.target }} 2>&1 | tee ../../lean-ci-evidence/checkpoint186-focused.log
+          python3 - <<'PY' | tee ../../lean-ci-evidence/checkpoint212-preflight.log
+          from pathlib import Path
+          import re
+          d=Path('PathUAM')
+          names={p.stem for p in d.glob('*.lean')}
+          imports=lambda p:set(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(),re.M))
+          assert imports(Path('PathUAM.lean'))==names
+          audit=[l.split() for l in Path('audit-targets.txt').read_text().splitlines() if l.strip()]
+          assert {n for n,t in audit}==names
+          assert len({t for n,t in audit})==len(audit)
+          assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
+          assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
+          assert len(names)==328 and len(audit)==8394
+          deps={n:imports(d/(n+'.lean')) for n in names}
+          assert all(ds<=names for ds in deps.values())
+          pending=set(names);done=set()
+          while pending:
+              ready={n for n in pending if deps[n]<=done}
+              assert ready,sorted(pending)
+              done.update(ready);pending.difference_update(ready)
+          print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
+          PY
+          python3 ../archive215/lean-archive/checkpoint-244/select244.py > ../../lean-ci-evidence/checkpoint244-targets.log
+          mapfile -t targets < ../../lean-ci-evidence/checkpoint244-targets.log
+          if ((${#targets[@]})); then
+            /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 4 --timeout 2400 --targets "${targets[@]}" 2>&1 | tee ../../lean-ci-evidence/checkpoint244-focused.log
+          else
+            echo 'No eligible independent uncovered targets' | tee ../../lean-ci-evidence/checkpoint244-focused.log
+          fi
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-closure-186-${{ matrix.lane }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-independent-244-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1005,7 +1381,76 @@ jobs:
             lean-ci-evidence/checkpoint184-inventory.log
             lean-ci-evidence/checkpoint185-repair.log
             lean-ci-evidence/checkpoint185-inventory.log
-            lean-ci-evidence/checkpoint186-focused.log
+            lean-ci-evidence/checkpoint187-repair.log
+            lean-ci-evidence/checkpoint187-inventory.log
+            lean-ci-evidence/checkpoint189-inventory.log
+            lean-ci-evidence/checkpoint190-repair.log
+            lean-ci-evidence/checkpoint190-inventory.log
+            lean-ci-evidence/checkpoint191-inventory.log
+            lean-ci-evidence/checkpoint192-repair.log
+            lean-ci-evidence/checkpoint192-inventory-*.log
+            lean-ci-evidence/checkpoint193-repair.log
+            lean-ci-evidence/checkpoint193-inventory.log
+            lean-ci-evidence/checkpoint212-preflight.log
+            lean-ci-evidence/checkpoint213-repair.log
+            lean-ci-evidence/checkpoint214-inventory.log
+            lean-ci-evidence/checkpoint215-inventory.log
+            lean-ci-evidence/checkpoint216-inventory.log
+            lean-ci-evidence/checkpoint217-inventory.log
+            lean-ci-evidence/checkpoint218-repair.log
+            lean-ci-evidence/checkpoint219-inventory.log
+            lean-ci-evidence/checkpoint220-inventory.log
+            lean-ci-evidence/checkpoint221-inventory.log
+            lean-ci-evidence/checkpoint221-small-budget.log
+            lean-ci-evidence/checkpoint222-repair.log
+            lean-ci-evidence/checkpoint223-inventory.log
+            lean-ci-evidence/checkpoint224-inventory.log
+            lean-ci-evidence/checkpoint225-repair.log
+            lean-ci-evidence/checkpoint226-inventory.log
+            lean-ci-evidence/checkpoint227-inventory.log
+            lean-ci-evidence/checkpoint228-repair.log
+            lean-ci-evidence/checkpoint229-inventory.log
+            lean-ci-evidence/checkpoint229-exact-gaps.log
+            lean-ci-evidence/checkpoint230-inventory.log
+            lean-ci-evidence/checkpoint232-cache.log
+            lean-ci-evidence/checkpoint232-blocks.log
+            lean-ci-evidence/checkpoint233-repair.log
+            lean-ci-evidence/checkpoint237-repair.log
+            lean-ci-evidence/checkpoint236-inventory.log
+            lean-ci-evidence/checkpoint239-repair.log
+            lean-ci-evidence/checkpoint240-inventory.log
+            lean-ci-evidence/checkpoint241-repair.log
+            lean-ci-evidence/checkpoint242-repair.log
+            lean-ci-evidence/checkpoint243-repair.log
+            lean-ci-evidence/checkpoint238-repair.log
+            lean-ci-evidence/checkpoint244-targets.log
+            lean-ci-evidence/checkpoint244-focused.log
+            lean-ci-evidence/checkpoint212-density-inventory.log
+            lean-ci-evidence/checkpoint197-generation.log
+            lean-ci-evidence/checkpoint197-root.log
+            lean-ci-evidence/checkpoint201-root-repair.log
+            lean-ci-evidence/checkpoint204-bridge-repair.log
+            lean-ci-evidence/checkpoint196-inventory.log
+            lean-ci-evidence/checkpoint198-repair.log
+            lean-ci-evidence/checkpoint199-inventory.log
+            lean-ci-evidence/checkpoint200-inventory.log
+            lean-ci-evidence/checkpoint201-stat.log
+            lean-ci-evidence/checkpoint201-inventory.log
+            lean-ci-evidence/checkpoint202-repair.log
+            lean-ci-evidence/checkpoint202-inventory.log
+            lean-ci-evidence/checkpoint203-repair.log
+            lean-ci-evidence/checkpoint203-inventory.log
+            lean-ci-evidence/checkpoint205-repair.log
+            lean-ci-evidence/checkpoint205-inventory.log
+            lean-ci-evidence/checkpoint206-repair.log
+            lean-ci-evidence/checkpoint206-inventory.log
+            lean-ci-evidence/checkpoint207-repair.log
+            lean-ci-evidence/checkpoint207-inventory.log
+            lean-ci-evidence/checkpoint208-inventory.log
+            lean-ci-evidence/checkpoint209-inventory.log
+            lean-ci-evidence/checkpoint210-repair.log
+            lean-ci-evidence/checkpoint210-inventory.log
+            lean-ci-evidence/checkpoint211-repair.log
             lean-ci-evidence/checkpoint126-inventory.log
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
