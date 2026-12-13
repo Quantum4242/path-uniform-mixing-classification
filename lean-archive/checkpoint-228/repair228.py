@@ -15,7 +15,8 @@ def edit(name,pairs):
 
 # The subtraction must remain inside the summation binder.
 edit('PathEvenFinitePrune',[
-    ('∑ i, (prefixSum i).natAbs-B*M i','∑ i, ((prefixSum i).natAbs-B*M i)',2)])
+    ('∑ i, (prefixSum i).natAbs-B*M i','∑ i, ((prefixSum i).natAbs-B*M i)',1),
+    ('∑ i,(prefixSum i).natAbs-B*M i','∑ i,((prefixSum i).natAbs-B*M i)',1)])
 edit('PathEvenFiniteSearch',[
     ('∑ i,(P i).natAbs-B*maxColumn A i','∑ i,((P i).natAbs-B*maxColumn A i)',1)])
 # Explicit ofReal prevents elaboration of a complex-valued Bochner integral.
@@ -46,9 +47,4 @@ edit('*TripleQ39',[
     ('(normalizer 6) (normalizer_pos 6 (by decide))',
      '(TripleFinalBudget.normalizer 6) (TripleFinalBudget.normalizer_pos 6 (by decide))',1),
     ('have hs : normalizer 6-mass 6-baseError 6=','have hs : TripleFinalBudget.normalizer 6-TripleFinalBudget.mass 6-baseError 6=',1)])
-# Degree_lower takes the primitive root implicitly, as checked in the frozen source.
-edit('PathEvenFiniteKernel',[
-    ('CyclotomicKernel.degree_lower N hN hz P hn he','CyclotomicKernel.degree_lower N hN hz P hn he',1),
-    ('(hD : D≤N.totient) (z : ℂ)', '(hD : D≤N.totient) (z : ℂ)',1),
-    ('by exact_mod_cast hD','by exact_mod_cast hD',1)]) if False else None
 print('CP228: unchanged audit inventory.')
