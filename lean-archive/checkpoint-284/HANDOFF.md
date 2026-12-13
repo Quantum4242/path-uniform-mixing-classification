@@ -1,0 +1,9 @@
+# CP284 — isolate the q20 b0 coefficient reductions
+
+CP278 Case1 log 151030153139 now shows PathEvenFiniteCases1 56/56 passed, then runner shutdown shortly after starting PathEvenFiniteGapQ40B0. No Lean proof diagnostic for the gap. Job metadata still in progress at check despite shutdown in log. Case0 similarly stopped after starting Q20B0. It is not established which declaration or resource caused the interruption.
+
+Prepared a diagnostic-only source overlay split284coeff.py (commit 51639aa802e0650de56bdb4396eb25b7c8c56cab): for Q20B0, the 13 existing histogram keys each get an independent private kernel-checked coefficient equality, then the original universally quantified checked_coefficients theorem follows by exhaustive Finset membership. No changes to the original coefficient values, coverage, positivity, or six named audit targets. The other declarations remain byte-identical. Static source guards in script; checked archived data for 13 distinct keys; overlay has not run locally or passed Lean yet.
+
+Reused existing finite-gap-pilot branch with CP278 isolation workflow and current archive pin (direct descendant of prior pin). Only Q20B0 selected. Commit 09abb3f8a2886ab935d0ef3c102b4c7984f026ec; run 49102946791 in progress. This is a new proof strategy pilot, not a retry of unchanged gap source. If successful, consider extending to other sectors; if still interrupted, isolate coverage and positive_integer separately before claiming a resource improvement. Do not change the official inventory or accept unverified arithmetic.
+
+Small-even CP282 49102380967, odd complete 49102653429, Case3 49102711014 and isolated Case2 remain in progress. Latest final run 49102385748 pending. Historical coverage remains at least 308/365 modules and 7938/8552 named targets from CP282; no new complete certification ledger this round. Candidate inventory remains 365 modules and 8552 targets (8579 aggregate). No main modification.
