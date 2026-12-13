@@ -1,0 +1,268 @@
+{
+  "scope": "CP230 source template fixtures; no Lean certification",
+  "run": 49111663813,
+  "job": 151072614911,
+  "artifact": 16674834406,
+  "rows": [
+    {
+      "q": 20,
+      "b": 0,
+      "n": 5,
+      "states": 381,
+      "pruned": 173,
+      "bytes": 622098,
+      "sha256": "d8f0a10027e963695f19e5477403db3e3c289b48c2d0eda2a838da1bdd3f8030",
+      "mutation_rejected": true
+    },
+    {
+      "q": 20,
+      "b": 1,
+      "n": 4,
+      "states": 189,
+      "pruned": 40,
+      "bytes": 358632,
+      "sha256": "0542fc599acdbf504848382576a7267c3014a5c53b2201938fd7564959ee7b1a",
+      "mutation_rejected": true
+    },
+    {
+      "q": 28,
+      "b": 0,
+      "n": 7,
+      "states": 304,
+      "pruned": 129,
+      "bytes": 515656,
+      "sha256": "aed53eedc75b6caa4216fc8e52e3116d2c1ea5c6f84695de07a27be178fa2819",
+      "mutation_rejected": true
+    },
+    {
+      "q": 28,
+      "b": 1,
+      "n": 6,
+      "states": 195,
+      "pruned": 45,
+      "bytes": 380681,
+      "sha256": "bef784a7773de7c1c2b592f0c5e8a09c6fa9535097b4f31ecb956b372dcf73b1",
+      "mutation_rejected": true
+    },
+    {
+      "q": 40,
+      "b": 0,
+      "n": 10,
+      "states": 458,
+      "pruned": 239,
+      "bytes": 779228,
+      "sha256": "35ec8f0e1aab8105aa7895fbd4f038173b64ce10eb5ce0b1e12eb880777b465c",
+      "mutation_rejected": true
+    },
+    {
+      "q": 40,
+      "b": 1,
+      "n": 9,
+      "states": 446,
+      "pruned": 228,
+      "bytes": 773803,
+      "sha256": "b6691b43eb4aa9465573b9b77865e1c1f4bb9b6e8c25fcee8a558f3600b384ab",
+      "mutation_rejected": true
+    },
+    {
+      "q": 50,
+      "b": 0,
+      "n": 12,
+      "states": 458,
+      "pruned": 239,
+      "bytes": 803269,
+      "sha256": "3ae69d41c8be407d41265026e9a4a75402b7feaec72213297cc7d81651dc9b55",
+      "mutation_rejected": true
+    },
+    {
+      "q": 50,
+      "b": 1,
+      "n": 12,
+      "states": 459,
+      "pruned": 240,
+      "bytes": 824724,
+      "sha256": "bbc53db0a86ccefb0661f63d2cd31eef102f55a30292fa73bc3ddb3cec042297",
+      "mutation_rejected": true
+    },
+    {
+      "q": 56,
+      "b": 0,
+      "n": 14,
+      "states": 319,
+      "pruned": 143,
+      "bytes": 593898,
+      "sha256": "adb6215ce09e50f02a36d18a8fff3e225575d79a86e28c33822d72d5c00ad5c7",
+      "mutation_rejected": true
+    },
+    {
+      "q": 56,
+      "b": 1,
+      "n": 13,
+      "states": 319,
+      "pruned": 143,
+      "bytes": 601299,
+      "sha256": "bdc962fd6a80b8101148c1b7ca0d590152a108cf3c05a1b4bb2dd00e9b384ca1",
+      "mutation_rejected": true
+    },
+    {
+      "q": 70,
+      "b": 0,
+      "n": 17,
+      "states": 471,
+      "pruned": 251,
+      "bytes": 878327,
+      "sha256": "67d04caa7a893e7082c6435cf41416981f4275f3728d6ce773559edb288bd6ee",
+      "mutation_rejected": true
+    },
+    {
+      "q": 70,
+      "b": 1,
+      "n": 17,
+      "states": 472,
+      "pruned": 252,
+      "bytes": 899955,
+      "sha256": "3619fd7e0f3269ee4739b85cd2643b460c18de3b988a840a16325017244ccac9",
+      "mutation_rejected": true
+    },
+    {
+      "q": 80,
+      "b": 0,
+      "n": 20,
+      "states": 458,
+      "pruned": 239,
+      "bytes": 899437,
+      "sha256": "6ae59ed7488eb2446fbe5a6eac27025666a18c9f65899b8d8d7755ed09d93687",
+      "mutation_rejected": true
+    },
+    {
+      "q": 80,
+      "b": 1,
+      "n": 19,
+      "states": 459,
+      "pruned": 240,
+      "bytes": 908987,
+      "sha256": "f60aa699773d48d77bb5c6884d9bacd095f57b616707ece2e885c3642892f457",
+      "mutation_rejected": true
+    },
+    {
+      "q": 98,
+      "b": 0,
+      "n": 24,
+      "states": 319,
+      "pruned": 143,
+      "bytes": 681170,
+      "sha256": "695cd5ec77e1321de90e94edc4ac4e2850aa15a88e3fd6e8ed6475923c34fc9b",
+      "mutation_rejected": true
+    },
+    {
+      "q": 98,
+      "b": 1,
+      "n": 24,
+      "states": 319,
+      "pruned": 143,
+      "bytes": 697365,
+      "sha256": "737d2dfebd59021dad243fc4e58c5e95b3075a56a69194592d75028b5704fba2",
+      "mutation_rejected": true
+    },
+    {
+      "q": 100,
+      "b": 0,
+      "n": 25,
+      "states": 458,
+      "pruned": 239,
+      "bytes": 959524,
+      "sha256": "7ebc18a1e8a646ecc6899c3e53fb5833950ef7f943484686384da6e1edc327ff",
+      "mutation_rejected": true
+    },
+    {
+      "q": 100,
+      "b": 1,
+      "n": 24,
+      "states": 459,
+      "pruned": 240,
+      "bytes": 969128,
+      "sha256": "2394afa58fbf2aecf00834a87bd39c55e277cf9852a39c76019f24437a5e0d6b",
+      "mutation_rejected": true
+    },
+    {
+      "q": 110,
+      "b": 0,
+      "n": 27,
+      "states": 471,
+      "pruned": 251,
+      "bytes": 1000245,
+      "sha256": "4799a9bdeffa089a7eb94e6739f69c3eca14a1aed187d6a8a8d99bb597b51fdb",
+      "mutation_rejected": true
+    },
+    {
+      "q": 110,
+      "b": 1,
+      "n": 27,
+      "states": 459,
+      "pruned": 240,
+      "bytes": 1005189,
+      "sha256": "7843caf8099955b7394c8c1dd6fbb29853b6a0688a406b6a098258cac9800bd2",
+      "mutation_rejected": true
+    },
+    {
+      "q": 112,
+      "b": 0,
+      "n": 28,
+      "states": 319,
+      "pruned": 143,
+      "bytes": 716064,
+      "sha256": "d284efce31364c2aa89c046a626f175a8a6b7219c1fb87337ab8df4c6b399861",
+      "mutation_rejected": true
+    },
+    {
+      "q": 112,
+      "b": 1,
+      "n": 27,
+      "states": 319,
+      "pruned": 143,
+      "bytes": 723538,
+      "sha256": "f128db63dbebec7f83beaacb5de3ff83e332ab330ef1c48fb295f1d362848adb",
+      "mutation_rejected": true
+    },
+    {
+      "q": 130,
+      "b": 0,
+      "n": 32,
+      "states": 471,
+      "pruned": 251,
+      "bytes": 1061206,
+      "sha256": "7c5c3310188084cb15b2b72415da1b04d089d7537a0ca03b587ba7ba29f332a7",
+      "mutation_rejected": true
+    },
+    {
+      "q": 130,
+      "b": 1,
+      "n": 32,
+      "states": 459,
+      "pruned": 240,
+      "bytes": 1065317,
+      "sha256": "a343436bb84620452def8b83189b333afc48e1f56b8430bfad7c1547cbec49ef",
+      "mutation_rejected": true
+    },
+    {
+      "q": 140,
+      "b": 0,
+      "n": 35,
+      "states": 471,
+      "pruned": 251,
+      "bytes": 1097764,
+      "sha256": "fcb1f5e6b36a1c5f78ac0a60af5b8b632466bebc5761f9a453c37573bfbfd0dd",
+      "mutation_rejected": true
+    },
+    {
+      "q": 140,
+      "b": 1,
+      "n": 34,
+      "states": 472,
+      "pruned": 252,
+      "bytes": 1107370,
+      "sha256": "b83dfa66a0904593d1ea81a2594ad3cedf4796388ee0d89299e6bc01b5157147",
+      "mutation_rejected": true
+    }
+  ]
+}
