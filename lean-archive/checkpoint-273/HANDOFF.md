@@ -1,0 +1,3 @@
+# CP273
+
+Even-free run 49093540427 compiled 276/278, blocked on PathGridEvenTransport line 66 (Fin.val implicit domain). Odd certificate run 49092455191 279/280, two general declarations audited with standard axioms; q25/q35 hit elaboration heartbeat limits. repair273.py explicitly types Fin.val and uses the existing Q25 margin strategy, local irreducibility, explicit theorem applications and bounded heartbeat increase for concrete proofs. New PathGridPartI transports the original exhaustive Part I proof to prescribed grids, using identical cost cases, no recomputation. Candidate 360/8522/8549 aggregate. CP272 small even density remains candidate, moment transport not yet complete. No main change.
