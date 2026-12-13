@@ -3,7 +3,7 @@ name: Lean repaired middle finite gap
 on:
   push:
     branches:
-      - formalization/lean-focused-finite-case1
+      - formalization/lean-focused-finite-outer
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        target: [PathEvenFiniteGapCases1, PathEvenFiniteGapCases2]
+        target: [PathEvenFiniteGapCases0, PathEvenFiniteGapCases3]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
