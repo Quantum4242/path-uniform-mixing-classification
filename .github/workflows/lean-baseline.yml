@@ -1,4 +1,4 @@
-name: Lean physical density and finite reconstruction audit
+name: Lean finite reconstruction and exact integer gap audit
 
 on:
   push:
@@ -1109,11 +1109,11 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Checkout pinned checkpoint-228 archive
+      - name: Checkout pinned checkpoint-229 archive
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 2d8fef1a3c2856c1a1c237606f93f66e15077ab6
+          ref: ac6dbeb710ac18dc5c2fd97b02408f39ed3038e3
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1198,7 +1198,15 @@ jobs:
               print('END EFFECTIVE SOURCE',ps[0].name)
           PY
 
-      - name: CP228 finite and physical reconstruction audit
+      - name: Install CP229 integer gap bridge and reproduce signed gaps
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-229/{merge229,check_exact_gaps}.py
+          python3 lean-ci/archive215/lean-archive/checkpoint-229/merge229.py lean-ci/workspace | tee lean-ci-evidence/checkpoint229-inventory.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-229/check_exact_gaps.py | tee lean-ci-evidence/checkpoint229-exact-gaps.log
+
+      - name: CP229 finite and physical reconstruction audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1229,7 +1237,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==318 and len(audit)==8196
+          assert len(names)==319 and len(audit)==8205
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1239,13 +1247,13 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 3 --timeout 1800 --targets PathEvenSmallBudget PathEvenPatternCount PathEven385Closure PathEvenFiniteCases1 PathEvenFiniteCases2 PathEvenFiniteCases3 PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleQ9 2>&1 | tee ../../lean-ci-evidence/checkpoint228-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 3 --timeout 1800 --targets PathEvenSmallBudget PathEvenFiniteInteger PathEvenPatternCount PathEven385Closure PathEvenFiniteCases1 PathEvenFiniteCases2 PathEvenFiniteCases3 PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleQ9 2>&1 | tee ../../lean-ci-evidence/checkpoint229-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-physical-finite-228-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-physical-finite-229-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1342,7 +1350,9 @@ jobs:
             lean-ci-evidence/checkpoint226-inventory.log
             lean-ci-evidence/checkpoint227-inventory.log
             lean-ci-evidence/checkpoint228-repair.log
-            lean-ci-evidence/checkpoint228-focused.log
+            lean-ci-evidence/checkpoint229-inventory.log
+            lean-ci-evidence/checkpoint229-exact-gaps.log
+            lean-ci-evidence/checkpoint229-focused.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
