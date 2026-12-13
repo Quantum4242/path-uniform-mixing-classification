@@ -1,0 +1,3 @@
+# CP268
+
+Folded necessity certified: run 49090908543, job 151006964299, 7/7 modules, 40/40 named targets. CP267 physical necessity candidate submitted through e3ec96683875bb5b5e6f895e16ba4a11c47f366e. CP268 adds four candidate odd-grid bridges reusing Part I error certificates, general relation-cost bound and q25/q35 exact margins. Candidate inventory 354/8508 (8535 aggregate), not compiled. Prior Grid run 49089119362 yielded 277 passing modules / 7674 declarations. Union by module name with folded audit = 282 modules / 7700 declared audit targets, historical across two snapshots, not a single-snapshot audit. Grid retry and finite gap jobs remain active at last check. No main modifications. Keep exact arithmetic verification distinct from kernel audit.
