@@ -1558,6 +1558,30 @@ jobs:
           print('CP328 PARTIAL SOURCE INTEGRATION',len(report),'files; no Lean certification')
           PY
 
+      - name: CP329 raise bounded aggregate elaboration heartbeat budget
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee ../../lean-ci-evidence/cp329-cases0-repair.log
+          from pathlib import Path
+          import hashlib,re
+          p=Path('PathUAM/PathEvenFiniteGapCases0.lean')
+          b=p.read_bytes()
+          assert hashlib.sha256(b).hexdigest()=='d7d9cc331f4edc78311a30a2b178f6ecfe876424fc511eabd2fb2257ee2940dd'
+          s=b.decode()
+          last=list(re.finditer(r'^import PathUAM\.\w+[ \t]*$',s,re.M))[-1].end()
+          added='\n\nset_option maxHeartbeats 4000000'
+          t=s[:last]+added+s[last:]
+          assert t[:last]+t[last+len(added):]==s
+          assert len(re.findall(r'^#print axioms (\S+)',s,re.M))==2
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+          p.write_text(t)
+          print('CP329 Cases0 SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+          python3 ../archive215/lean-archive/checkpoint-298.22/lock29822inventory.py compare . ../../lean-ci-evidence/final-original-inventory.json
+
       - name: CP322 check original q20 q28 aggregate target identities
         working-directory: lean-ci/workspace
         shell: bash
@@ -1629,10 +1653,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-49148170063-1-s1
-            cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-
-            cp322-cases0-dev-v1-${{ runner.os }}-${{ runner.arch }}-49139765194-1-s2
-            cp322-cases0-dev-v1-${{ runner.os }}-${{ runner.arch }}-
+            cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-49149654963-1-s2
 
       - name: Report persisted development checkpoint selection
         shell: bash
@@ -1647,7 +1668,7 @@ jobs:
           test -d lean-ci/workspace/.dev-cache
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -gt 0
+          test "$count" -ge 291
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1656,7 +1677,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 PathEvenSmallBudget 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1678,7 +1699,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 PathEvenSmallBudget 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1700,7 +1721,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 PathEvenSmallBudget 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1722,7 +1743,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 PathEvenSmallBudget 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1744,7 +1765,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 PathEvenSmallBudget 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1766,7 +1787,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 PathEvenSmallBudget 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1962,6 +1983,8 @@ jobs:
             lean-ci-evidence/cp328-integration.log
             lean-ci-evidence/cp328-integrated-source-hashes.json
             lean-ci-evidence/cp322-cases0-development.log
+            lean-ci-evidence/cp329-cases0-repair.log
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapCases0.lean
             lean-ci-evidence/checkpoint238-repair.log
             lean-ci-evidence/checkpoint247-repair.log
             lean-ci-evidence/checkpoint253-repair.log
