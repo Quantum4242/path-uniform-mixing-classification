@@ -72,10 +72,8 @@ theorem collision_six (m : ℕ) (hm : 2≤m) : Collision (6*m-1) := by
     dsimp only [x]
     rw [hr]
     have hcast : ((6*m-1:ℕ):ℝ)+1=6*(m:ℝ) := by exact_mod_cast hq
-    rw [hcast]
-    push_cast
-    ring
-  have as : angle s=x+Real.pi/3 := by
+    rw [hcast] <;> push_cast <;> ring
+  have hangleS : angle s=x+Real.pi/3 := by
     unfold angle
     dsimp only [x]
     rw [hs]
@@ -109,7 +107,7 @@ theorem collision_six (m : ℕ) (hm : 2≤m) : Collision (6*m-1) := by
     have H := congrArg Fin.val e
     omega
   · unfold value
-    rw [ar,as,au,av,Real.cos_pi_div_two]
+    rw [ar,hangleS,au,av,Real.cos_pi_div_two]
     linarith only [cosine_third x]
   · apply sign_pair_even
     omega
