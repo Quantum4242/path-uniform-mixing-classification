@@ -1,9 +1,9 @@
-name: Lean q39 guarded row-wise certificate
+name: Lean q39 shared occupancy representative certificate
 
 on:
   push:
     branches:
-      - formalization/lean-focused-q39-row-certificate
+      - formalization/lean-focused-q39-occupancy-dag
   workflow_dispatch:
 
 permissions:
@@ -1475,6 +1475,23 @@ jobs:
           set -euo pipefail
           python3 -m py_compile lean-ci/cp2984/lean-archive/checkpoint-298.4/q39rows2984.py
           python3 lean-ci/cp2984/lean-archive/checkpoint-298.4/q39rows2984.py lean-ci/workspace | tee lean-ci-evidence/checkpoint2984-q39rows.log
+
+      - name: Checkout fixed q39 shared occupancy proof generator
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 56125c63bb654c217d8a617066895fb80e5bfda8
+          path: lean-ci/cp29816
+          sparse-checkout: lean-archive/checkpoint-298.16/q39dag29816.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Install shared q39 occupancy proofs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/cp29816/lean-archive/checkpoint-298.16/q39dag29816.py
+          python3 lean-ci/cp29816/lean-archive/checkpoint-298.16/q39dag29816.py lean-ci/workspace | tee lean-ci-evidence/checkpoint29816-q39dag.log
 
       - name: CP276 final classification dependency preflight
         working-directory: lean-ci/workspace
