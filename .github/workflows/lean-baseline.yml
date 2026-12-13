@@ -1113,7 +1113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 1f468ceffdfc7451b364c8ad8ff07b1feeb91049
+          ref: b41e813ff7f1ee4a6a36b49087a06155aa062fc9
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1247,7 +1247,13 @@ jobs:
           set -euo pipefail
           python3 lean-ci/archive215/lean-archive/checkpoint-242/repair242.py lean-ci/workspace | tee lean-ci-evidence/checkpoint242-repair.log
 
-      - name: CP242 independent pi transcendence audit
+      - name: CP243 apply pinned Finsupp summation repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-243/repair243.py lean-ci/workspace | tee lean-ci-evidence/checkpoint243-repair.log
+
+      - name: CP243 independent pi transcendence audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1288,13 +1294,13 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathLindemannBasic 2>&1 | tee ../../lean-ci-evidence/checkpoint242-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathLindemannBasic 2>&1 | tee ../../lean-ci-evidence/checkpoint243-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-pi-backport-242-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-pi-backport-243-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1403,7 +1409,8 @@ jobs:
             lean-ci-evidence/checkpoint240-inventory.log
             lean-ci-evidence/checkpoint241-repair.log
             lean-ci-evidence/checkpoint242-repair.log
-            lean-ci-evidence/checkpoint242-focused.log
+            lean-ci-evidence/checkpoint243-repair.log
+            lean-ci-evidence/checkpoint243-focused.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
