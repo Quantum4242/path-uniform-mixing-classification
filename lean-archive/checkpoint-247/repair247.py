@@ -12,7 +12,7 @@ def edit(name,changes):
     assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
     p.write_text(t);print('PATCH',name)
 edit('PathEvenFinitePilot',[
-    ('open EvenParity EvenGlobalCover','open EvenParity EvenGlobalCover\nattribute [local reducible] EvenParity.sectorSize',1),
+    ('open EvenParity EvenGlobalCover','open EvenParity EvenGlobalCover\nattribute [local reducible] sectorSize',1),
     ('  change (Fin 5 → ℤ) at c\n','',1),
     ('  change (Fin 7 → ℤ) at c\n','',1)])
 edit('PathEvenFiniteLookup',[
