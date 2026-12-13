@@ -47,7 +47,7 @@ private theorem relation_eq : {R} = literalR := by
 '''
         # All expensive computations use the concrete list. The public
         # positive_gap still refers to the original certified search set.
-        assert block.count(R)==4,(name,block.count(R))
+        assert block.count(R)==5,(name,block.count(R))
         block=block.replace(R,'literalR')
         anchor=f'0<finiteGap (sectorBias {q//2-1} '
         assert block.count(anchor)==1
