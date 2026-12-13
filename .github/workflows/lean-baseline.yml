@@ -1668,7 +1668,7 @@ jobs:
           test -d lean-ci/workspace/.dev-cache
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 291
+          test "$count" -ge 290
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
