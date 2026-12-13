@@ -129,7 +129,6 @@ def main():
     args=parser.parse_args()
     assert args.jobs==1, 'CP314 serial cache writer only'
     assert args.slice_seconds>0
-    deadline=time.monotonic()+args.slice_seconds
     cache=args.cache_dir.resolve();cache.mkdir(parents=True,exist_ok=True)
     for p in cache.glob('.pending-*'):
         if p.is_dir() and not p.is_symlink(): shutil.rmtree(p)
@@ -158,15 +157,16 @@ def main():
     status={}
     external=environment_identity(args.lean,version)
     initial={n:digest(p) for n,p in sources.items()}
+    deadline=time.monotonic()+args.slice_seconds
     def compile_file(n,p,output,wanted):
         raw=Path('audit')/(n+'.raw.txt');log=Path('audit')/(n+'.log')
         identity={'module':n,'source':initial[n],'external':external,'targets':sorted(wanted),
-                  'dependencies':{d:status[d]['artifact_identity'] for d in sorted(deps[n])}}
+                  'dependencies':{d:[status[d]['input_key'],status[d]['artifact_identity']] for d in sorted(deps[n])}}
         assert digest(p)==initial[n], 'source changed before audit'
         hit=restore_entry(cache,identity,output,raw,wanted)
         if hit is not None:
             print('DEV CACHE HIT',n,flush=True)
-            return {'status':'passed','origin':'cache','artifact_identity':hit,'audited':len(wanted)}
+            return {'status':'passed','origin':'cache','input_key':key(identity),'artifact_identity':hit,'audited':len(wanted)}
         with raw.open('w',encoding='utf-8') as stream:
             print('START',n,flush=True)
             try:
@@ -191,6 +191,7 @@ def main():
         result={'status':'passed' if passed else 'failed','origin':'fresh-development','exit':code,'audited':len(got),'expected':len(wanted),'rejected':rejected}
         if passed:
             assert digest(p)==initial[n], 'source changed during audit'
+            result['input_key']=key(identity)
             result['artifact_identity']=save_entry(cache,identity,output,raw)
         return result
     selected=set()
@@ -223,7 +224,7 @@ def main():
             if pending and not running and time.monotonic()>=deadline:
                 write_status()
                 print('DEV CHECKPOINT',len(status),'/',len(selected),flush=True)
-                return 75
+                return 1 if any(v['status']!='passed' for v in status.values()) else 75
             ready=sorted((n for n in pending if deps[n]<=status.keys()),
                          key=lambda n:(-len(dependents[n]),n))
             for n in ready:
