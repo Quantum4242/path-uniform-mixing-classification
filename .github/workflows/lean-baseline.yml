@@ -1113,7 +1113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: a8f00dfd57b98ccca44d23f3ab7eebe35b264394
+          ref: 5b90b52f45133f329f70e0d7ddc65cd4afc77ae0
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1410,14 +1410,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p=Path('lean-ci/archive215/lean-archive/checkpoint-270/PathOddClassification.lean')
-          s=p.read_text()
-          names=list(Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ9.lean'))
-          assert len(names)==1
-          t,n=re.subn(r'^import PathUAM\.PathZ+TripleQ9 | tee lean-ci-evidence/checkpoint270-inventory.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-270/merge270.py lean-ci/workspace | tee lean-ci-evidence/checkpoint270-inventory.log
 
       - name: CP270 odd arithmetic classification audit
         working-directory: lean-ci/workspace
