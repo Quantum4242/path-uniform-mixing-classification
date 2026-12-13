@@ -139,11 +139,12 @@ theorem scaledGap_positive {n : ℕ} (b : Bool) (N u : ℤ) (R : Finset (Vec n))
         den*|EvenCorrection.normalizer b n (N:ℝ)*EvenCorrection.target b n (N:ℝ) x-
           finiteRead b R (EvenMarks.code x)| := by
     rw [Int.cast_abs,Int.cast_sub,ht,scaledMoment_exact b R _ hn]
-    change |den*_* - den*_|=_
+    change |den*(EvenCorrection.normalizer b n (N:ℝ)*EvenCorrection.target b n (N:ℝ) x) -
+      den*finiteRead b R (EvenMarks.code x)| = _
     rw [← mul_sub,abs_mul,abs_of_pos hd]
   have hcast : (scaledGap b N u R:ℝ)=den*finiteGap b (N:ℝ) R := by
     unfold scaledGap finiteGap
-    push_cast
+    simp only [Int.cast_sub,Int.cast_mul,Int.cast_neg,Int.cast_ofNat,Int.cast_sum]
     rw [hT,scaledMoment_exact b R 0 hn]
     simp_rw [he,← Finset.mul_sum]
     dsimp [den]
