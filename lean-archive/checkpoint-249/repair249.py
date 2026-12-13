@@ -14,8 +14,7 @@ pairs=[
 '''  have h : Phase.char (-v) z.val = (Phase.char v z.val)⁻¹ := by
     simp [Phase.char, Pi.neg_apply, zpow_neg, Finset.prod_inv_distrib]
   change (Phase.char (-v) z.val : ℂ) = star (Phase.char v z.val : ℂ)
-  rw [h, Circle.coe_inv_eq_conj]
-  rfl''')]
+  rw [h, Circle.coe_inv_eq_conj] <;> rfl''')]
 t=s
 for a,b in pairs:
     assert t.count(a)==1
