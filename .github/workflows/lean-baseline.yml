@@ -1332,6 +1332,31 @@ jobs:
           python3 lean-ci/archive215/lean-archive/checkpoint-264/merge264fiber.py lean-ci/workspace | tee lean-ci-evidence/checkpoint264-fiber.log
           python3 lean-ci/archive215/lean-archive/checkpoint-264/repair264.py lean-ci/workspace | tee lean-ci-evidence/checkpoint264-small-odd-repair.log
 
+      - name: CP266 repair weighted integral and circle continuity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('lean-ci/workspace/PathUAM/PathGridFullSupport.lean')
+          s = p.read_text()
+          t = s
+          for old,new in [
+              ('ENNReal.toReal_ofReal hp z','ENNReal.toReal_ofReal (hp z)'),
+              ('Circle.continuous_exp.comp','Circle.exp.continuous.comp'),
+              ('0<|c|+1','0 < |c| + 1'),
+              ('s≤Real.pi/(|c|+1)','s ≤ Real.pi / (|c| + 1)'),
+              ('Real.pi/(|c|+1)','Real.pi / (|c| + 1)'),
+              ('|s*c|<2*Real.pi','|s*c| < 2*Real.pi')
+          ]:
+              assert t.count(old)==1,old
+              t=t.replace(old,new)
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+          p.write_text(t)
+          PY
+
       - name: CP264 boundary density grid audit
         working-directory: lean-ci/workspace
         shell: bash
