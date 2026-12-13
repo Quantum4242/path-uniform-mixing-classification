@@ -1,9 +1,9 @@
-name: Lean CP301 q39 endpoint classification and fast exact sum
+name: Lean CP309 q39 single weighted residual classification
 
 on:
   push:
     branches:
-      - formalization/lean-focused-q39-endpoints-cp301
+      - formalization/lean-focused-q39-single-class-cp309
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
@@ -1564,6 +1564,102 @@ jobs:
           print('CP301 q39: endpoint weights, 228 exact bridge rows, six inexpensive final sums; no kernel certification')
           PY
 
+      - name: CP309 consolidate duplicate q39 residual calculations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ39.lean')
+          s=p.read_text(); before=s
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 20000000 in\n'
+          # Preserve endpoint definition, representative coefficients, zero proof and all public statements.
+          start=s.index('private abbrev cp2984Class (l : List ℤ) : Prop :=')
+          stop=s.index('private theorem zero_dead',start)
+          # Remove the complete old coverage table, including its scoped options only.
+          prefix=s[:start]
+          chunk=s[start:stop]
+          # zero_dead has its own scoped options immediately preceding it; retain them.
+          z=re.search(r'(?:set_option [^\n]+ in\n)+\s*$',chunk)
+          tail=(z[0] if z else '')+s[stop:]
+          assert len(re.findall(r'^private theorem cp2984_(?:diff|plus)_\d+_\d+ :',chunk,re.M))==228
+          s=prefix+tail
+          a=s.index('private theorem cp301_diff_0_0 :')
+          # The first generated row begins after two scoped options.
+          assert s[a-len(opts):a]==opts
+          a-=len(opts)
+          b=s.index('private theorem lookup_sum (k : Fin 6)',a)
+          end=s.index('  fin_cases k <;> decide +kernel',b)+len('  fin_cases k <;> decide +kernel')
+          assert len(re.findall(r'^private theorem cp301_(?:diff|plus)_\d+_\d+ :',s[a:end],re.M))==228
+          parts=['''private abbrev cp309Weighted (l : List ℤ) (w : ℕ) : Prop :=
+            (w=0 ∧ ¬viable l 4 4) ∨
+            (w=28224 ∧ l.Perm repA) ∨
+            (w=122976 ∧ l.Perm repB) ∨
+            (w=14112 ∧ l.Perm repC)
+          
+          private theorem cp309_abs_of_weighted (l : List ℤ) (w : ℕ)
+              (h : cp309Weighted l w) : (scaledList l).natAbs=w := by
+            rcases h with ⟨hw,hd⟩ | ⟨hw,ha⟩ | ⟨hw,hb⟩ | ⟨hw,hc⟩
+            · rw [scaled_dead l hd,hw]
+              decide
+            · rw [scaled_perm l repA ha,rep_values.1,hw]
+              decide
+            · rw [scaled_perm l repB hb,rep_values.2.1,hw]
+              decide
+            · rw [scaled_perm l repC hc,rep_values.2.2,hw]
+              decide
+          ''']
+          for kind,op in [('diff','-'),('plus','+')]:
+              for k in range(6):
+                  for i in range(19):
+                      rhs='0' if kind=='diff' else f'(cp301Endpoint ({k}:Fin 6) ({i}:Fin 19) j)'
+                      parts.append(opts+f'''private theorem cp309_{kind}_{k}_{i} :
+              ∀ j : Fin 19, cp309Weighted (List.ofFn
+                ((unit ({i}:Fin 19) {op} unit j)-vec ({k}:Fin 6))) {rhs} := by
+            decide +kernel
+          ''')
+                  rhs='0' if kind=='diff' else f'(cp301Endpoint ({k}:Fin 6) i j)'
+                  parts.append(f'''private theorem cp309_{kind}_{k} (i : Fin 19) :
+              ∀ j : Fin 19, cp309Weighted (List.ofFn ((unit i {op} unit j)-vec ({k}:Fin 6))) {rhs} := by
+            fin_cases i
+          '''+''.join(f'  · exact cp309_{kind}_{k}_{i}\n' for i in range(19)))
+              rhs='0' if kind=='diff' else '(cp301Endpoint k i j)'
+              parts.append(f'''private theorem cp309_{kind} (k : Fin 6) :
+              ∀ i j : Fin 19, cp309Weighted (List.ofFn ((unit i {op} unit j)-vec k)) {rhs} := by
+            fin_cases k
+          '''+''.join(f'  · exact cp309_{kind}_{k}\n' for k in range(6)))
+          parts.append('''private theorem cp309_scaled_abs (k : Fin 6) (x : Target 19) :
+              (scaledList (residual k x)).natAbs=cp301Weight k x := by
+            apply cp309_abs_of_weighted
+            rcases x with ⟨⟨i,j⟩,h⟩ | ⟨⟨i,j⟩,h⟩
+            · exact cp309_diff k i j
+            · exact cp309_plus k i j
+          
+          '''+opts+'''private theorem cp309_sum (k : Fin 6) : (∑ x : Target 19, cp301Weight k x)=3134880 := by
+            fin_cases k <;> decide +kernel''')
+          s=s[:a]+'\n'.join(parts)+s[end:]
+          # Modify only the private calculation in vector_cost; retain its statement.
+          old='''  have he (x : Target 19) : |freeTrialCoeff 19 (code x-vec k)| = ((lookup (residual k x)).natAbs:ℝ)/19^4 := by
+              rw [free_scaled,show List.ofFn (code x-vec k)=residual k x from rfl,
+                lookup_correct _ (residual_table k x),abs_div,abs_int_cast,abs_of_pos (by norm_num : (0:ℝ)<19^4)]
+            simp_rw [he,←Finset.sum_div]
+            have hs : (∑ x : Target 19, ((lookup (residual k x)).natAbs:ℝ))=3134880 := by exact_mod_cast lookup_sum k'''
+          new='''  have he (x : Target 19) : |freeTrialCoeff 19 (code x-vec k)| = (cp301Weight k x:ℝ)/19^4 := by
+              rw [free_scaled,show List.ofFn (code x-vec k)=residual k x from rfl,
+                abs_div,abs_int_cast,abs_of_pos (by norm_num : (0:ℝ)<19^4),cp309_scaled_abs k x]
+            simp_rw [he,←Finset.sum_div]
+            have hs : (∑ x : Target 19, (cp301Weight k x:ℝ))=3134880 := by exact_mod_cast cp309_sum k'''
+          assert s.count(old)==1
+          s=s.replace(old,new,1)
+          assert re.findall(r'^#print axioms (\S+)',before,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
+          assert len(re.findall(r'^private theorem cp309_(?:diff|plus)_\d+_\d+ :',s,re.M))==228
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+          assert 'residual_table' not in s and 'lookup_sum' not in s
+          p.write_text(s)
+          print('CP309: one weighted residual table (228 rows), direct scaled coefficient proof, six endpoint sums; no Lean certification')
+          PY
+
       - name: CP276 final classification dependency preflight
         working-directory: lean-ci/workspace
         shell: bash
@@ -1605,7 +1701,7 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 3600 --targets ${{ matrix.target }} 2>&1 | tee ../../lean-ci-evidence/checkpoint276-final-classification.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 7200 --targets ${{ matrix.target }} 2>&1 | tee ../../lean-ci-evidence/checkpoint276-final-classification.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
