@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: lean-baseline-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -1601,14 +1601,10 @@ jobs:
           private theorem cp309_abs_of_weighted (l : List ℤ) (w : ℕ)
               (h : cp309Weighted l w) : (scaledList l).natAbs=w := by
             rcases h with ⟨hw,hd⟩ | ⟨hw,ha⟩ | ⟨hw,hb⟩ | ⟨hw,hc⟩
-            · rw [scaled_dead l hd,hw]
-              decide
-            · rw [scaled_perm l repA ha,rep_values.1,hw]
-              decide
-            · rw [scaled_perm l repB hb,rep_values.2.1,hw]
-              decide
-            · rw [scaled_perm l repC hc,rep_values.2.2,hw]
-              decide
+            · rw [scaled_dead l hd,hw] <;> decide
+            · rw [scaled_perm l repA ha,rep_values.1,hw] <;> decide
+            · rw [scaled_perm l repB hb,rep_values.2.1,hw] <;> decide
+            · rw [scaled_perm l repC hc,rep_values.2.2,hw] <;> decide
           ''']
           for kind,op in [('diff','-'),('plus','+')]:
               for k in range(6):
