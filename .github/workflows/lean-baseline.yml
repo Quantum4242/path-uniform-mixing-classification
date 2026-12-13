@@ -1,9 +1,9 @@
-name: Lean isolated odd timeout diagnosis
+name: Lean q35 guarded row-wise exact certificate
 
 on:
   push:
     branches:
-      - formalization/lean-focused-odd-timeout-isolated
+      - formalization/lean-focused-q35-row-certificate
   workflow_dispatch:
 
 permissions:
@@ -22,7 +22,6 @@ jobs:
       matrix:
         target:
           - PathZZZZZZZZZZZZQ35Mixing
-          - PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleQ39
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -1460,6 +1459,23 @@ jobs:
           python3 lean-ci/archive215/lean-archive/checkpoint-269/repair269grid.py lean-ci/workspace
           python3 lean-ci/archive215/lean-archive/checkpoint-277/repair277odd.py lean-ci/workspace
 
+      - name: Checkout fixed CP298.3 q35 row generator
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 4fc0b6bef9cbad89299e9be51ed0f76c6e2f87df
+          path: lean-ci/cp2983
+          sparse-checkout: lean-archive/checkpoint-298.3/q35rows2983.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Install guarded row-wise exact q35 certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/cp2983/lean-archive/checkpoint-298.3/q35rows2983.py
+          python3 lean-ci/cp2983/lean-archive/checkpoint-298.3/q35rows2983.py lean-ci/workspace | tee lean-ci-evidence/checkpoint2983-q35rows.log
+
       - name: CP276 final classification dependency preflight
         working-directory: lean-ci/workspace
         shell: bash
@@ -1507,7 +1523,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-odd-timeout-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-q35-rows-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
