@@ -1113,7 +1113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 04df20e487fd3ad2698f8a8c07af5a14720f7f9c
+          ref: ae2ab1c78cae5261422606684ad5c837cee18ab7
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1346,7 +1346,14 @@ jobs:
           python3 lean-ci/archive215/lean-archive/checkpoint-264/merge264fiber.py lean-ci/workspace | tee lean-ci-evidence/checkpoint264-fiber.log
           python3 lean-ci/archive215/lean-archive/checkpoint-264/repair264necessity.py lean-ci/workspace | tee lean-ci-evidence/checkpoint264-necessity-repair.log
 
-      - name: CP264 folded spectral coefficient recovery audit
+      - name: CP265 install folded coefficient recovery and incidence repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-265/repair265.py lean-ci/workspace | tee lean-ci-evidence/checkpoint265-repair.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-265/merge265.py lean-ci/workspace | tee lean-ci-evidence/checkpoint265-inventory.log
+
+      - name: CP265 folded spectral uniqueness audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1377,7 +1384,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==351 and len(audit)==8493
+          assert len(names)==352 and len(audit)==8497
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1387,13 +1394,13 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathNecessityFiber 2>&1 | tee ../../lean-ci-evidence/checkpoint264-necessity.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathNecessityFolded 2>&1 | tee ../../lean-ci-evidence/checkpoint265-necessity.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-necessity-264-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-necessity-265-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1526,7 +1533,9 @@ jobs:
             lean-ci-evidence/checkpoint264-inventory.log
             lean-ci-evidence/checkpoint264-fiber.log
             lean-ci-evidence/checkpoint264-necessity-repair.log
-            lean-ci-evidence/checkpoint264-necessity.log
+            lean-ci-evidence/checkpoint265-repair.log
+            lean-ci-evidence/checkpoint265-inventory.log
+            lean-ci-evidence/checkpoint265-necessity.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
