@@ -22,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ae36776032ea41b173b101a61a8b8e0fa2dc2787
           persist-credentials: false
 
       - name: Check frozen baseline and all overlays
