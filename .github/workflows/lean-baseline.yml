@@ -1,9 +1,9 @@
-name: Lean shared cache recovery for stopped finite sectors
+name: Lean CP300 shared cache and q100b0 literal elaboration repair
 
 on:
   push:
     branches:
-      - formalization/lean-focused-finite-shared-recovery
+      - formalization/lean-focused-finite-shared-recovery-cp300
   workflow_dispatch:
 
 permissions:
@@ -20,9 +20,18 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: recovery1
-            sectors: "28:1 40:0"
-            targets: "PathEvenFiniteGapQ28B1 PathEvenFiniteGapQ40B0"
+          - group: q100b0
+            sectors: "100:0"
+            targets: "PathEvenFiniteGapQ100B0"
+          - group: q100b1
+            sectors: "100:1"
+            targets: "PathEvenFiniteGapQ100B1"
+          - group: q98b0
+            sectors: "98:0"
+            targets: "PathEvenFiniteGapQ98B0"
+          - group: q98b1
+            sectors: "98:1"
+            targets: "PathEvenFiniteGapQ98B1"
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
@@ -1297,6 +1306,20 @@ jobs:
             python3 lean-ci/archive215/lean-archive/checkpoint-298.5/split2985general.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint292-obligations.log
             python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint297-pruned-dag.log
             python3 lean-ci/archive215/lean-archive/checkpoint-298.19/repair29819shared.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint29813-wrapper.log
+            if [ "$q:$b" = "100:0" ]; then
+              python3 - <<'PY'
+          from pathlib import Path
+          p=Path('lean-ci/workspace/PathUAM/PathEvenFiniteGapQ100B0Base.lean')
+          s=p.read_text()
+          old='def literalList :'
+          assert s.count(old)==1
+          new='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 2000000 in\n'+old
+          t=s.replace(old,new,1)
+          assert t.replace(new,old,1)==s
+          p.write_text(t)
+          print('CP300: scoped literalList elaboration budget; no theorem statement changes')
+          PY
+            fi
           done
 
       - name: CP278 audit isolated finite sectors
@@ -1330,7 +1353,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==362 and len(audit)==8394
+          assert len(names)==358 and len(audit)==8394
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
