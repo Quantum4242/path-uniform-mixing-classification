@@ -1,0 +1,52 @@
+{
+  "scope": "Historical coverage lower bound, across actual certified snapshots; not same-snapshot certification. Original module count unchanged. Split targets are counted by explicit original declaration identity only; no diagnostic modules counted.",
+  "base": {
+    "modules": 335,
+    "targets": 8214
+  },
+  "originalOwner": "PathEvenFiniteGapCases0",
+  "splitter": "lean-archive/checkpoint-292/split292obligations.py",
+  "splitterBlob": "29f5adb0a398f037b521cda03534affd73b04e7a",
+  "targets": [
+    {
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q20_b0.target_checked",
+      "diagnosticOwner": "PathEvenFiniteGapQ20B0Base",
+      "job": 151070965301,
+      "run": 49111144815,
+      "audited": 1,
+      "expected": 1
+    },
+    {
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q20_b0.checked_coefficients",
+      "diagnosticOwner": "PathEvenFiniteGapQ20B0Coeff",
+      "job": 151070965301,
+      "run": 49111144815,
+      "audited": 1,
+      "expected": 1
+    },
+    {
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q20_b0.coverage",
+      "diagnosticOwner": "PathEvenFiniteGapQ20B0Cover",
+      "job": 151053907869,
+      "run": 49105768840,
+      "audited": 1,
+      "expected": 1
+    },
+    {
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q20_b0.positive_integer",
+      "diagnosticOwner": "PathEvenFiniteGapQ20B0Pos",
+      "job": 151053907621,
+      "run": 49105768840,
+      "audited": 1,
+      "expected": 1
+    }
+  ],
+  "counts": {
+    "modules": 335,
+    "targets": 8218
+  },
+  "remainingWrapperTargets": [
+    "PathUAM.EvenFiniteInteger.Certificates.q20_b0.valid",
+    "PathUAM.EvenFiniteInteger.Certificates.q20_b0.positive_gap"
+  ]
+}
