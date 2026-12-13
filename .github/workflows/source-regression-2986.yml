@@ -1,0 +1,25 @@
+name: CP298.6 finite-sector source regression
+
+on:
+  push:
+    branches:
+      - formalization/source-regression-2986
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 lean-archive/checkpoint-298.6/test2986general.py source-regression.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp2986-source-regression
+          path: source-regression.json
