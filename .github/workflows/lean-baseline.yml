@@ -1,9 +1,9 @@
-name: Lean q39 shared occupancy representative certificate
+name: Lean CP301 q39 endpoint classification and fast exact sum
 
 on:
   push:
     branches:
-      - formalization/lean-focused-q39-occupancy-dag
+      - formalization/lean-focused-q39-endpoints-cp301
   workflow_dispatch:
 
 permissions:
@@ -1492,6 +1492,77 @@ jobs:
           set -euo pipefail
           python3 -m py_compile lean-ci/cp29816/lean-archive/checkpoint-298.16/q39dag29816.py
           python3 lean-ci/cp29816/lean-archive/checkpoint-298.16/q39dag29816.py lean-ci/workspace | tee lean-ci-evidence/checkpoint29816-q39dag.log
+
+      - name: CP301 install endpoint-weight exact sum candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ39.lean')
+          s=p.read_text(); before=s
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 20000000 in\n'
+          anchor='private abbrev cp2984Class (l : List ℤ) : Prop :='
+          assert s.count(anchor)==1
+          # The six vectors have only -1, 0, 1 entries. For a plus pair the
+          # nonzero weights depend only on the two endpoint values and equality.
+          # The equality to the original guarded lookup is still kernel checked.
+          endpoint='''private def cp301Endpoint (k : Fin 6) (i j : Fin 19) : ℕ :=
+            if vec k i = 1 then
+              if vec k j = 1 then
+                if i=j then 28224 else 122976
+              else if vec k j = 0 then 28224 else 14112
+            else if vec k j = 1 then
+              if vec k i = 0 then 28224 else 14112
+            else 0
+          
+          private def cp301Weight (k : Fin 6) (x : Target 19) : ℕ :=
+            match x with
+            | .inl _ => 0
+            | .inr p => cp301Endpoint k p.val.1 p.val.2
+          
+          '''
+          s=s.replace(anchor,endpoint+anchor,1)
+          old='''private theorem lookup_sum (k : Fin 6) : (∑ x : Target 19, (lookup (residual k x)).natAbs)=3134880 := by
+            fin_cases k <;> decide +kernel'''
+          assert s.count(old)==1
+          parts=[]
+          for kind,op in [('diff','-'),('plus','+')]:
+              for k in range(6):
+                  for i in range(19):
+                      rhs='0' if kind=='diff' else f'cp301Endpoint ({k}:Fin 6) ({i}:Fin 19) j'
+                      parts.append(opts+f'''private theorem cp301_{kind}_{k}_{i} :
+              ∀ j : Fin 19, (lookup (List.ofFn
+                ((unit ({i}:Fin 19) {op} unit j)-vec ({k}:Fin 6)))).natAbs={rhs} := by
+            decide +kernel
+          ''')
+                  rhs='0' if kind=='diff' else f'cp301Endpoint ({k}:Fin 6) i j'
+                  parts.append(f'''private theorem cp301_{kind}_{k} (i : Fin 19) :
+              ∀ j : Fin 19, (lookup (List.ofFn ((unit i {op} unit j)-vec ({k}:Fin 6)))).natAbs={rhs} := by
+            fin_cases i
+          '''+''.join(f'  · exact cp301_{kind}_{k}_{i}\n' for i in range(19)))
+              rhs='0' if kind=='diff' else 'cp301Endpoint k i j'
+              parts.append(f'''private theorem cp301_{kind} (k : Fin 6) :
+              ∀ i j : Fin 19, (lookup (List.ofFn ((unit i {op} unit j)-vec k))).natAbs={rhs} := by
+            fin_cases k
+          '''+''.join(f'  · exact cp301_{kind}_{k}\n' for k in range(6)))
+          parts.append('''private theorem cp301_weight_eq (k : Fin 6) (x : Target 19) :
+              (lookup (residual k x)).natAbs=cp301Weight k x := by
+            rcases x with ⟨⟨i,j⟩,h⟩ | ⟨⟨i,j⟩,h⟩
+            · exact cp301_diff k i j
+            · exact cp301_plus k i j
+          
+          '''+opts+'''private theorem lookup_sum (k : Fin 6) : (∑ x : Target 19, (lookup (residual k x)).natAbs)=3134880 := by
+            simp_rw [cp301_weight_eq]
+            fin_cases k <;> decide +kernel''')
+          s=s.replace(old,'\n'.join(parts),1)
+          assert re.findall(r'^#print axioms (\S+)',before,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+          assert len(re.findall(r'^private theorem cp301_(?:diff|plus)_\d+_\d+ :',s,re.M))==228
+          p.write_text(s)
+          print('CP301 q39: endpoint weights, 228 exact bridge rows, six inexpensive final sums; no kernel certification')
+          PY
 
       - name: CP276 final classification dependency preflight
         working-directory: lean-ci/workspace
