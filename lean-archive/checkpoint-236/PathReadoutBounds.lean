@@ -119,7 +119,7 @@ def evenEquiv (m : ℕ) :
 theorem even_mark_card (m : ℕ) : Fintype.card (EvenCorrection.Mark m)=m*(m+1) := by
   rw [Fintype.card_congr (evenEquiv m)]
   simp only [Fintype.card_sum,Fintype.card_prod,Fintype.card_fin]
-  omega
+  rw [Nat.mul_add,Nat.mul_one]
 
 /-- A dense prescribed time grid gives bounded positive quadrature,
 with actual nonnegative grid indices, rather than approximations to
