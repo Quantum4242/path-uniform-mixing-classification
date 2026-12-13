@@ -1,4 +1,4 @@
-name: Lean CP320 q39 resume with explicit cast repair
+name: Lean CP332 q39 isolated Base diagnosis with exact saved checkpoint
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleQ39
+          - PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleQ39Base
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -1786,12 +1786,25 @@ jobs:
           PY
 
       - name: Restore prior development checkpoint
+        id: dev_restore
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49130951975-1-s2
+
+      - name: CP332 require exact previous successful cache before focused diagnosis
+        shell: bash
+        env:
+          MATCHED_KEY: ${{ steps.dev_restore.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          printf 'DEV restored cache key: %s\n' "$MATCHED_KEY"
+          test -n "$MATCHED_KEY"
+          count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
+          printf 'DEV manifests restored: %s\n' "$count"
+          test "$count" -ge 90
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1800,7 +1813,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1822,7 +1835,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1844,7 +1857,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1866,7 +1879,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1888,7 +1901,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1910,7 +1923,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1929,6 +1942,18 @@ jobs:
         run: |
           echo "Development checkpoint saved; rerun this branch to resume. No full audit."
           exit 1
+
+      - name: CP332 upload isolated q39 Base source and audit even after compiler timeout
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pathuam-q39-base-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            lean-ci/workspace/PathUAM/Path*TripleQ39Base.lean
+            lean-ci/workspace/audit/Path*TripleQ39Base.*
+            lean-ci/workspace/audit/status.json
+            lean-ci-evidence/cp315-q39-development.log
+          if-no-files-found: warn
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
