@@ -160,11 +160,14 @@ theorem crossMoment_diff (m : ℕ) (hspec : SectorSpec m)
     (i : Fin (sectorSize m false)) (j : Fin (sectorSize m true)) :
     fullMoment m (OddMoments.unit (sectorEmbedding m false i)-
       OddMoments.unit (sectorEmbedding m true j))=0 := by
-  rw [← extend_unit,← extend_unit,sub_eq_add_neg,← extend_neg]
-  change _ = 0
+  rw [← extend_unit (sectorEmbedding m false) i,
+    ← extend_unit (sectorEmbedding m true) j,sub_eq_add_neg,← extend_neg]
   unfold fullMoment
-  rw [physicalDensity_factor,cosine_neg_vec,sector_spec_single m false hspec,
-    sector_spec_single m true hspec]
+  rw [physicalDensity_factor]
+  simp only [cosine_neg_vec]
+  change sectorMoment m false (OddMoments.unit i)*
+    sectorMoment m true (OddMoments.unit j)=0
+  rw [sector_spec_single m false hspec,sector_spec_single m true hspec]
   have h := sectorBias_complement m false
   change sectorBias m true = !(sectorBias m false) at h
   rw [h]
@@ -174,10 +177,13 @@ theorem crossMoment_sum (m : ℕ) (hspec : SectorSpec m)
     (i : Fin (sectorSize m false)) (j : Fin (sectorSize m true)) :
     fullMoment m (OddMoments.unit (sectorEmbedding m false i)+
       OddMoments.unit (sectorEmbedding m true j))=0 := by
-  rw [← extend_unit,← extend_unit]
+  rw [← extend_unit (sectorEmbedding m false) i,
+    ← extend_unit (sectorEmbedding m true) j]
   unfold fullMoment
-  rw [physicalDensity_factor,sector_spec_single m false hspec,
-    sector_spec_single m true hspec]
+  rw [physicalDensity_factor]
+  change sectorMoment m false (OddMoments.unit i)*
+    sectorMoment m true (OddMoments.unit j)=0
+  rw [sector_spec_single m false hspec,sector_spec_single m true hspec]
   have h := sectorBias_complement m false
   change sectorBias m true = !(sectorBias m false) at h
   rw [h]
@@ -187,7 +193,7 @@ theorem physical_single_target (m : ℕ) (hspec : SectorSpec m)
     (i : Fin m) :
     fullMoment m (OddMoments.unit i)=pairMoment (positive m i) (center m) := by
   obtain ⟨s,j,rfl⟩ := sector_rep m i
-  rw [center_target_sector,← extend_unit,sectorMoment_pull m s hspec]
+  rw [center_target_sector,← extend_unit (sectorEmbedding m s) j,sectorMoment_pull m s hspec]
   exact sector_spec_single m s hspec j
 
 theorem physical_sum_target (m : ℕ) (hspec : SectorSpec m)
@@ -199,7 +205,8 @@ theorem physical_sum_target (m : ℕ) (hspec : SectorSpec m)
   rw [pair_target_sectors]
   cases s <;> cases t
   · simp only [if_pos rfl]
-    rw [← extend_unit,← extend_unit,← extend_add,sectorMoment_pull m false hspec]
+    rw [← extend_unit (sectorEmbedding m false) k,
+      ← extend_unit (sectorEmbedding m false) l,← extend_add,sectorMoment_pull m false hspec]
     exact sectorMoment_sum m false hspec k l
   · simp only [Bool.false_eq_true,if_false]
     exact crossMoment_sum m hspec k l
@@ -207,7 +214,8 @@ theorem physical_sum_target (m : ℕ) (hspec : SectorSpec m)
     rw [add_comm]
     exact crossMoment_sum m hspec l k
   · simp only [if_pos rfl]
-    rw [← extend_unit,← extend_unit,← extend_add,sectorMoment_pull m true hspec]
+    rw [← extend_unit (sectorEmbedding m true) k,
+      ← extend_unit (sectorEmbedding m true) l,← extend_add,sectorMoment_pull m true hspec]
     exact sectorMoment_sum m true hspec k l
 
 theorem physical_diff_target (m : ℕ) (hspec : SectorSpec m)
@@ -220,7 +228,8 @@ theorem physical_diff_target (m : ℕ) (hspec : SectorSpec m)
   cases s <;> cases t
   · simp only [if_pos rfl]
     have hkl : k≠l := fun h => hne (congrArg (sectorEmbedding m false) h)
-    rw [← extend_unit,← extend_unit,← extend_sub,sectorMoment_pull m false hspec]
+    rw [← extend_unit (sectorEmbedding m false) k,
+      ← extend_unit (sectorEmbedding m false) l,← extend_sub,sectorMoment_pull m false hspec]
     exact sectorMoment_diff m false hspec k l hkl
   · simp only [Bool.false_eq_true,if_false]
     exact crossMoment_diff m hspec k l
@@ -232,7 +241,8 @@ theorem physical_diff_target (m : ℕ) (hspec : SectorSpec m)
     exact crossMoment_diff m hspec l k
   · simp only [if_pos rfl]
     have hkl : k≠l := fun h => hne (congrArg (sectorEmbedding m true) h)
-    rw [← extend_unit,← extend_unit,← extend_sub,sectorMoment_pull m true hspec]
+    rw [← extend_unit (sectorEmbedding m true) k,
+      ← extend_unit (sectorEmbedding m true) l,← extend_sub,sectorMoment_pull m true hspec]
     exact sectorMoment_diff m true hspec k l hkl
 
 theorem physical_mark_target (m : ℕ) (hspec : SectorSpec m)
@@ -285,7 +295,7 @@ theorem sector_spec_of_free (m : ℕ) (hm : 4≤m)
       (by rw [extend_freq]; exact hz)
     apply extend_injective (sectorEmbedding m s)
     rw [H,extend_zero]
-  have H (s : Bool) :=
+  have H := fun s : Bool =>
     EvenGlobalBudget.corrected_of_no_short_relation (sectorEnergy m s)
       (sectorBias m s) (2*(m:ℝ)+1) (hs s)
       (physical_sector_minN m s) (by positivity) (hf s)
