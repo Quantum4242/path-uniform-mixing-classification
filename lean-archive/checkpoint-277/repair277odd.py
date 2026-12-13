@@ -12,7 +12,7 @@ p,=d.glob('Path*Q35Mixing.lean')
 s=p.read_text()
 needle='/-- The full q=35 positive Fourier construction yields physical UAM. -/'
 assert s.count(needle)==1
-lemma='''/-- Expose the same exact error budget used by uniform_thirty_four.
+lemma='''/- Expose the same exact error budget used by uniform_thirty_four.
 The grid transport consumes this witness without unfolding concrete sums. -/
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 1000000 in
