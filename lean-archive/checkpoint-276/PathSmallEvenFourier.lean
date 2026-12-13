@@ -125,8 +125,8 @@ theorem integral_coeff (a : Fin m → ℝ) (P : Poly m) (w : Fin m → ℤ)
     simp only [eval,add_mul]
     rw [integral_add h₁ h₂]
     simp_rw [mul_assoc]
-    rw [integral_const_mul,Phase.haar_gram,hz₁,hz₂,ih hP]
-    simp only [coeff,gram,Rat.cast_add,Rat.cast_mul,Rat.cast_div,Rat.cast_ofNat]
+    rw [integral_const_mul,Phase.haar_gram,ih hP]
+    simp only [hz₁,hz₂,coeff,gram,Rat.cast_add,Rat.cast_mul,Rat.cast_div,Rat.cast_ofNat]
     split_ifs <;> norm_num
 
 def singleton (m : ℕ) (N : ℚ) (b : Bool) (i : Fin m) : Poly m :=
