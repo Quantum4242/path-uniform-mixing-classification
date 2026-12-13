@@ -1,9 +1,9 @@
-name: Lean q20 b0 degree-pruned coefficient pilot
+name: Lean q20 b0 repaired degree-pruned coefficient pilot
 
 on:
   push:
     branches:
-      - formalization/lean-focused-finite-gap-pruned
+      - formalization/lean-focused-finite-gap-pruned-repaired
   workflow_dispatch:
 
 permissions:
@@ -1118,7 +1118,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 129c81e662bfe794a1f5eede5e84b1645b6c4524
+          ref: bad8857ded6146b1d82202404015884125cb7cfc
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1288,8 +1288,8 @@ jobs:
           set -euo pipefail
           python3 lean-ci/archive215/lean-archive/checkpoint-278/split278finite.py lean-ci/workspace | tee lean-ci-evidence/checkpoint278-split.log
           python3 lean-ci/archive215/lean-archive/checkpoint-292/split292obligations.py lean-ci/workspace | tee lean-ci-evidence/checkpoint292-obligations.log
-          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-297/dag297coeff.py
-          python3 lean-ci/archive215/lean-archive/checkpoint-297/dag297coeff.py lean-ci/workspace | tee lean-ci-evidence/checkpoint297-pruned-dag.log
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-298.3/dag2983coeff.py
+          python3 lean-ci/archive215/lean-archive/checkpoint-298.3/dag2983coeff.py lean-ci/workspace | tee lean-ci-evidence/checkpoint297-pruned-dag.log
 
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
