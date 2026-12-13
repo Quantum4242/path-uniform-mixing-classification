@@ -1,0 +1,9 @@
+# CP282 — odd Part I certified, small-even Fourier repair
+
+CP280 odd certificate run 49099768721/job 151034973825 completed SUCCESS: 287/287 modules, 7732 named targets. PathGridFullSupport 7/7, PathGridSmallOdd 2/2, Q35Mixing 6/6, PathGridOddCertificates 4/4, PathGridPartI 2/2. This certifies the Part I dependency closure, not the entire odd/even final classification or aggregate root.
+
+CP281 small-even run 49101385627/job 151040063040: 280/282 modules, 7682 named targets, including PathEvenSmallDensity 2/2. PathSmallEvenFourier failed at lines 73,108,110: cosine product rewrite lacked required multiplication association; simp unfolded Phase.freq before rewriting vector equality. CP282 explicitly reassociates scalar and cosine factors using ring before cosine_product, and rewrites the vector equality before unfolding freq. No statement or audit target changes; source guard passed; no local Lean compile claimed. Source commit 7624cdb952bf80a5f956e533f38f444902c72754.
+
+Small-even lane commit 429a67ac0d0c757b1e9fc64062610e3dbaac4121/run 49102380967 in progress. Final lane commit 8d553d11a649a68a6bbcbeec8cf5aee4da9694a3/run 49102385748 pending. Finite isolated Case1/2 jobs still in progress when checked. Older queued final jobs use stale snapshots; do not interpret them as CP282. No main change.
+
+Union of ten completed job logs (CP281 eight plus 151034973825 and 151040063040) by module and maximum passed count: 308 historical passing modules / 7938 named targets. Not a current snapshot certification ledger. Candidate inventory unchanged 365 modules / 8552 named targets / 8579 aggregate. Next: actual small-even readout diagnostics, finite gap certification, complete odd Part II and unified classification, aggregate audit. Do not add unverified declarations to certified counts.
