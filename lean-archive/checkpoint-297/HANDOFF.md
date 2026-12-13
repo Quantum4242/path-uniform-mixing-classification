@@ -1,0 +1,9 @@
+# CP297 — local source-generator validation
+
+No new Actions kernel result at latest check. CP294 run 49107839260/job 151060469354 still compiling; other odd/full and finite lanes unchanged; logs for failed Case2 and q28 b0 still unavailable (BlobNotFound).
+
+Retrieved exact CP296 generator blob 3c9fc7f8e91e16129bb29561d7fdfba22e5290d7 into local Python environment, verified git blob hash, py_compile passed. Reconstructed fixture from actual CP229 q20 b0 13 coefficient rows and CP292 module template. Initial fixture transcription error (one missing 1 in [1,1,1,2,2]) was rejected, then corrected against retrieved original data. Generator produced 381 private recursion states, 173 using cp296_read_outside, and preserved the original audited theorem and base source. Deliberate coefficient corruption rejected without replacing source. This is an executed Python fixture test, not compilation of actual assembled Lean workspace.
+
+CP297 generator explicitly qualifies EvenHistogramRead.lower, whose defining namespace is not in the sector module's open list. Locally reran py_compile and test297.py successfully: 381 states, 173 pruned, 623368 UTF-8 bytes, 11600 lines; fixture output SHA256 931a464c61e2a1143768a896d81f03f88a60818a63a7717540f7647927317362. Generator commit b322f15049d2745b6fdc9b759aedb9c28015fb1f, blob f2d8c079b8c060be18074d9a82c52f671c48e230. Test commit 52bd37e5ff535b184345e7ab83eb58dacf23cdab, blob 1fe1143c77aa214f44f6d4cb327f90ad484b42b6. Both remote blob hashes match local executed copies. No generated 623KB fixture uploaded; it can be reproduced with python3 test297.py. Lean not installed locally, so possible tactic/elaboration errors remain; await actual CP294 diagnostics before choosing next submission.
+
+Historical coverage unchanged: 334/365 modules, 8213/8552 targets. No main change or duplicate CI. Retain CP292 journal-standard manuscript scope and seven review passes. Do not manufacture checkpoints just to reach CP300.
