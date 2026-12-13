@@ -1,9 +1,9 @@
-name: Lean CP307 certified sector source integration preflight
+name: Lean CP316 q20 q28 aggregate readout fresh audit
 
 on:
   push:
     branches:
-      - formalization/final-unified-integration-cp307
+      - formalization/lean-focused-final-cases0-cp316
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 300
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -1558,11 +1558,29 @@ jobs:
           print('CP307 PARTIAL SOURCE INTEGRATION',len(report),'files; no Lean certification')
           PY
 
+      - name: CP316 certify original q20 q28 aggregate targets
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          w=Path('.'); name='PathEvenFiniteGapCases0'
+          s=(w/'PathUAM'/(name+'.lean')).read_text()
+          deps=set(re.findall(r'^import PathUAM\.(PathEvenFiniteGapQ\w+)\s*$',s,re.M))
+          assert deps=={f'PathEvenFiniteGapQ{q}B{b}' for q in (20,28) for b in (0,1)},deps
+          audit=[t for n,t in (l.split() for l in (w/'audit-targets.txt').read_text().splitlines() if l.strip()) if n==name]
+          assert len(audit)==2,audit
+          print('CP316 original aggregate targets',audit)
+          PY
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee ../../lean-ci-evidence/cp316-cases0-readout.log
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-cp307-partial-integration-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-cp316-cases0-readout-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1733,6 +1751,7 @@ jobs:
             lean-ci-evidence/final-source-hashes.json
             lean-ci-evidence/cp307-integration.log
             lean-ci-evidence/cp307-integrated-source-hashes.json
+            lean-ci-evidence/cp316-cases0-readout.log
             lean-ci-evidence/checkpoint238-repair.log
             lean-ci-evidence/checkpoint247-repair.log
             lean-ci-evidence/checkpoint253-repair.log
