@@ -1,9 +1,9 @@
-name: Lean finite-sector wrapper local-limit repair
+name: Lean finite-sector wrapper local-limit repair batch2
 
 on:
   push:
     branches:
-      - formalization/lean-focused-finite-wrapper-repair
+      - formalization/lean-focused-finite-wrapper-repair-batch2
   workflow_dispatch:
 
 permissions:
@@ -21,14 +21,14 @@ jobs:
       matrix:
         include:
           - q: 20
-            b: 0
-            target: PathEvenFiniteGapQ20B0
-          - q: 28
-            b: 0
-            target: PathEvenFiniteGapQ28B0
-          - q: 28
             b: 1
-            target: PathEvenFiniteGapQ28B1
+            target: PathEvenFiniteGapQ20B1
+          - q: 40
+            b: 0
+            target: PathEvenFiniteGapQ40B0
+          - q: 50
+            b: 0
+            target: PathEvenFiniteGapQ50B0
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -1298,11 +1298,7 @@ jobs:
           python3 lean-ci/archive215/lean-archive/checkpoint-278/split278finite.py lean-ci/workspace | tee lean-ci-evidence/checkpoint278-split.log
           python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-298.5/{split2985general,dag2985general}.py
           python3 lean-ci/archive215/lean-archive/checkpoint-298.5/split2985general.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint292-obligations.log
-          if [ "${{ matrix.q }}" = 20 ]; then
-            python3 lean-ci/archive215/lean-archive/checkpoint-298.4/dag2984coeff.py lean-ci/workspace | tee lean-ci-evidence/checkpoint297-pruned-dag.log
-          else
-            python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint297-pruned-dag.log
-          fi
+          python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint297-pruned-dag.log
 
       - name: CP298.14 repair wrapper local limits
         shell: bash
