@@ -1127,7 +1127,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 8b257bed62eb14cb6577f0abe4d4e798776ee9e8
+          ref: da88115aed2162b01ed6749ea5ca25d9ce25c586
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1304,11 +1304,11 @@ jobs:
             python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint297-pruned-dag.log
           fi
 
-      - name: CP298.13 repair wrapper local limits
+      - name: CP298.14 repair wrapper local limits
         shell: bash
         run: |
           set -euo pipefail
-          python3 lean-ci/archive215/lean-archive/checkpoint-298.13/repair29813wrapper.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint29813-wrapper.log
+          python3 lean-ci/archive215/lean-archive/checkpoint-298.14/repair29814wrapper.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint29813-wrapper.log
 
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
