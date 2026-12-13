@@ -17,13 +17,11 @@ theorem singleton_density_pos (N x : ℝ) (b : Bool)
   unfold singletonDensity
   cases b
   · simp at hB ⊢
-    apply sub_pos.mpr
     have H : 2*(2*x^2-1)≤2 := by linarith
     rw [div_mul_eq_mul_div]
     apply (div_lt_iff₀ hN).mpr
     nlinarith
   · simp at hB ⊢
-    apply sub_pos.mpr
     rw [div_mul_eq_mul_div]
     apply (div_lt_iff₀ hN).mpr
     nlinarith
