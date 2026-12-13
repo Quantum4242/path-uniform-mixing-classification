@@ -113,8 +113,15 @@ theorem integral_coeff (a : Fin m → ℝ) (P : Poly m) (w : Fin m → ℤ)
       ⟨hfree _ hw₂,fun h => by rw [h]; simp [Phase.freq]⟩
     have hint (f : Phase.group a → ℝ) (hf : Continuous f) : Integrable f (Phase.law a) :=
       hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-    have h₁ := hint _ ((continuous_const.mul (cosine_cont a p.1)).mul (cosine_cont a w))
-    have h₂ := hint _ ((eval_cont a P).mul (cosine_cont a w))
+    have hc : Continuous (fun _ : Phase.group a => (p.2:ℝ)) := continuous_const
+    have h₁ : Integrable
+        (fun z : Phase.group a => (p.2:ℝ)*Phase.cosine a p.1 z*Phase.cosine a w z)
+        (Phase.law a) :=
+      hint _ ((hc.mul (cosine_cont a p.1)).mul (cosine_cont a w))
+    have h₂ : Integrable
+        (fun z : Phase.group a => eval a P z*Phase.cosine a w z)
+        (Phase.law a) :=
+      hint _ ((eval_cont a P).mul (cosine_cont a w))
     simp only [eval,add_mul]
     rw [integral_add h₁ h₂]
     simp_rw [mul_assoc]
