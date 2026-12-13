@@ -19,8 +19,7 @@ theorem weighted_probability (ρ : C(Phase.group a, ℝ))
   have hi := ρ.continuous.integrable_of_hasCompactSupport
     (μ := Phase.law a) (HasCompactSupport.of_compactSpace _)
   rw [weightedLaw, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal hi (Filter.Eventually.of_forall fun z => (hp z).le), hm]
-  norm_num
+    ← ofReal_integral_eq_lintegral_ofReal hi (Filter.Eventually.of_forall fun z => (hp z).le), hm] <;> norm_num
 
 theorem weighted_open_pos (ρ : C(Phase.group a, ℝ))
     (hp : ∀ z, 0 < ρ z) : (weightedLaw a ρ).IsOpenPosMeasure := by
@@ -39,7 +38,9 @@ theorem weighted_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   rw [integral_withDensity_eq_integral_toReal_smul
     (ENNReal.continuous_ofReal.comp ρ.continuous).measurable
     (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top) f]
-  simp_rw [ENNReal.toReal_ofReal (le_of_lt (hp _))]
+  have hr (z : Phase.group a) : (ENNReal.ofReal (ρ z)).toReal = ρ z :=
+    ENNReal.toReal_ofReal (hp z).le
+  simp_rw [hr]
 
 theorem weighted_grid {ι : Type*} [Fintype ι]
     (ha : ∀ i, IsAlgebraic ℤ (a i)) (δ t0 : ℝ)
