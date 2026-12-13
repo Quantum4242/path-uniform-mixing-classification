@@ -1371,6 +1371,28 @@ jobs:
           p.write_text(t)
           PY
 
+      - name: CP267 align both folded incidence predicates definitionally
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('lean-ci/workspace/PathUAM/PathNecessityFolded.lean')
+          s = p.read_text()
+          start = '    by_cases hp : gapLow p.1 p.2=a ∧ gapHigh p.1 p.2=b'
+          # Source uses spaces around equality.
+          start = '    by_cases hp : gapLow p.1 p.2=a ∧ gapHigh p.1 p.2=b' if start in s else '    by_cases hp : gapLow p.1 p.2 = a ∧ gapHigh p.1 p.2 = b'
+          end = '  change foldedCoeff D a b=0 at h'
+          assert s.count(start)==1 and s.count(end)==1
+          i=s.index(start); j=s.index(end,i)
+          t=s[:i]+"    change D p.1 p.2 * (if gapLow p.1 p.2 = gapLow r s ∧\n        gapHigh p.1 p.2 = gapHigh r s then (-1 : ℝ) else 0) =\n      (if gapLow p.1 p.2 = gapLow r s ∧\n        gapHigh p.1 p.2 = gapHigh r s then -D r s else 0)\n    by_cases hp : gapLow p.1 p.2 = gapLow r s ∧ gapHigh p.1 p.2 = gapHigh r s\n    · have hD : D p.1 p.2 = D r s :=\n        gap_fiber_constant D hs hr p.1 p.2 r s hp.1 hp.2\n      simp only [if_pos hp, hD, mul_neg, mul_one]\n    · simp only [if_neg hp, mul_zero]\n"+s[j:]
+          # Explicit indentation; strip the extra spaces introduced by YAML.
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+          p.write_text(t)
+          PY
+
       - name: CP265 folded spectral uniqueness audit
         working-directory: lean-ci/workspace
         shell: bash
