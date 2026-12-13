@@ -1,0 +1,7 @@
+# Small-even density completion, CP272c
+
+For q=4,6,8 the positive-mode short-relation reduction is in PathEvenSmallRelations. Let x_i = cos(theta_i). Each singleton sector with center parity indicator b has density 1-(2/N)(cos(2 theta)+b cos(theta)). This is positive for N>2(1+b). At q=4 the sole mode has b=0; at q=6 the two singleton sectors have b=1 and b=0; at q=8 the middle positive mode has b=1. The q=8 two-mode sector has b=0. Its density is
+
+1 -(2/7)(cos 2a+cos 2b+cos(a+b)+cos(a-b)) +(1/4)cos 2a cos 2b.
+
+All required double, sum and difference cosine moments are -1/7, singleton moments vanish. The added term has Fourier support only at (±2,±2), disjoint from the target marks. Constant coefficient 1. The pair density is at least 3/28: expand to 51/28 -15/14(x²+y²)-4/7 xy+x²y²; x²,y²,xy≤1 and (1-x²)(15/14-y²)≥0. Exact rational coefficient table checked with denominator 112: constant 112, required ± marks -16, four extra marks 7. The product across parity sectors has the required cross terms zero because at least one singleton expectation vanishes. All Fourier product frequencies relevant to integration have weight ≤ 6 (within pair up to 6; separate singleton up to 4); for full product and target mark up to 8. Thus short-relation exclusion suffices, no full torus independence hypothesis. The positivity statements are candidate Lean source; exact Haar moment transport/product implementation still to be written. No claim of certified small-even mixing yet. Inventory after merge272a,b,c: 359 modules, 8520 named audit targets, 8547 aggregate.
