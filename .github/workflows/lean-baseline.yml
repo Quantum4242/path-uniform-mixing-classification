@@ -1,9 +1,9 @@
-name: Lean finite-sector wrapper local-limit repair batch2
+name: Lean grouped remaining 20 finite-sector certificates
 
 on:
   push:
     branches:
-      - formalization/lean-focused-finite-wrapper-repair-batch2
+      - formalization/lean-focused-finite-gap-grouped-bulk
   workflow_dispatch:
 
 permissions:
@@ -17,20 +17,26 @@ jobs:
   verify:
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 5
       matrix:
         include:
-          - q: 20
-            b: 1
-            target: PathEvenFiniteGapQ20B1
-          - q: 40
-            b: 0
-            target: PathEvenFiniteGapQ40B0
-          - q: 50
-            b: 0
-            target: PathEvenFiniteGapQ50B0
+          - group: g1
+            sectors: "40:1 50:1 56:0 56:1"
+            targets: "PathEvenFiniteGapQ40B1 PathEvenFiniteGapQ50B1 PathEvenFiniteGapQ56B0 PathEvenFiniteGapQ56B1"
+          - group: g2
+            sectors: "70:0 70:1 80:0 80:1"
+            targets: "PathEvenFiniteGapQ70B0 PathEvenFiniteGapQ70B1 PathEvenFiniteGapQ80B0 PathEvenFiniteGapQ80B1"
+          - group: g3
+            sectors: "98:0 98:1 100:0 100:1"
+            targets: "PathEvenFiniteGapQ98B0 PathEvenFiniteGapQ98B1 PathEvenFiniteGapQ100B0 PathEvenFiniteGapQ100B1"
+          - group: g4
+            sectors: "110:0 110:1 112:0 112:1"
+            targets: "PathEvenFiniteGapQ110B0 PathEvenFiniteGapQ110B1 PathEvenFiniteGapQ112B0 PathEvenFiniteGapQ112B1"
+          - group: g5
+            sectors: "130:0 130:1 140:0 140:1"
+            targets: "PathEvenFiniteGapQ130B0 PathEvenFiniteGapQ130B1 PathEvenFiniteGapQ140B0 PathEvenFiniteGapQ140B1"
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 240
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -1297,14 +1303,13 @@ jobs:
           set -euo pipefail
           python3 lean-ci/archive215/lean-archive/checkpoint-278/split278finite.py lean-ci/workspace | tee lean-ci-evidence/checkpoint278-split.log
           python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-298.5/{split2985general,dag2985general}.py
-          python3 lean-ci/archive215/lean-archive/checkpoint-298.5/split2985general.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint292-obligations.log
-          python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint297-pruned-dag.log
-
-      - name: CP298.14 repair wrapper local limits
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 lean-ci/archive215/lean-archive/checkpoint-298.14/repair29814wrapper.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint29813-wrapper.log
+          for pair in ${{ matrix.sectors }}; do
+            q="${pair%:*}"
+            b="${pair#*:}"
+            python3 lean-ci/archive215/lean-archive/checkpoint-298.5/split2985general.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint292-obligations.log
+            python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint297-pruned-dag.log
+            python3 lean-ci/archive215/lean-archive/checkpoint-298.14/repair29814wrapper.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint29813-wrapper.log
+          done
 
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
@@ -1337,7 +1342,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==358 and len(audit)==8394
+          assert len(names)==370 and len(audit)==8394
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1347,13 +1352,13 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 3600 --targets '${{ matrix.target }}' 2>&1 | tee ../../lean-ci-evidence/checkpoint258-cases.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 1800 --targets ${{ matrix.targets }} 2>&1 | tee ../../lean-ci-evidence/checkpoint258-cases.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint278-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-finite-bulk-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
