@@ -1,4 +1,4 @@
-name: Lean CP307 certified sector source integration preflight
+name: Lean CP326 ten certified sectors source integration preflight
 
 on:
   push:
@@ -1531,38 +1531,39 @@ jobs:
           print('FULL COMMON SOURCE PREFLIGHT',len(paths),'files; no new Lean proof audit')
           PY
 
-      - name: Checkout fixed CP306 certified integration script
+      - name: Checkout fixed CP317 certified integration script
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: e513a7592c5951d7932304a3ac585fd148c4722f
-          path: lean-ci/cp306
-          sparse-checkout: lean-archive/checkpoint-306/integrate306certified.py
+          ref: c02080d6b4530b20a775b6278fec742c4ef70cdd
+          path: lean-ci/cp317
+          sparse-checkout: lean-archive/checkpoint-317/integrate317certified.py
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - name: CP307 integrate four certified sectors without Lean compilation
+      - name: CP326 integrate ten certified sectors without Lean compilation
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile lean-ci/cp306/lean-archive/checkpoint-306/integrate306certified.py
-          python3 lean-ci/cp306/lean-archive/checkpoint-306/integrate306certified.py lean-ci/workspace lean-ci/archive215/lean-archive lean-ci-evidence/final-original-inventory.json --apply | tee lean-ci-evidence/cp307-integration.log
+          test "$(git -C lean-ci/cp317 hash-object lean-archive/checkpoint-317/integrate317certified.py)" = f0156ad830d9123bf76e388c893ab5ce29a00d7f
+          python3 -m py_compile lean-ci/cp317/lean-archive/checkpoint-317/integrate317certified.py
+          python3 lean-ci/cp317/lean-archive/checkpoint-317/integrate317certified.py lean-ci/workspace lean-ci/archive215/lean-archive lean-ci-evidence/final-original-inventory.json --apply | tee lean-ci-evidence/cp326-integration.log
           python3 - <<'PY'
           from pathlib import Path
           import hashlib,json
           w=Path('lean-ci/workspace')
           paths=sorted((w/'PathUAM').glob('*.lean'))+[w/x for x in ('PathUAM.lean','audit-targets.txt','lean-toolchain','lake-manifest.json','lakefile.toml')]
           report={str(p.relative_to(w)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
-          assert len(report)==412
-          Path('lean-ci-evidence/cp307-integrated-source-hashes.json').write_text(json.dumps(report,indent=2)+'\n')
-          print('CP307 PARTIAL SOURCE INTEGRATION',len(report),'files; no Lean certification')
+          assert len(report)==436
+          Path('lean-ci-evidence/cp326-integrated-source-hashes.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('CP326 TEN-SECTOR SOURCE INTEGRATION',len(report),'files; no Lean certification')
           PY
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-cp307-partial-integration-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-cp326-ten-sector-integration-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1731,8 +1732,8 @@ jobs:
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/final-original-inventory.json
             lean-ci-evidence/final-source-hashes.json
-            lean-ci-evidence/cp307-integration.log
-            lean-ci-evidence/cp307-integrated-source-hashes.json
+            lean-ci-evidence/cp326-integration.log
+            lean-ci-evidence/cp326-integrated-source-hashes.json
             lean-ci-evidence/checkpoint238-repair.log
             lean-ci-evidence/checkpoint247-repair.log
             lean-ci-evidence/checkpoint253-repair.log
