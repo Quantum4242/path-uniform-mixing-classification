@@ -1,4 +1,4 @@
-name: Lean CP318 direct q70b0 coverage pilot
+name: Lean CP321 direct q70b0 Cover linter recovery
 
 on:
   push:
@@ -1330,6 +1330,26 @@ jobs:
           set -euo pipefail
           python3 -m py_compile lean-ci/cp318/lean-archive/checkpoint-318/repair318cover.py
           python3 lean-ci/cp318/lean-archive/checkpoint-318/repair318cover.py lean-ci/workspace lean-ci/archive215/lean-archive 70 0 | tee lean-ci-evidence/cp318-cover.log
+
+      - name: CP321 repair observed direct Cover naming-linter timeout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('lean-ci/workspace/PathUAM/PathEvenFiniteGapQ70B0Cover.lean')
+          s=p.read_text()
+          anchor='private abbrev cp318Row '
+          assert s.count(anchor)==1
+          option='set_option linter.constructorNameAsVariable false\n\n'
+          assert option not in s
+          t=s.replace(anchor,option+anchor,1)
+          assert t.replace(option,'',1)==s
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          p.write_text(t)
+          print('CP321: naming linter only; all proof bodies and audit targets unchanged')
+          PY
 
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
