@@ -1,0 +1,3 @@
+# CP271
+
+CP270 odd audit stopped before Lean at import inventory guard, due to TripleQ9 spelling (74 Zs in original ZIP). Fix submission 1ea7c6949c94a2cf204ce3174038dee9df36fd61 resolves the unique module suffix from restored sources. New PathEvenFreeCoverage derives absence of nonzero short relations using already developed relation_cover and block divisibility; independent exact integer enumeration 4<=m<70 and q=2m+2 not divisible by 3 confirms precisely the thirteen existing exceptional m values. Candidate theorem even_grid_free uses previous grid transport. Three named audit targets, candidate inventory 356/8513 (8540 aggregate). Not compiled yet. No main change. Remaining small even m=1,2,3 and Part I/II complete grid bridges, finite exception and final dispatch.
