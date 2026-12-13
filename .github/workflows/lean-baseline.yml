@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: lean-baseline-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -1448,6 +1448,7 @@ jobs:
         working-directory: lean-ci/workspace
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
@@ -1469,6 +1470,7 @@ jobs:
         working-directory: lean-ci/workspace
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
@@ -1490,6 +1492,7 @@ jobs:
         working-directory: lean-ci/workspace
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
@@ -1511,6 +1514,7 @@ jobs:
         working-directory: lean-ci/workspace
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
@@ -1532,6 +1536,7 @@ jobs:
         working-directory: lean-ci/workspace
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
@@ -1553,6 +1558,7 @@ jobs:
         working-directory: lean-ci/workspace
         shell: bash
         run: |
+          set +e
           set -uo pipefail
           lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
