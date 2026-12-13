@@ -7,7 +7,7 @@ noncomputable section
 open MeasureTheory
 open scoped BigOperators NNReal
 namespace PathUAM.GridPathReadout
-open EvenSpectrum
+open EvenSpectrum EvenParity
 
 private theorem freq_unit (m : ℕ) (i : Fin m) :
     Phase.freq (energy m) (OddMoments.unit i) = energy m i := by
@@ -49,13 +49,13 @@ theorem even_uniform_grid_of_moments {m k : ℕ} (t0 δ : ℝ)
     have h := hy (Sum.inr (Sum.inr (⟨(i,l),hil⟩,false)))
     change L (Phase.freq (energy m) (OddMoments.unit i+OddMoments.unit l)) =
       pairMoment (positive m i) (positive m l) at h
-    rwa [freq_add,freq_unit,freq_unit] at h
+    simpa only [freq_add,freq_unit] using h
   have hdiff (i l : Fin m) (hil : i<l) :
       L (energy m i-energy m l)=pairMoment (positive m i) (positive m l) := by
     have h := hy (Sum.inr (Sum.inr (⟨(i,l),hil⟩,true)))
     change L (Phase.freq (energy m) (OddMoments.unit i-OddMoments.unit l)) =
       pairMoment (positive m i) (positive m l) at h
-    rwa [freq_sub,freq_unit,freq_unit] at h
+    simpa only [freq_sub,freq_unit] using h
   have hs (i l : Fin m) : L (energy m i+energy m l)=pairMoment (positive m i) (positive m l) := by
     rcases lt_trichotomy i l with h|rfl|h
     · exact hsum i l h
@@ -70,9 +70,11 @@ theorem even_uniform_grid_of_moments {m k : ℕ} (t0 δ : ℝ)
     · rw [gram_off _ _ (hp i l h.ne)]
       exact hdiff i l h
     · rw [sub_self,h0,gram_diag]
-    · rw [gram_off _ _ (hp i l h.ne.symm),pair_symm,
-        ← cosMean_neg k t w,neg_sub]
-      exact hdiff l i h
+    · rw [gram_off _ _ (hp i l h.ne.symm),pair_symm]
+      have he : L (energy m i-energy m l)=L (energy m l-energy m i) := by
+        change cosMean k t w (energy m i-energy m l) = cosMean k t w (energy m l-energy m i)
+        rw [← cosMean_neg k t w (energy m i-energy m l),neg_sub]
+      exact he.trans (hdiff l i h)
   apply grid_of_gap_moments t0 δ j w hk hm
   exact gap_moments_of_positive_moments m k t w hm hd hs hsingle
 
