@@ -70,7 +70,10 @@ theorem eval_mulTerm (a : Fin m → ℝ) (p : Term m) (Q : Poly m) (z : Phase.gr
   | nil => simp [mulTerm,eval]
   | cons q Q ih =>
     simp only [mulTerm,eval,ih,Rat.cast_div,Rat.cast_mul,Rat.cast_ofNat]
-    rw [mul_add,cosine_product a p.1 q.1 z]
+    rw [mul_add]
+    rw [show (p.2:ℝ)*Phase.cosine a p.1 z*((q.2:ℝ)*Phase.cosine a q.1 z) =
+      ((p.2:ℝ)*(q.2:ℝ))*(Phase.cosine a p.1 z*Phase.cosine a q.1 z) by ring]
+    rw [cosine_product a p.1 q.1 z]
     ring
 
 theorem eval_mulPoly (a : Fin m → ℝ) (P Q : Poly m) (z : Phase.group a) :
@@ -105,9 +108,9 @@ theorem integral_coeff (a : Fin m → ℝ) (P : Poly m) (w : Fin m → ℤ)
     have hw₂ : OddMoments.weight (p.1-w)≤10 := hOK.1.2
     have hP : shortOK P w=true := hOK.2
     have hz₁ : Phase.freq a (p.1+w)=0 ↔ p.1+w=0 :=
-      ⟨hfree _ hw₁,fun h => by simp [h,Phase.freq]⟩
+      ⟨hfree _ hw₁,fun h => by rw [h]; simp [Phase.freq]⟩
     have hz₂ : Phase.freq a (p.1-w)=0 ↔ p.1-w=0 :=
-      ⟨hfree _ hw₂,fun h => by simp [h,Phase.freq]⟩
+      ⟨hfree _ hw₂,fun h => by rw [h]; simp [Phase.freq]⟩
     have hint (f : Phase.group a → ℝ) (hf : Continuous f) : Integrable f (Phase.law a) :=
       hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
     have h₁ := hint _ ((continuous_const.mul (cosine_cont a p.1)).mul (cosine_cont a w))
