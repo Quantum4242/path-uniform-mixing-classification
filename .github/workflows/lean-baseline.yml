@@ -1,4 +1,4 @@
-name: Lean CP315 q39 resumable diagnostic row units
+name: Lean CP320 q39 resume with explicit cast repair
 
 on:
   push:
@@ -1715,6 +1715,31 @@ jobs:
           set -euo pipefail
           python3 -m py_compile lean-ci/cp315/lean-archive/checkpoint-315/split315q39.py
           python3 lean-ci/cp315/lean-archive/checkpoint-315/split315q39.py lean-ci/workspace | tee lean-ci-evidence/cp315-q39-split.log
+
+      - name: CP320 repair observed q39 Base elaboration errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ39Base.lean')
+          s=p.read_text()
+          old=s
+          # interval_cases substitutes natural numerals, whose Int casts remain
+          # explicit in the target. Match those casts in the guard proof.
+          pat=r'\(((-?\d+)):ℤ\)\+\((\d+):ℤ\)-\((\d+):ℤ\)=0'
+          s,n=re.subn(pat,lambda m:f'({m[1]}:ℤ)+(({m[3]}:ℕ):ℤ)-(({m[4]}:ℕ):ℤ)=0',s)
+          assert n>=99,n
+          # The coverage theorem also exhausted the elaboration budget.
+          anchor='theorem extra_cover (v : V 6)'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'set_option maxRecDepth 100000 in\nset_option maxHeartbeats 100000000 in\n'+anchor,1)
+          assert re.findall(r'^#print axioms (\S+)',old,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+          p.write_text(s)
+          print('CP320 fixed explicit natural-to-integer casts in',n,'guards; scoped extra_cover resource budget; no kernel certification')
+          PY
 
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
