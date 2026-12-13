@@ -1,0 +1,64 @@
+{
+  "scope": "Conservative historical union, not unified source certification",
+  "base": {
+    "modules": 335,
+    "targets": 8242
+  },
+  "moduleAdditions": [
+    {
+      "module": "PathEvenFiniteCases2",
+      "audited": 56,
+      "expected": 56,
+      "job": 151087630483,
+      "run": 49116425397
+    }
+  ],
+  "declarationAdditions": [
+    {
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q98_b0.target_checked",
+      "diagnosticOwner": "PathEvenFiniteGapQ98B0Base",
+      "job": 151087630483,
+      "run": 49116425397
+    },
+    {
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q98_b1.target_checked",
+      "diagnosticOwner": "PathEvenFiniteGapQ98B1Base",
+      "job": 151087630483,
+      "run": 49116425397
+    },
+    {
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q100_b1.target_checked",
+      "diagnosticOwner": "PathEvenFiniteGapQ100B1Base",
+      "job": 151087630483,
+      "run": 49116425397
+    },
+    {
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q100_b1.checked_coefficients",
+      "diagnosticOwner": "PathEvenFiniteGapQ100B1Coeff",
+      "job": 151087630483,
+      "run": 49116425397
+    }
+  ],
+  "counts": {
+    "modules": 336,
+    "targets": 8302
+  },
+  "candidateRepair": {
+    "commit": "ec8b4ee4248e8a775d94754d8b7d71da0df1298a",
+    "run": 49121827078,
+    "scope": "q100b0 literalList scoped elaboration budget and shared cache q98/q100 four sectors",
+    "status": "not yet kernel certified"
+  },
+  "failures": [
+    {
+      "job": 151086845187,
+      "module": "TripleQ39",
+      "error": "runner shutdown 143; no declaration-level location"
+    },
+    {
+      "job": 151087630537,
+      "module": "PathEvenFiniteCases3",
+      "error": "1800 s timeout; historical 42 targets certified, not current run"
+    }
+  ]
+}
