@@ -1,4 +1,4 @@
-name: Lean CP322 q20 q28 resumable aggregate development
+name: Lean CP332 q20 q28 explicit aggregate relation reduction
 
 on:
   push:
@@ -1558,7 +1558,7 @@ jobs:
           print('CP328 PARTIAL SOURCE INTEGRATION',len(report),'files; no Lean certification')
           PY
 
-      - name: CP329 raise bounded aggregate elaboration heartbeat budget
+      - name: CP332 guard exact source and avoid large finiteGap unfolding
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1571,14 +1571,26 @@ jobs:
           assert hashlib.sha256(b).hexdigest()=='d7d9cc331f4edc78311a30a2b178f6ecfe876424fc511eabd2fb2257ee2940dd'
           s=b.decode()
           last=list(re.finditer(r'^import PathUAM\.\w+[ \t]*$',s,re.M))[-1].end()
+          # Prevent the elaborator from normalizing the large finite relation expression.
           added='\n\nset_option maxHeartbeats 4000000'
           t=s[:last]+added+s[last:]
-          assert t[:last]+t[last+len(added):]==s
+          assert hashlib.sha256(t.encode()).hexdigest()=='5b1bcefeb3613baa6d7b82f40713a623537d7428f614bd15b4164b703375ab1f'
+          anchor='open EvenSectorFourier EvenGlobalCover EvenParity\n'
+          assert t.count(anchor)==1
+          opaque='attribute [local irreducible] finiteGap\n'
+          t=t.replace(anchor,anchor+opaque,1)
+          for q in (20,28):
+              for bias in (1,0):
+                  old=f'    · exact q{q}_b{bias}.positive_gap'
+                  new=f'    · simp only [R]\n      exact q{q}_b{bias}.positive_gap'
+                  assert t.count(old)==1
+                  t=t.replace(old,new,1)
+          assert t.count('simp only [R]')==4
           assert len(re.findall(r'^#print axioms (\S+)',s,re.M))==2
           assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
           assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
           p.write_text(t)
-          print('CP329 Cases0 SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
+          print('CP332 Cases0 SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
           PY
           python3 ../archive215/lean-archive/checkpoint-298.22/lock29822inventory.py compare . ../../lean-ci-evidence/final-original-inventory.json
 
@@ -1653,7 +1665,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-49149654963-1-s2
+            cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-49150958027-1-s1
 
       - name: Report persisted development checkpoint selection
         shell: bash
