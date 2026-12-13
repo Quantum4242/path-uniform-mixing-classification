@@ -1,0 +1,17 @@
+name: CP298.8 final audit orchestration regression
+on:
+  push:
+    branches:
+      - formalization/source-regression-2988
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mock-orchestration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 lean-archive/checkpoint-298.8/test2988audit.py
