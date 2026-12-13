@@ -1,4 +1,4 @@
-name: Lean CP329 q80 independent remaining obligations
+name: Lean CP330 q80b0 positivity row-block development
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q80
             sectors: "80:0 80:1"
-            targets: "PathEvenFiniteGapQ80B0Pos PathEvenFiniteGapQ80B1Coeff PathEvenFiniteGapQ80B1Pos"
+            targets: "PathEvenFiniteGapQ80B0Pos"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1391,6 +1391,69 @@ jobs:
           PY
           echo 'CP314 development pilot preflight only; no strict kernel certification in this workflow'
 
+      - name: CP330 decompose q80b0 positivity into resumable exact row blocks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp330-pos-blocks.log
+          from pathlib import Path
+          import re,hashlib
+          from collections import Counter
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'
+          root=w/'PathUAM.lean'
+          audit=w/'audit-targets.txt'
+          stem='PathEvenFiniteGapQ80B0Pos'
+          ns='PathUAM.EvenFiniteInteger.Certificates.q80_b0'
+          p=d/(stem+'.lean')
+          base=d/'PathEvenFiniteGapQ80B0Base.lean'
+          old="set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem positive_integer : 0<fastGap false 79 (-629804687440) literalR lookup := by\n  decide +kernel"
+          common="def cp330MarkRow : EvenCorrection.Mark 20 → Fin 20\n  | .inl i => i\n  | .inr (.inl i) => i\n  | .inr (.inr (p,_)) => p.val.1\n\ndef cp330BlockIndex (x : EvenCorrection.Mark 20) : Fin 10 :=\n  ⟨(cp330MarkRow x).val / 2, by\n    have h := (cp330MarkRow x).isLt\n    omega⟩\n\ndef cp330BlockError (i : Fin 10) : ℤ :=\n  ∑ x : EvenCorrection.Mark 20, if cp330BlockIndex x=i then\n    |targetInteger false (-629804687440) x-fastMoment literalR lookup (EvenMarks.code x)| else 0\n\ntheorem cp330_sum_blocks : (∑ i : Fin 10,cp330BlockError i) =\n    ∑ x : EvenCorrection.Mark 20,\n      |targetInteger false (-629804687440) x-fastMoment literalR lookup (EvenMarks.code x)| := by\n  unfold cp330BlockError\n  rw [Finset.sum_comm]\n  apply Finset.sum_congr rfl\n  intro x _\n  rw [Finset.sum_eq_single (cp330BlockIndex x)]\n  · simp\n  · intro i _ hi\n    simp [Ne.symm hi]\n  · simp\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_mass_checked : fastMoment literalR lookup 0 = 38877844249800 := by\n  decide +kernel"
+          blocks=["set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_0 : cp330BlockError 0 = 145354881248 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_1 : cp330BlockError 1 = 140152311008 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_2 : cp330BlockError 2 = 129584590208 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_3 : cp330BlockError 3 = 124382019968 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_4 : cp330BlockError 4 = 113814299168 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_5 : cp330BlockError 5 = 108611728928 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_6 : cp330BlockError 6 = 98044008128 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_7 : cp330BlockError 7 = 92841437888 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_8 : cp330BlockError 8 = 82273717088 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_9 : cp330BlockError 9 = 77071146848 := by\n  decide +kernel"]
+          final="private def cp330BlockTable : Fin 10 → ℤ := ![145354881248,140152311008,129584590208,124382019968,113814299168,108611728928,98044008128,92841437888,82273717088,77071146848]\n\nprivate theorem cp330_block_table (i : Fin 10) : cp330BlockError i=cp330BlockTable i := by\n  fin_cases i\n  · exact cp330_error_0\n  · exact cp330_error_1\n  · exact cp330_error_2\n  · exact cp330_error_3\n  · exact cp330_error_4\n  · exact cp330_error_5\n  · exact cp330_error_6\n  · exact cp330_error_7\n  · exact cp330_error_8\n  · exact cp330_error_9\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem positive_integer : 0<fastGap false 79 (-629804687440) literalR lookup := by\n  unfold fastGap\n  rw [cp330_mass_checked,←cp330_sum_blocks]\n  simp_rw [cp330_block_table]\n  have h : (∑ i : Fin 10,cp330BlockTable i)=1112130140480 := by decide +kernel\n  rw [h]\n  decide +kernel"
+          s=p.read_text()
+          assert s.count(old)==1
+          assert s.count('namespace q80_b0\n')==1
+          assert 'import PathUAM.PathEvenFiniteGapQ80B0Base\n' in s
+          pat=r'^#print axioms (\S+)[ \t]*$'
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          assert re.findall(pat,s,re.M)==[ns+'.positive_integer']
+          head,tail=s.split(old)
+          assert tail.strip().startswith('end q80_b0')
+          assert re.findall(pat,tail,re.M)==[ns+'.positive_integer']
+          def add_imports(t,mods):
+              i=list(re.finditer(imp,t,re.M))[-1].end()
+              return t[:i]+''.join('\nimport PathUAM.'+x for x in mods)+t[i:]
+          def module(h,body,names):
+              return h+body+'\n\nend q80_b0\nend PathUAM.EvenFiniteInteger.Certificates\n'+''.join('#print axioms '+ns+'.'+x+'\n' for x in names)
+          cn=stem+'Blocks'
+          bn=[stem+'Block'+str(i).zfill(2) for i in range(10)]
+          new={cn:module(head,common,['cp330_sum_blocks','cp330_mass_checked'])}
+          for i,n in enumerate(bn):
+              new[n]=module(add_imports(head,[cn]),blocks[i],['cp330_error_'+str(i)])
+          updated=add_imports(head,[cn]+bn)+final+tail
+          assert re.findall(pat,updated,re.M)==re.findall(pat,s,re.M)
+          original_rows=[tuple(x.split()) for x in audit.read_text().splitlines() if x.strip()]
+          original_root=root.read_text()
+          extra=[(n,t) for n,source in new.items() for t in re.findall(pat,source,re.M)]
+          assert len(extra)==12 and len(new)==11
+          assert len(set(t for _,t in original_rows+extra))==len(original_rows)+len(extra)
+          assert not any((d/(n+'.lean')).exists() for n in new)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,x,re.M) for x in [updated,*new.values()])
+          old_base=hashlib.sha256(base.read_bytes()).hexdigest()
+          for n,source in new.items():
+              (d/(n+'.lean')).write_text(source)
+          p.write_text(updated)
+          root.write_text(add_imports(original_root,list(new))+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra))
+          audit.write_text(''.join(n+' '+t+'\n' for n,t in original_rows+extra))
+          assert hashlib.sha256(base.read_bytes()).hexdigest()==old_base
+          assert set(re.findall(imp,root.read_text(),re.M))=={q.stem for q in d.glob('*.lean')}=={n for n,t in original_rows+extra}
+          assert Counter(re.findall(pat,root.read_text(),re.M))==Counter(re.findall(pat,original_root,re.M))+Counter(t for _,t in extra)
+          print('CP330 q80b0 Pos: 10 disjoint two-row blocks, 11 diagnostic modules, 12 diagnostic audit names; original positive_integer unchanged')
+          print('CP330 Pos sha256',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1467,7 +1530,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1489,7 +1552,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1511,7 +1574,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1533,7 +1596,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1555,7 +1618,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1577,7 +1640,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
