@@ -1570,23 +1570,51 @@ jobs:
           PY
           python3 ../archive215/lean-archive/checkpoint-298.22/lock29822inventory.py compare . ../../lean-ci-evidence/final-original-inventory.json
 
-      - name: CP327 strict focused audit of two original modules
+      - name: CP328 repair explicit finite encoding and all branches
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_full2988.py --jobs 2 --timeout 1200 --targets PathEvenOriginCount PathEvenPatternCount 2>&1 | tee ../../lean-ci-evidence/cp327-origin-pattern-audit.log
+          python3 - <<'PY' | tee ../../lean-ci-evidence/cp328-pattern-repair.log
+          from pathlib import Path
+          import hashlib,re
+          p=Path("PathUAM/PathEvenPatternCount.lean")
+          s=p.read_text()
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=="c82373c621e94a65edc4af38b3106dc917e104c90f653a4f46b000a3f231b699"
+          assert hashlib.sha256(Path("PathUAM/PathEvenOriginCount.lean").read_bytes()).hexdigest()=="a4fc2e377fdf4f284691e558eb08e7d097ffe3c634a84cabe38b1962b2c024c1"
+          pairs=[["  deriving Fintype, DecidableEq","  deriving DecidableEq\n\nprivate abbrev PatternCode (r s : ℕ) :=\n  (Fin 2 × AxisChoices r 2 × AxisChoices s 4) ⊕\n  (Fin 2 × AxisChoices r 2 × AxisChoices s 5) ⊕\n  (Fin 2 × AxisChoices r 2 × AxisChoices s 6) ⊕\n  (Fin 2 × AxisChoices r 2 × AxisChoices s 8) ⊕\n  (Fin 2 × AxisChoices r 3 × AxisChoices s 5) ⊕\n  (Fin 2 × AxisChoices r 3 × AxisChoices s 6)\n\nprivate def patternCode {r s : ℕ} : Pattern r s → PatternCode r s\n  | .row25_24 _ _ σ I J => Sum.inl ((σ, I, J))\n  | .row25_25 _ _ σ I J => Sum.inr (Sum.inl ((σ, I, J)))\n  | .row26_26 _ _ σ I J => Sum.inr (Sum.inr (Sum.inl ((σ, I, J))))\n  | .row28_28 _ _ σ I J => Sum.inr (Sum.inr (Sum.inr (Sum.inl ((σ, I, J)))))\n  | .row35_35 _ _ σ I J => Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inl ((σ, I, J))))))\n  | .row36_36 _ _ σ I J => Sum.inr (Sum.inr (Sum.inr (Sum.inr (Sum.inr ((σ, I, J))))))\n\nprivate theorem patternCode_injective (r s : ℕ) :\n    Function.Injective (@patternCode r s) := by\n  intro x y h\n  cases x <;> cases y <;> simp_all [patternCode]\n\nnoncomputable instance (r s : ℕ) : Fintype (Pattern r s) :=\n  Fintype.ofInjective patternCode (patternCode_injective r s)"],["theorem pattern_card_25_5 : Fintype.card (Pattern 2 5) = 12 := by\n  classical\n  simp [Pattern, axisChoices_card]","theorem pattern_card_25_5 : Fintype.card (Pattern 2 5) = 12 := by\n  classical\n  let e : Pattern 2 5 ≃ ((Fin 2 × AxisChoices 2 2 × AxisChoices 5 4) ⊕ (Fin 2 × AxisChoices 2 2 × AxisChoices 5 5)) :=\n    { toFun := by\n        intro p\n        cases p with\n        | row25_24 hr hs σ I J => exact Sum.inl ((σ, I, J))\n        | row25_25 hr hs σ I J => exact Sum.inr ((σ, I, J))\n        | row26_26 hr hs σ I J => exfalso; omega\n        | row28_28 hr hs σ I J => exfalso; omega\n        | row35_35 hr hs σ I J => exfalso; omega\n        | row36_36 hr hs σ I J => exfalso; omega\n      invFun := by\n        intro p\n        rcases p with p | p\n        · exact Pattern.row25_24 rfl rfl p.1 p.2.1 p.2.2\n        · exact Pattern.row25_25 rfl rfl p.1 p.2.1 p.2.2\n      left_inv := by\n        intro p\n        cases p <;> first | rfl | omega\n      right_inv := by\n        intro p\n        rcases p with ⟨σ,I,J⟩ | ⟨σ,I,J⟩ <;> rfl }\n  rw [Fintype.card_congr e]\n  norm_num [Fintype.card_sum, Fintype.card_prod, axisChoices_card, Nat.choose]"],["theorem pattern_card_26_6 : Fintype.card (Pattern 2 6) = 2 := by\n  classical\n  simp [Pattern, axisChoices_card]","theorem pattern_card_26_6 : Fintype.card (Pattern 2 6) = 2 := by\n  classical\n  let e : Pattern 2 6 ≃ ((Fin 2 × AxisChoices 2 2 × AxisChoices 6 6)) :=\n    { toFun := by\n        intro p\n        cases p with\n        | row25_24 hr hs σ I J => exfalso; omega\n        | row25_25 hr hs σ I J => exfalso; omega\n        | row26_26 hr hs σ I J => exact (σ, I, J)\n        | row28_28 hr hs σ I J => exfalso; omega\n        | row35_35 hr hs σ I J => exfalso; omega\n        | row36_36 hr hs σ I J => exfalso; omega\n      invFun := by\n        intro p\n        exact Pattern.row26_26 rfl rfl p.1 p.2.1 p.2.2\n      left_inv := by\n        intro p\n        cases p <;> first | rfl | omega\n      right_inv := by\n        intro p\n        rcases p with ⟨σ,I,J⟩\n        rfl }\n  rw [Fintype.card_congr e]\n  norm_num [Fintype.card_sum, Fintype.card_prod, axisChoices_card, Nat.choose]"],["theorem pattern_card_28_8 : Fintype.card (Pattern 2 8) = 2 := by\n  classical\n  simp [Pattern, axisChoices_card]","theorem pattern_card_28_8 : Fintype.card (Pattern 2 8) = 2 := by\n  classical\n  let e : Pattern 2 8 ≃ ((Fin 2 × AxisChoices 2 2 × AxisChoices 8 8)) :=\n    { toFun := by\n        intro p\n        cases p with\n        | row25_24 hr hs σ I J => exfalso; omega\n        | row25_25 hr hs σ I J => exfalso; omega\n        | row26_26 hr hs σ I J => exfalso; omega\n        | row28_28 hr hs σ I J => exact (σ, I, J)\n        | row35_35 hr hs σ I J => exfalso; omega\n        | row36_36 hr hs σ I J => exfalso; omega\n      invFun := by\n        intro p\n        exact Pattern.row28_28 rfl rfl p.1 p.2.1 p.2.2\n      left_inv := by\n        intro p\n        cases p <;> first | rfl | omega\n      right_inv := by\n        intro p\n        rcases p with ⟨σ,I,J⟩\n        rfl }\n  rw [Fintype.card_congr e]\n  norm_num [Fintype.card_sum, Fintype.card_prod, axisChoices_card, Nat.choose]"],["theorem pattern_card_35_5 : Fintype.card (Pattern 3 5) = 2 := by\n  classical\n  simp [Pattern, axisChoices_card]","theorem pattern_card_35_5 : Fintype.card (Pattern 3 5) = 2 := by\n  classical\n  let e : Pattern 3 5 ≃ ((Fin 2 × AxisChoices 3 3 × AxisChoices 5 5)) :=\n    { toFun := by\n        intro p\n        cases p with\n        | row25_24 hr hs σ I J => exfalso; omega\n        | row25_25 hr hs σ I J => exfalso; omega\n        | row26_26 hr hs σ I J => exfalso; omega\n        | row28_28 hr hs σ I J => exfalso; omega\n        | row35_35 hr hs σ I J => exact (σ, I, J)\n        | row36_36 hr hs σ I J => exfalso; omega\n      invFun := by\n        intro p\n        exact Pattern.row35_35 rfl rfl p.1 p.2.1 p.2.2\n      left_inv := by\n        intro p\n        cases p <;> first | rfl | omega\n      right_inv := by\n        intro p\n        rcases p with ⟨σ,I,J⟩\n        rfl }\n  rw [Fintype.card_congr e]\n  norm_num [Fintype.card_sum, Fintype.card_prod, axisChoices_card, Nat.choose]"],["theorem pattern_card_36_6 : Fintype.card (Pattern 3 6) = 2 := by\n  classical\n  simp [Pattern, axisChoices_card]","theorem pattern_card_36_6 : Fintype.card (Pattern 3 6) = 2 := by\n  classical\n  let e : Pattern 3 6 ≃ ((Fin 2 × AxisChoices 3 3 × AxisChoices 6 6)) :=\n    { toFun := by\n        intro p\n        cases p with\n        | row25_24 hr hs σ I J => exfalso; omega\n        | row25_25 hr hs σ I J => exfalso; omega\n        | row26_26 hr hs σ I J => exfalso; omega\n        | row28_28 hr hs σ I J => exfalso; omega\n        | row35_35 hr hs σ I J => exfalso; omega\n        | row36_36 hr hs σ I J => exact (σ, I, J)\n      invFun := by\n        intro p\n        exact Pattern.row36_36 rfl rfl p.1 p.2.1 p.2.2\n      left_inv := by\n        intro p\n        cases p <;> first | rfl | omega\n      right_inv := by\n        intro p\n        rcases p with ⟨σ,I,J⟩\n        rfl }\n  rw [Fintype.card_congr e]\n  norm_num [Fintype.card_sum, Fintype.card_prod, axisChoices_card, Nat.choose]"],["theorem allPatterns_card :","noncomputable instance : Fintype AllPatterns :=\n  inferInstanceAs (Fintype (Pattern 2 5 ⊕ Pattern 2 6 ⊕ Pattern 2 8 ⊕ Pattern 3 5 ⊕ Pattern 3 6))\n\ntheorem allPatterns_card :"],["  simp [AllPatterns, pattern_card_25_5, pattern_card_26_6, pattern_card_28_8,\n    pattern_card_35_5, pattern_card_36_6]","  change Fintype.card (Pattern 2 5 ⊕ Pattern 2 6 ⊕ Pattern 2 8 ⊕ Pattern 3 5 ⊕ Pattern 3 6) = 20\n  norm_num [Fintype.card_sum, pattern_card_25_5, pattern_card_26_6, pattern_card_28_8,\n    pattern_card_35_5, pattern_card_36_6]"],["      · simp [hi,hA',hsign]","      · have hval : a i = A := hA'\n        simp only [if_pos hi, hsign]\n        exact hval"],["      · simp [hj,hB',hsign]","      · have hval : b j = -A := hB'\n        simp only [if_pos hj, hsign]\n        exact hval"],["  exact ⟨hcL.trans heL.symm,hcR.trans heR.symm⟩","  all_goals exact ⟨hcL.trans heL.symm,hcR.trans heR.symm⟩"],["noncomputable instance actualRelationsFintype","noncomputable def actualRelationsFintype"],["    Fintype.card (ActualRelations m r s g) ≤ 20 := by","    @Fintype.card (ActualRelations m r s g) (actualRelationsFintype m r s g hn hg hp hq hc hC) ≤ 20 := by"]]
+          t=s
+          for old,new in pairs:
+              assert t.count(old)==1,old
+              t=t.replace(old,new,1)
+          assert hashlib.sha256(t.encode()).hexdigest()=="2352ed24eb3f7ebd436789d4d560c5413548c3e5634d67eb75304c8594b5bdd7"
+          pat=r"^#print axioms (\S+)"
+          assert re.findall(pat,s,re.M)==re.findall(pat,t,re.M)
+          assert len(re.findall(pat,t,re.M))==16
+          assert not re.search(r"\b(?:sorry|admit|native_decide)\b|^\s*axiom\s",t,re.M)
+          p.write_text(t)
+          print("CP328 PatternCount",hashlib.sha256(p.read_bytes()).hexdigest(),"16 unchanged named targets")
+          PY
+          python3 ../archive215/lean-archive/checkpoint-298.22/lock29822inventory.py compare . ../../lean-ci-evidence/final-original-inventory.json
+
+      - name: CP328 strict focused PatternCount audit
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env python3 ../checkpoint-158/verify_full2988.py --jobs 2 --timeout 1200 --targets PathEvenPatternCount 2>&1 | tee ../../lean-ci-evidence/cp328-pattern-audit.log
 
       - name: Upload source identity and focused audit evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-cp327-origin-pattern-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-cp328-pattern-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/final-original-inventory.json
             lean-ci-evidence/final-source-hashes.json
             lean-ci-evidence/cp327-origin-repair.log
-            lean-ci-evidence/cp327-origin-pattern-audit.log
+            lean-ci-evidence/cp328-pattern-repair.log
+            lean-ci-evidence/cp328-pattern-audit.log
             lean-ci/workspace/PathUAM/PathEvenOriginCount.lean
             lean-ci/workspace/PathUAM/PathEvenPatternCount.lean
             lean-ci/workspace/audit/status.json
