@@ -1113,7 +1113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 843f33d6a18e6ac063e4d7d93f43f77efbe2b2cf
+          ref: 149587ac9dedfab8326493e34f93ff311ada416d
           path: lean-ci/archive215
           persist-credentials: false
 
