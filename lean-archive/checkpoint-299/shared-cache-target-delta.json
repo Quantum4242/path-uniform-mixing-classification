@@ -1,0 +1,41 @@
+{
+  "scope": "conservative historical named targets; not unified snapshot certification",
+  "base": {
+    "modules": 335,
+    "targets": 8238
+  },
+  "additions": [
+    {
+      "originalOwner": "PathEvenFiniteGapCases0",
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q20_b0.valid",
+      "diagnosticOwner": "PathEvenFiniteGapQ20B0",
+      "job": 151095176079,
+      "run": 49118822691
+    },
+    {
+      "originalOwner": "PathEvenFiniteGapCases0",
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q20_b0.positive_gap",
+      "diagnosticOwner": "PathEvenFiniteGapQ20B0",
+      "job": 151095176079,
+      "run": 49118822691
+    },
+    {
+      "originalOwner": "PathEvenFiniteGapCases0",
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q28_b0.valid",
+      "diagnosticOwner": "PathEvenFiniteGapQ28B0",
+      "job": 151095176266,
+      "run": 49118822691
+    },
+    {
+      "originalOwner": "PathEvenFiniteGapCases0",
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q28_b0.positive_gap",
+      "diagnosticOwner": "PathEvenFiniteGapQ28B0",
+      "job": 151095176266,
+      "run": 49118822691
+    }
+  ],
+  "counts": {
+    "modules": 335,
+    "targets": 8242
+  }
+}
