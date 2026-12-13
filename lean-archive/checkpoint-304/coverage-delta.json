@@ -1,0 +1,59 @@
+{
+  "scope": "Historical union of original named targets, not unified snapshot",
+  "base": {
+    "modules": 336,
+    "targets": 8302
+  },
+  "additions": [
+    {
+      "originalOwner": "PathEvenFiniteGapCases0",
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q28_b1.valid",
+      "diagnosticOwner": "PathEvenFiniteGapQ28B1",
+      "run": 49121152385,
+      "job": 151102529192
+    },
+    {
+      "originalOwner": "PathEvenFiniteGapCases0",
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q28_b1.positive_gap",
+      "diagnosticOwner": "PathEvenFiniteGapQ28B1",
+      "run": 49121152385,
+      "job": 151102529192
+    },
+    {
+      "originalOwner": "PathEvenFiniteGapCases1",
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q40_b0.valid",
+      "diagnosticOwner": "PathEvenFiniteGapQ40B0",
+      "run": 49121152385,
+      "job": 151102529192
+    },
+    {
+      "originalOwner": "PathEvenFiniteGapCases1",
+      "declaration": "PathUAM.EvenFiniteInteger.Certificates.q40_b0.positive_gap",
+      "diagnosticOwner": "PathEvenFiniteGapQ40B0",
+      "run": 49121152385,
+      "job": 151102529192
+    }
+  ],
+  "counts": {
+    "modules": 336,
+    "targets": 8306
+  },
+  "certifiedSectors": [
+    {
+      "q": 28,
+      "b": 1,
+      "wrapperSeconds": 2.470931
+    },
+    {
+      "q": 40,
+      "b": 0,
+      "wrapperSeconds": 11.239213
+    }
+  ],
+  "source": "c9502d8f617c3a3404e8ada006d2f242de395832",
+  "focusedResult": {
+    "passed": 284,
+    "expected": 284
+  },
+  "policy": "Freeze these sector variants; no independent repeated audit before final unified snapshot. q28 both biases certified, q-level uniform theorem still not counted. q40 b1 remains unresolved."
+}
