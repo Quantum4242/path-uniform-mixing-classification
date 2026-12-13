@@ -1442,9 +1442,8 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-
-            cp314-dev-v1-${{ runner.os }}-${{ runner.arch }}-49130505337-1-s2
-            cp314-dev-v1-${{ runner.os }}-${{ runner.arch }}-
+            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49146451765-2-s2
+            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49146451765-1-s2
 
       - name: Report persisted development checkpoint selection
         shell: bash
@@ -1459,7 +1458,7 @@ jobs:
           test -d lean-ci/workspace/.dev-cache
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -gt 0
+          test "$count" -ge 278
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
