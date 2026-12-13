@@ -1113,7 +1113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 9ec3451b12c96d5b1fca504a8f1d6607c41d0ed9
+          ref: 9a0ea3c31af553ce2693843c2e14914f632ebb8b
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1519,7 +1519,7 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          python3 ../archive215/lean-archive/checkpoint-298.21/lock29821inventory.py freeze . ../../lean-ci-evidence/final-original-inventory.json
+          python3 ../archive215/lean-archive/checkpoint-298.22/lock29822inventory.py freeze . ../../lean-ci-evidence/final-original-inventory.json
           python3 ../archive215/lean-archive/checkpoint-298.8/extend2988audit.py ../checkpoint-158/verify_focused.py ../checkpoint-158/verify_full2988.py
           python3 -m py_compile ../checkpoint-158/verify_full2988.py
           python3 - <<'PY'
