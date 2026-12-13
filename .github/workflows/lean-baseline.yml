@@ -1,9 +1,9 @@
-name: Lean CP309 interrupted q70 recovery
+name: Lean CP318 direct q70b0 coverage pilot
 
 on:
   push:
     branches:
-      - formalization/lean-focused-q70-recovery-cp309
+      - formalization/lean-focused-q70-cover-cp318
   workflow_dispatch:
 
 permissions:
@@ -23,9 +23,6 @@ jobs:
           - group: q70b0
             sectors: "70:0"
             targets: "PathEvenFiniteGapQ70B0"
-          - group: q70b1
-            sectors: "70:1"
-            targets: "PathEvenFiniteGapQ70B1"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1317,6 +1314,23 @@ jobs:
             fi
           done
 
+      - name: Checkout CP318 direct coverage candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: deb1139cfea1b9a04c5fda15fefe18f2598caa6e
+          path: lean-ci/cp318
+          sparse-checkout: lean-archive/checkpoint-318/repair318cover.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP318 replace only interrupted q70b0 Cover proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/cp318/lean-archive/checkpoint-318/repair318cover.py
+          python3 lean-ci/cp318/lean-archive/checkpoint-318/repair318cover.py lean-ci/workspace lean-ci/archive215/lean-archive 70 0 | tee lean-ci-evidence/cp318-cover.log
+
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
         shell: bash
@@ -1479,6 +1493,7 @@ jobs:
             lean-ci-evidence/checkpoint258-repair.log
             lean-ci-evidence/checkpoint265-finite-repair.log
             lean-ci-evidence/checkpoint258-cases.log
+            lean-ci-evidence/cp318-cover.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
