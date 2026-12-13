@@ -1,4 +1,4 @@
-name: Lean CP332 q80b1 positivity row-block development
+name: Lean CP334 q80 direct coverage blocks and remaining coefficient
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q80
             sectors: "80:0 80:1"
-            targets: "PathEvenFiniteGapQ80B1Pos"
+            targets: "PathEvenFiniteGapQ80B0Cover PathEvenFiniteGapQ80B1Cover PathEvenFiniteGapQ80B1Coeff"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1518,6 +1518,26 @@ jobs:
           print('CP331 Pos sha256',hashlib.sha256(p.read_bytes()).hexdigest())
           PY
 
+      - name: Checkout CP333 exact direct coverage candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 5d90974ca4ee6b4ea1b3cab103854750f1216656
+          path: lean-ci/cp333
+          sparse-checkout: lean-archive/checkpoint-333/repair333q80cover.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP334 split both outstanding q80 Cover certificates
+        shell: bash
+        run: |
+          set -euo pipefail
+          script=lean-ci/cp333/lean-archive/checkpoint-333/repair333q80cover.py
+          python3 -m py_compile "$script"
+          for b in 0 1; do
+            python3 "$script" lean-ci/workspace lean-ci/archive215/lean-archive "$b" | tee -a lean-ci-evidence/cp334-cover-blocks.log
+          done
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1569,7 +1589,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49151898574-1-s3
+            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49153984935-1-s2
 
       - name: Report persisted development checkpoint selection
         shell: bash
@@ -1584,7 +1604,7 @@ jobs:
           test -d lean-ci/workspace/.dev-cache
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 278
+          test "$count" -ge 302
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1722,6 +1742,19 @@ jobs:
         run: |
           echo "Development checkpoint saved; rerun this branch to resume. No full audit."
           exit 1
+
+      - name: CP334 upload exact coverage source and diagnostic evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pathuam-q80-cover-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ80B*Cover*.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ80B*Cover*.*
+            lean-ci/workspace/audit/PathEvenFiniteGapQ80B1Coeff.*
+            lean-ci/workspace/audit/status.json
+            lean-ci-evidence/cp334-cover-blocks.log
+          if-no-files-found: warn
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
