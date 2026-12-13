@@ -1113,7 +1113,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 7c746712b9859d7ae11f042d86c723853a68094f
+          ref: 5d0d9deecac9f7a7f15047ef0421b53ca7668275
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1213,7 +1213,13 @@ jobs:
           python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-231/repair231.py
           python3 lean-ci/archive215/lean-archive/checkpoint-231/repair231.py lean-ci/workspace | tee lean-ci-evidence/checkpoint231-repair.log
 
-      - name: CP231 Q35 exact row audit
+      - name: CP235 remove redundant tactic
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-235/repair235.py lean-ci/workspace | tee lean-ci-evidence/checkpoint235-repair.log
+
+      - name: CP235 Q35 exact row audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1360,6 +1366,7 @@ jobs:
             lean-ci-evidence/checkpoint229-inventory.log
             lean-ci-evidence/checkpoint229-exact-gaps.log
             lean-ci-evidence/checkpoint231-repair.log
+            lean-ci-evidence/checkpoint235-repair.log
             lean-ci-evidence/checkpoint231-focused.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
