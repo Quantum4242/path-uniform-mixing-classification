@@ -1,4 +1,4 @@
-name: Lean CP314 development-only resumable q80 pilot
+name: Lean CP329 q80 independent remaining obligations
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q80
             sectors: "80:0 80:1"
-            targets: "PathEvenFiniteGapQ80B0 PathEvenFiniteGapQ80B1"
+            targets: "PathEvenFiniteGapQ80B0Pos PathEvenFiniteGapQ80B1Coeff PathEvenFiniteGapQ80B1Pos"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
