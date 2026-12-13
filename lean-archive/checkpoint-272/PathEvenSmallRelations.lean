@@ -8,21 +8,22 @@ open scoped BigOperators
 namespace PathUAM.Classification
 open EvenParity
 
+set_option maxHeartbeats 2000000 in
 theorem even_energy_pos (m : ℕ) (i : Fin m) : 0 < energy m i := by
   have hiN : i.val+1≤m := by have := i.isLt; omega
   have hi : (i.val:ℝ)+1 ≤ (m:ℝ) := by exact_mod_cast hiN
-  have hp : (0:ℝ)<2*(m:ℝ)+2 := by positivity
-  unfold energy Spectrum.value Spectrum.angle EvenSpectrum.positive
-  push_cast
-  change 0 < 2*Real.cos (((i.val:ℝ)+1)*Real.pi/(2*(m:ℝ)+2))
+  rw [EvenParity.energy,Spectrum.value]
   apply mul_pos (by norm_num)
   apply Real.cos_pos_of_mem_Ioo
   constructor
-  · apply lt_of_lt_of_le (by linarith [Real.pi_pos] : -(Real.pi/2)<0)
+  · apply lt_of_lt_of_le (by linarith only [Real.pi_pos] : -(Real.pi/2)<0)
+    unfold Spectrum.angle
     positivity
-  · apply (div_lt_iff₀ hp).2
+  · simp only [Spectrum.angle,EvenSpectrum.positive,Nat.cast_add,Nat.cast_mul,
+      Nat.cast_ofNat,Nat.cast_one]
+    apply (div_lt_iff₀ (by positivity)).2
     have h := mul_le_mul_of_nonneg_right hi Real.pi_pos.le
-    nlinarith [Real.pi_pos]
+    nlinarith only [h,Real.pi_pos]
 
 theorem q6_relation_free (c : Fin 2 → ℤ)
     (hz : Phase.freq (energy 2) c=0) : c=0 := by
