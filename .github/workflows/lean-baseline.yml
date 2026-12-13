@@ -1,4 +1,4 @@
-name: Lean physical target and legacy correction audit
+name: Lean repaired weighted moments and finite certificate pilot
 
 on:
   push:
@@ -1109,11 +1109,11 @@ jobs:
                   if lo<=i<=hi: print(f'{i}: {line}')
           PY
 
-      - name: Checkout pinned checkpoint-222 archive
+      - name: Checkout pinned checkpoint-225 archive
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 12af976c891e894710be8cc97cb8556c7a75a424
+          ref: 6fa3853b2da51304a40bb505a6196327c250e46b
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1158,7 +1158,27 @@ jobs:
           python3 lean-ci/archive215/lean-archive/checkpoint-222/repair222.py lean-ci/workspace | tee lean-ci-evidence/checkpoint222-repair.log
           python3 lean-ci/archive215/lean-archive/checkpoint-221/check_small_pattern_budget.py records/small-density.log | tee lean-ci-evidence/checkpoint221-small-budget.log
 
-      - name: Checkpoint-222 final physical target and legacy correction audit
+      - name: Install CP223 and CP224, apply CP225 fixes and emit legacy source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-{223/merge223,224/merge224,225/repair225}.py
+          for cp in 223 224; do
+            python3 lean-ci/archive215/lean-archive/checkpoint-${cp}/merge${cp}.py lean-ci/workspace | tee lean-ci-evidence/checkpoint${cp}-inventory.log
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          for suffix in ['EvenSymTransport','Even385Closure','TripleQ39','EvenCorrection','EvenMomentIdentification','EvenSignedCost']:
+              ps=list(Path('lean-ci/workspace/PathUAM').glob('*'+suffix+'.lean'))
+              assert len(ps)==1,(suffix,ps)
+              print('BEGIN EFFECTIVE SOURCE',ps[0].name)
+              for i,line in enumerate(ps[0].read_text().splitlines(),1):
+                  print(f'{i}: {line}')
+              print('END EFFECTIVE SOURCE',ps[0].name)
+          PY
+          python3 lean-ci/archive215/lean-archive/checkpoint-225/repair225.py lean-ci/workspace | tee lean-ci-evidence/checkpoint225-repair.log
+
+      - name: CP225 weighted physical target and finite pilot audit
         working-directory: lean-ci/workspace
         shell: bash
         run: |
@@ -1189,7 +1209,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==309 and len(audit)==7952
+          assert len(names)==312 and len(audit)==7998
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1199,13 +1219,13 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathEvenSmallBudget PathEvenPatternOrbit PathEven385Closure PathEvenPatternCount PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleQ9 2>&1 | tee ../../lean-ci-evidence/checkpoint222-focused.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 1800 --targets PathEvenSmallBudget PathEven385Closure PathEvenFinitePilot 2>&1 | tee ../../lean-ci-evidence/checkpoint225-focused.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-physical-target-222-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-physical-finite-225-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
@@ -1296,7 +1316,10 @@ jobs:
             lean-ci-evidence/checkpoint221-inventory.log
             lean-ci-evidence/checkpoint221-small-budget.log
             lean-ci-evidence/checkpoint222-repair.log
-            lean-ci-evidence/checkpoint222-focused.log
+            lean-ci-evidence/checkpoint223-inventory.log
+            lean-ci-evidence/checkpoint224-inventory.log
+            lean-ci-evidence/checkpoint225-repair.log
+            lean-ci-evidence/checkpoint225-focused.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
