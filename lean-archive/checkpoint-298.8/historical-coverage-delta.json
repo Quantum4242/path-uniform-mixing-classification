@@ -1,0 +1,18 @@
+{
+  "base": "lean-archive/checkpoint-293/historical-coverage.json",
+  "job": 151050674738,
+  "run": 49102385748,
+  "scope": "historical union only; old assembly, not unified certification",
+  "passedRows": 322,
+  "additions": [
+    {
+      "module": "PathGridFiniteEven",
+      "maxAccepted": 1,
+      "previous": 0
+    }
+  ],
+  "counts": {
+    "modules": 335,
+    "targets": 8214
+  }
+}
