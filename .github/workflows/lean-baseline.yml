@@ -1,9 +1,9 @@
-name: Lean finite-sector integration and larger b0 batch
+name: Lean finite-sector wrapper local-limit repair
 
 on:
   push:
     branches:
-      - formalization/lean-focused-finite-gap-batch2
+      - formalization/lean-focused-finite-wrapper-repair
   workflow_dispatch:
 
 permissions:
@@ -23,12 +23,12 @@ jobs:
           - q: 20
             b: 0
             target: PathEvenFiniteGapQ20B0
-          - q: 40
+          - q: 28
             b: 0
-            target: PathEvenFiniteGapQ40B0
-          - q: 50
-            b: 0
-            target: PathEvenFiniteGapQ50B0
+            target: PathEvenFiniteGapQ28B0
+          - q: 28
+            b: 1
+            target: PathEvenFiniteGapQ28B1
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -1127,7 +1127,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Quantum4242/path-uniform-mixing-classification
-          ref: 5e534b566c39edfc6d67bd6314449a489180abee
+          ref: 8b257bed62eb14cb6577f0abe4d4e798776ee9e8
           path: lean-ci/archive215
           persist-credentials: false
 
@@ -1303,6 +1303,12 @@ jobs:
           else
             python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint297-pruned-dag.log
           fi
+
+      - name: CP298.13 repair wrapper local limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 lean-ci/archive215/lean-archive/checkpoint-298.13/repair29813wrapper.py lean-ci/workspace ${{ matrix.q }} ${{ matrix.b }} | tee lean-ci-evidence/checkpoint29813-wrapper.log
 
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
