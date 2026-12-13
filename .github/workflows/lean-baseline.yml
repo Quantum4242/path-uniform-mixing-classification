@@ -1,4 +1,4 @@
-name: Lean CP332 q39 isolated Base diagnosis with exact saved checkpoint
+name: Lean CP334 q39 separate geometry and arithmetic DAG modules
 
 on:
   push:
@@ -1741,6 +1741,61 @@ jobs:
           print('CP320 fixed explicit natural-to-integer casts in',n,'guards; scoped extra_cover resource budget; no kernel certification')
           PY
 
+      - name: CP334 separate timed-out q39 Base into independent proof units
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp334-q39-split.log
+          from pathlib import Path
+          from collections import Counter
+          import sys,re,hashlib
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          p,=d.glob('Path*TripleQ39Base.lean'); stem=p.stem; ns='PathUAM.TripleQ39'
+          s=p.read_text(); assert hashlib.sha256(p.read_bytes()).hexdigest()=='b0543fcf163a81f4f62bdb6d3322b2d71f7e6beddff8248e323ca52421e80626'
+          pat=r'^#print axioms (\S+)[ \t]*$'; imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n'
+          a=s.index('/-- CRT inverse coordinates'); g=s.index('def scaledList '); t=s.index('private theorem cp29816Ways0 :')-len(opts); z=s.index('private theorem rep_values :'); e=s.index('\nend '+ns+'\n')
+          assert s[t:t+len(opts)]==opts and a<g<t<z<e
+          head=s[:a]; geometry=s[a:g]; core=s[g:t]; dag=s[t:z]; tail=s[z:e]
+          assert re.findall(pat,s,re.M)==[ns+'.extra_cover']
+          for name in ('scaled_perm','repA','repB','repC','lookup'):
+              pattern=r'(?m)^private (def|theorem) '+name+r'\b'; core,n=re.subn(pattern,r'\1 '+name,core); assert n==1
+          matches=list(re.finditer(r'(?m)^private theorem (cp29816(?:Ways\d+|Rep[ABC])) :',dag))
+          names=[m[1] for m in matches]; assert len(names)==84 and len(set(names))==84
+          assert [n for n in names if 'Ways' in n]==['cp29816Ways'+str(i) for i in range(81)]
+          starts=[m.start()-len(opts) for m in matches]; assert starts[0]==0 and all(dag[i:i+len(opts)]==opts for i in starts)
+          pieces=[dag[i:j] for i,j in zip(starts,starts[1:]+[len(dag)])]
+          assert ''.join(pieces)==dag
+          seen=set()
+          for name,body in zip(names,pieces):
+              refs=set(re.findall(r'\bcp29816(?:Ways\d+|Rep[ABC])\b',body)); assert refs-{name}<=seen,(name,refs-seen-{name}); seen.add(name)
+          def imports(t,mods): return ''.join('import PathUAM.'+n+'\n' for n in mods)+t
+          def finish(t,ts): return t.rstrip()+'\n\nend '+ns+'\n'+''.join('#print axioms '+ns+'.'+n+'\n' for n in ts)
+          geom=stem+'Geometry'; co=stem+'Arithmetic'; new={geom:finish(head+geometry,['extra_cover']),co:finish(head+core,['free_scaled','scaled_dead','scaled_perm'])}
+          prev=co; mods=[]
+          for j in range(0,len(pieces),8):
+              mod=stem+'Ways'+str(j//8).zfill(2); mods.append(mod)
+              body=''.join(x.replace('private theorem cp29816','theorem cp29816',1) for x in pieces[j:j+8])
+              new[mod]=finish(imports(head,[prev])+body,names[j:j+8]); prev=mod
+          updated=finish(imports(head,[geom,prev])+tail,['cp309_abs_of_weighted','zero_dead'])
+          rows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]; original=Counter(t for _,t in rows)
+          assert [(n,t) for n,t in rows if n==stem]==[(stem,ns+'.extra_cover')]
+          rows=[(geom if n==stem else n,t) for n,t in rows]
+          extra=[(n,t) for n,src in {**new,stem:updated}.items() for t in re.findall(pat,src,re.M) if t!=ns+'.extra_cover']
+          assert len(extra)==89 and len(set(t for _,t in rows+extra))==len(rows)+len(extra)
+          oldroot=root.read_text(); guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert not any((d/(n+'.lean')).exists() for n in new)
+          assert all(not re.search(guard,t,re.M) for t in [updated,*new.values()])
+          assert Counter(t for _,t in rows)==original
+          for n,t in new.items(): (d/(n+'.lean')).write_text(t)
+          p.write_text(updated)
+          last=list(re.finditer(imp,oldroot,re.M))[-1].end(); root.write_text(oldroot[:last]+''.join('\nimport PathUAM.'+n for n in new)+oldroot[last:]+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra))
+          audit.write_text(''.join(n+' '+t+'\n' for n,t in rows+extra))
+          assert set(re.findall(imp,root.read_text(),re.M))=={f.stem for f in d.glob('*.lean')}=={n for n,t in rows+extra}
+          assert Counter(re.findall(pat,root.read_text(),re.M))==Counter(re.findall(pat,oldroot,re.M))+Counter(t for _,t in extra)
+          print('CP334 q39: geometry independent; arithmetic core +',len(mods),'DAG blocks; 89 diagnostic names, original extra_cover unchanged')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1792,7 +1847,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49130951975-1-s2
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49154056698-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -1804,7 +1859,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 90
+          test "$count" -ge 94
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1949,8 +2004,9 @@ jobs:
         with:
           name: pathuam-q39-base-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            lean-ci/workspace/PathUAM/Path*TripleQ39Base.lean
-            lean-ci/workspace/audit/Path*TripleQ39Base.*
+            lean-ci/workspace/PathUAM/Path*TripleQ39Base*.lean
+            lean-ci/workspace/audit/Path*TripleQ39Base*.*
+            lean-ci-evidence/cp334-q39-split.log
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp315-q39-development.log
           if-no-files-found: warn
