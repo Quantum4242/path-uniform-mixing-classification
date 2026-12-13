@@ -1,4 +1,4 @@
-name: Lean CP321 direct q70b0 Cover linter recovery
+name: Lean CP333 q70b0 independent coverage row blocks
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q70b0
             sectors: "70:0"
-            targets: "PathEvenFiniteGapQ70B0"
+            targets: "PathEvenFiniteGapQ70B0Cover"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1351,6 +1351,70 @@ jobs:
           print('CP321: naming linter only; all proof bodies and audit targets unchanged')
           PY
 
+      - name: CP333 separate direct coverage rows into independent modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp333-cover-blocks.log
+          from pathlib import Path
+          from collections import Counter
+          import re,hashlib
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          stem='PathEvenFiniteGapQ70B0Cover'
+          ns='PathUAM.EvenFiniteInteger.Certificates.q70_b0'
+          p=d/(stem+'.lean')
+          s=p.read_text()
+          pat=r'^#print axioms (\S+)[ \t]*$'
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n'
+          first=s.index('private abbrev cp318Row ')
+          head=s[:first]
+          assert 'set_option linter.constructorNameAsVariable false' in head
+          assert re.findall(pat,s,re.M)==[ns+'.coverage']
+          rowstarts=list(re.finditer(r'^private theorem cp318_row_(\d+) :',s,re.M))
+          assert [int(m[1]) for m in rowstarts]==list(range(73))
+          starts=[m.start()-len(opts) for m in rowstarts]
+          assert all(s[a:a+len(opts)]==opts for a in starts)
+          end=s.index('private theorem cp318_all ')-len(opts)
+          assert s[end:end+len(opts)]==opts
+          rows=[s[a:b] for a,b in zip(starts,starts[1:]+[end])]
+          assert all(t.count('private theorem cp318_row_')==1 for t in rows)
+          rowdef=s[first:starts[0]].replace('private abbrev cp318Row ','abbrev cp318Row ',1)
+          def add_imports(t,mods):
+              i=list(re.finditer(imp,t,re.M))[-1].end()
+              return t[:i]+''.join('\nimport PathUAM.'+m for m in mods)+t[i:]
+          def finish(t,names):
+              return t.rstrip()+'\n\nend q70_b0\nend PathUAM.EvenFiniteInteger.Certificates\n'+''.join('#print axioms '+ns+'.'+n+'\n' for n in names)
+          mods=[stem+'Rows'+str(i).zfill(2) for i in range(10)]
+          new={}
+          for j,m in enumerate(mods):
+              block=rows[8*j:8*j+8]
+              assert block
+              h=head+rowdef if j==0 else add_imports(head,[mods[0]])
+              names=['cp318_row_'+str(i) for i in range(8*j,8*j+len(block))]
+              new[m]=finish(h+''.join(t.replace('private theorem cp318_row_','theorem cp318_row_',1) for t in block),names)
+          updated=add_imports(head,mods)+s[end:]
+          assert re.findall(pat,updated,re.M)==re.findall(pat,s,re.M)
+          assert s[end:]==updated[len(add_imports(head,mods)):]
+          oldrows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          oldroot=root.read_text()
+          extra=[(n,t) for n,src in new.items() for t in re.findall(pat,src,re.M)]
+          assert len(extra)==73
+          assert len(set(t for _,t in oldrows+extra))==len(oldrows)+len(extra)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,x,re.M) for x in [updated,*new.values()])
+          assert not any((d/(n+'.lean')).exists() for n in new)
+          for n,t in new.items(): (d/(n+'.lean')).write_text(t)
+          p.write_text(updated)
+          root.write_text(add_imports(oldroot,mods).rstrip()+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra))
+          audit.write_text(''.join(n+' '+t+'\n' for n,t in oldrows+extra))
+          assert set(re.findall(imp,root.read_text(),re.M))=={q.stem for q in d.glob('*.lean')}=={n for n,t in oldrows+extra}
+          assert Counter(re.findall(pat,root.read_text(),re.M))==Counter(re.findall(pat,oldroot,re.M))+Counter(t for _,t in extra)
+          print('CP333 original Cover statement and final proof unchanged; 10 separate row modules, 73 diagnostic names excluded from original totals')
+          print('CP333 Cover SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
         shell: bash
@@ -1382,7 +1446,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==358 and len(audit)==8394
+          assert len(names)==368 and len(audit)==8467
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1392,7 +1456,7 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee ../../lean-ci-evidence/checkpoint258-cases.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee ../../lean-ci-evidence/checkpoint258-cases.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
@@ -1514,6 +1578,8 @@ jobs:
             lean-ci-evidence/checkpoint265-finite-repair.log
             lean-ci-evidence/checkpoint258-cases.log
             lean-ci-evidence/cp318-cover.log
+            lean-ci-evidence/cp333-cover-blocks.log
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ70B0Cover*.lean
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
