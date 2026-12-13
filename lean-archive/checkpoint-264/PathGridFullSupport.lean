@@ -85,11 +85,11 @@ theorem cosine_grid_full_support {m : ℕ} {ι : Type*} [Fintype ι]
   have hf : Continuous f := continuous_pi fun x => by
     change Continuous (fun z : Phase.group a => ((Phase.char (c x) z.val):ℂ).re)
     exact Complex.continuous_re.comp (GridCharacters.monomial a (c x)).continuous
-  obtain ⟨k,j,p,hk,hpos,hs,he⟩ :=
+  obtain ⟨k,j,p,hk,hwpos,hs,he⟩ :=
     GridWeighted.weighted_grid_full_support a ha δ t0 hδ hd ρ hp hpos hm f hf
   have hi : Integrable (fun z => ρ z • f z) (Phase.law a) :=
     (ρ.continuous.smul hf).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  let w (i : Fin k) : ℝ≥0 := ⟨p i,(hpos i).le⟩
+  let w (i : Fin k) : ℝ≥0 := ⟨p i,(hwpos i).le⟩
   refine ⟨k,j,w,hk,?_,?_⟩
   · apply NNReal.eq
     push_cast
@@ -145,7 +145,9 @@ theorem dense_cosine_lt_one {m : ℕ} (a : Fin m → ℝ) (v : Fin m → ℤ)
     exact hsε
   refine ⟨Phase.flow a (t+s),hnew,?_⟩
   rw [Set.mem_setOf_eq,cosine_on_flow,add_mul,Real.cos_add]
-  simpa only [c,htcos,htsin,one_mul,zero_mul,sub_zero] using hc
+  change Real.cos (t*c)*Real.cos (s*c)-Real.sin (t*c)*Real.sin (s*c)<1
+  rw [htcos,htsin,one_mul,zero_mul,sub_zero]
+  exact hc
 
 end PathUAM.GridPathReadout
 #print axioms PathUAM.GridWeighted.weighted_probability_nonneg
