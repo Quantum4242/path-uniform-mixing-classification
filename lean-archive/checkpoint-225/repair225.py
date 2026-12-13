@@ -75,7 +75,7 @@ p=w/'PathEven385Closure.lean'; s=p.read_text()
 assert s.count('Phase.freq (energy m)')==2
 t=s.replace('Phase.freq (energy m)','Phase.freq (EvenParity.energy m)')
 # exact failure was the hanti argument to Cyclic385.exclude_block
-pat=r'(Cyclic385\.exclude_block[^\n]*?\bh0 )hanti\b'
+pat=r'(Cyclic385\.exclude_block[\s\S]*?\bh0\s+)hanti\b'
 t,num=re.subn(pat,r'\1(by intro i; simpa only [neg_one_mul] using hanti i)',t)
 assert num==1
 assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
