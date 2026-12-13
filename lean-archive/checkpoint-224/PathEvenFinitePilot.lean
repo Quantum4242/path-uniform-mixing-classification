@@ -10,8 +10,7 @@ namespace PathUAM.EvenFinitePrune.Pilot
 open EvenParity EvenGlobalCover
 
 theorem cyc_1 : cyclotomic 1 ℚ = -1 + X^1 := by
-  rw [cyclotomic_one]
-  ring
+  rw [cyclotomic_one] <;> ring
 
 theorem cyc_2 : cyclotomic 2 ℚ = 1 + X^1 := by
   let Q : ℚ[X] := cyclotomic 1 ℚ
@@ -217,6 +216,45 @@ theorem physical_reconstruction (c : Fin (sectorSize 9 true) → ℤ)
   reconstruction_of_witnesses M free pivot A E scale scale_ne_zero row_certificate c
     ((frequency_kernel c).mp hc)
 
+def family (t : ℤ) : Fin 5 → ℤ := ![t,-t,-t,t,t]
+def R : Finset (Fin 5 → ℤ) := {family (-2),family (-1),family (0),family (1),family (2)}
+
+theorem complete_list (c : Fin (sectorSize 9 true) → ℤ)
+    (hw : OddMoments.weight c≤10) :
+    Phase.freq (fun i => energy 9 (sectorEmbedding 9 true i)) c=0 ↔ c∈R := by
+  classical
+  constructor
+  · intro hc
+    obtain ⟨t,ht⟩ : ∃ t : ℤ,c (4:Fin 5)=t := ⟨_,rfl⟩
+    have h := physical_reconstruction c hc
+    have hvec : c=family t := by
+      funext i
+      change Fin 5 at i
+      fin_cases i
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (0:Fin 4)
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (1:Fin 4)
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (2:Fin 4)
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (3:Fin 4)
+      · simpa [family,Matrix.cons_val_zero,Matrix.cons_val_succ] using ht
+    have habs : t.natAbs≤2 := by
+      rw [hvec] at hw
+      simp [OddMoments.weight,family,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ] at hw
+      omega
+    have hb : -(2:ℤ)≤t ∧ t≤2 := by
+      by_cases h : 0≤t
+      · have ht := Int.natAbs_of_nonneg h
+        omega
+      · have ht := Int.natAbs_of_nonneg (show 0≤-t by omega)
+        rw [Int.natAbs_neg] at ht
+        omega
+    rw [hvec]
+    interval_cases t <;> simp [R]
+  · intro hc
+    rw [frequency_kernel]
+    simp only [R,Finset.mem_insert,Finset.mem_singleton] at hc
+    rcases hc with rfl|rfl|rfl|rfl|rfl
+    all_goals decide +kernel
+
 end q20_b0
 
 namespace q20_b1
@@ -279,6 +317,28 @@ theorem physical_reconstruction (c : Fin (sectorSize 9 false) → ℤ)
     ∀ i,c (pivot i)=∑ j,A i j*c (free j) :=
   reconstruction_of_witnesses M free pivot A E scale scale_ne_zero row_certificate c
     ((frequency_kernel c).mp hc)
+
+def R : Finset (Fin 4 → ℤ) := {0}
+
+theorem complete_list (c : Fin (sectorSize 9 false) → ℤ)
+    (hw : OddMoments.weight c≤10) :
+    Phase.freq (fun i => energy 9 (sectorEmbedding 9 false i)) c=0 ↔ c∈R := by
+  classical
+  constructor
+  · intro hc
+    have h := physical_reconstruction c hc
+    have hzero : c=0 := by
+      funext i
+      change Fin 4 at i
+      fin_cases i
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (0:Fin 4)
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (1:Fin 4)
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (2:Fin 4)
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (3:Fin 4)
+    simp [R,hzero]
+  · intro hc
+    have hzero : c=0 := by simpa [R] using hc
+    simp [hzero,Phase.freq]
 
 end q20_b1
 
@@ -355,6 +415,47 @@ theorem physical_reconstruction (c : Fin (sectorSize 13 true) → ℤ)
   reconstruction_of_witnesses M free pivot A E scale scale_ne_zero row_certificate c
     ((frequency_kernel c).mp hc)
 
+def family (t : ℤ) : Fin 7 → ℤ := ![-t,t,t,-t,-t,t,t]
+def R : Finset (Fin 7 → ℤ) := {family (-1),family (0),family (1)}
+
+theorem complete_list (c : Fin (sectorSize 13 true) → ℤ)
+    (hw : OddMoments.weight c≤10) :
+    Phase.freq (fun i => energy 13 (sectorEmbedding 13 true i)) c=0 ↔ c∈R := by
+  classical
+  constructor
+  · intro hc
+    obtain ⟨t,ht⟩ : ∃ t : ℤ,c (6:Fin 7)=t := ⟨_,rfl⟩
+    have h := physical_reconstruction c hc
+    have hvec : c=family t := by
+      funext i
+      change Fin 7 at i
+      fin_cases i
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (0:Fin 6)
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (1:Fin 6)
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (2:Fin 6)
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (3:Fin 6)
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (4:Fin 6)
+      · simpa [family,pivot,free,A,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ,ht] using h (5:Fin 6)
+      · simpa [family,Matrix.cons_val_zero,Matrix.cons_val_succ] using ht
+    have habs : t.natAbs≤1 := by
+      rw [hvec] at hw
+      simp [OddMoments.weight,family,Fin.sum_univ_succ,Matrix.cons_val_zero,Matrix.cons_val_succ] at hw
+      omega
+    have hb : -(1:ℤ)≤t ∧ t≤1 := by
+      by_cases h : 0≤t
+      · have ht := Int.natAbs_of_nonneg h
+        omega
+      · have ht := Int.natAbs_of_nonneg (show 0≤-t by omega)
+        rw [Int.natAbs_neg] at ht
+        omega
+    rw [hvec]
+    interval_cases t <;> simp [R]
+  · intro hc
+    rw [frequency_kernel]
+    simp only [R,Finset.mem_insert,Finset.mem_singleton] at hc
+    rcases hc with rfl|rfl|rfl
+    all_goals decide +kernel
+
 end q28_b0
 
 namespace q28_b1
@@ -430,6 +531,30 @@ theorem physical_reconstruction (c : Fin (sectorSize 13 false) → ℤ)
   reconstruction_of_witnesses M free pivot A E scale scale_ne_zero row_certificate c
     ((frequency_kernel c).mp hc)
 
+def R : Finset (Fin 6 → ℤ) := {0}
+
+theorem complete_list (c : Fin (sectorSize 13 false) → ℤ)
+    (hw : OddMoments.weight c≤10) :
+    Phase.freq (fun i => energy 13 (sectorEmbedding 13 false i)) c=0 ↔ c∈R := by
+  classical
+  constructor
+  · intro hc
+    have h := physical_reconstruction c hc
+    have hzero : c=0 := by
+      funext i
+      change Fin 6 at i
+      fin_cases i
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (0:Fin 6)
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (1:Fin 6)
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (2:Fin 6)
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (3:Fin 6)
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (4:Fin 6)
+      · simpa [pivot,free,A,Matrix.cons_val_zero,Matrix.cons_val_succ] using h (5:Fin 6)
+    simp [R,hzero]
+  · intro hc
+    have hzero : c=0 := by simpa [R] using hc
+    simp [hzero,Phase.freq]
+
 end q28_b1
 
 end PathUAM.EvenFinitePrune.Pilot
@@ -465,3 +590,7 @@ end PathUAM.EvenFinitePrune.Pilot
 #print axioms PathUAM.EvenFinitePrune.Pilot.q28_b1.column_certificate
 #print axioms PathUAM.EvenFinitePrune.Pilot.q28_b1.frequency_kernel
 #print axioms PathUAM.EvenFinitePrune.Pilot.q28_b1.physical_reconstruction
+#print axioms PathUAM.EvenFinitePrune.Pilot.q20_b0.complete_list
+#print axioms PathUAM.EvenFinitePrune.Pilot.q20_b1.complete_list
+#print axioms PathUAM.EvenFinitePrune.Pilot.q28_b0.complete_list
+#print axioms PathUAM.EvenFinitePrune.Pilot.q28_b1.complete_list
