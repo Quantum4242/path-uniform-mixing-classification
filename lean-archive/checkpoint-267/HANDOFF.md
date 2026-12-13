@@ -1,0 +1,3 @@
+# CP267
+
+CP266 folded audit failed on definitional predicate mismatch; repair commit 6528168f10919dfdf0f4ddefadeead076c8904b9 directly changes both sides to one predicate. New candidate PathNecessityPhysical links the physical sine projectors to the folded tensor, proves target Gram swap/reflection, uniform forces coherence, collision exclusion, and necessary arithmetic conditions. It has 7 named targets; merged candidate inventory 353 / 8504 (8531 aggregate). Not yet compiled. The two endpoint rows vanish; interior rows rescale by (N+1)^2. Existing finite and grid jobs remain running. No main changes. Do not claim certification until logs pass.
