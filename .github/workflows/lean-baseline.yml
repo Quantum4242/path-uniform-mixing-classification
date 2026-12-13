@@ -1531,12 +1531,12 @@ jobs:
           print('FULL COMMON SOURCE PREFLIGHT',len(paths),'files; no new Lean proof audit')
           PY
 
-      - name: CP326 repair actual origin let binder errors
+      - name: CP327 repair actual origin membership and definitional equality errors
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY' | tee ../../lean-ci-evidence/cp326-origin-repair.log
+          python3 - <<'PY' | tee ../../lean-ci-evidence/cp327-origin-repair.log
           from pathlib import Path
           import hashlib,re,json
           w=Path("PathUAM")
@@ -1546,6 +1546,8 @@ jobs:
           pairs=[
           ("  let D := fun i j => B (ResidueCoordinates.index (2*r+1) (2*s+1) (i,j))\n  intro h00 hadd hr hs'","  intro D h00 hadd hr hs'"),
           ("  let D := fun i j => coeff m c g ((2*r+1)*(2*s+1)) 0 hn hg\n      (ResidueCoordinates.index (2*r+1) (2*s+1) (i,j))\n  let G := fun i j => coeff m e g ((2*r+1)*(2*s+1)) 0 hn hg\n      (ResidueCoordinates.index (2*r+1) (2*s+1) (i,j))\n  intro hA hB","  intro D G hA hB"),
+          ("  exact ⟨Finset.card_pos.mpr ⟨i,by simp [CentralMixed.active,hi]⟩,\n    Finset.card_pos.mpr ⟨j,by simp [CentralMixed.active,hj]⟩⟩","  exact ⟨Finset.card_pos.mpr ⟨i,by\n    simpa only [CentralMixed.active,Finset.mem_filter,Finset.mem_univ,true_and] using hi⟩,\n    Finset.card_pos.mpr ⟨j,by\n      simpa only [CentralMixed.active,Finset.mem_filter,Finset.mem_univ,true_and] using hj⟩⟩"),
+          ("  change D i j=G i j\n  rw [hDa i j,hGa i j,congrFun ea i,congrFun eb j]","  change D i j=G i j\n  have hdi : D i 0 = G i 0 := congrFun ea i\n  have hdj : D 0 j = G 0 j := congrFun eb j\n  calc\n    D i j = D i 0 + D 0 j := hDa i j\n    _ = G i 0 + G 0 j := by rw [hdi,hdj]\n    _ = G i j := (hGa i j).symm"),
           ]
           t=s
           for old,new in pairs:
@@ -1564,27 +1566,27 @@ jobs:
           assert re.findall(r"^theorem (\w+)",s,re.M)==re.findall(r"^theorem (\w+)",t,re.M)
           assert hashlib.sha256((w/"PathEvenPatternCount.lean").read_bytes()).hexdigest()=="c82373c621e94a65edc4af38b3106dc917e104c90f653a4f46b000a3f231b699"
           p.write_text(t)
-          print("CP326 origin let-introduction repair",hashlib.sha256(p.read_bytes()).hexdigest(),"7 original audit targets; PatternCount unchanged")
+          print("CP327 origin elaboration repair",hashlib.sha256(p.read_bytes()).hexdigest(),"7 original audit targets; PatternCount unchanged")
           PY
           python3 ../archive215/lean-archive/checkpoint-298.22/lock29822inventory.py compare . ../../lean-ci-evidence/final-original-inventory.json
 
-      - name: CP326 strict focused audit of two original modules
+      - name: CP327 strict focused audit of two original modules
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set -euo pipefail
-          lake env python3 ../checkpoint-158/verify_full2988.py --jobs 2 --timeout 1200 --targets PathEvenOriginCount PathEvenPatternCount 2>&1 | tee ../../lean-ci-evidence/cp326-origin-pattern-audit.log
+          lake env python3 ../checkpoint-158/verify_full2988.py --jobs 2 --timeout 1200 --targets PathEvenOriginCount PathEvenPatternCount 2>&1 | tee ../../lean-ci-evidence/cp327-origin-pattern-audit.log
 
       - name: Upload source identity and focused audit evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-cp326-origin-pattern-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-cp327-origin-pattern-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/final-original-inventory.json
             lean-ci-evidence/final-source-hashes.json
-            lean-ci-evidence/cp326-origin-repair.log
-            lean-ci-evidence/cp326-origin-pattern-audit.log
+            lean-ci-evidence/cp327-origin-repair.log
+            lean-ci-evidence/cp327-origin-pattern-audit.log
             lean-ci/workspace/PathUAM/PathEvenOriginCount.lean
             lean-ci/workspace/PathUAM/PathEvenPatternCount.lean
             lean-ci/workspace/audit/status.json
