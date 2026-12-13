@@ -1,0 +1,7 @@
+# CP286 — explicit Fourier integrand types
+
+CP282 small-even run 49102380967/job 151043234540 finished: 280/282 modules, 7682 named targets in fully passing modules. PathSmallEvenFourier improved from 5/9 to 8/9 accepted declarations, with only integral_coeff failing (line 116 implicit function/constant argument inference). CP286 explicitly types the constant continuous function and both integrable summands. All original statements and named targets unchanged; source guard passed, no local Lean compilation claimed. Archive code commit 843f33d6a18e6ac063e4d7d93f43f77efbe2b2cf. Small-even lane commit a0fb607ecda4e0e9f678145267ae1e617d084ea7; run 49103629448 queued at check.
+
+Odd full 49102653429, q20 b0 pilot 49102946791, Case3 49102711014, and isolated Case2 remain in progress. Case1 metadata still in progress but its shutdown log previously retrieved. Latest final focused run 49102385748 pending and pinned to CP282, not CP286. Do not queue another stale full classification run solely to synchronize a single unverified fix; integrate CP286 or successor once small-even targeted run succeeds. CP285 full audit overlay remains archived and not yet executed.
+
+Conservative historical coverage remains 308/365 fully passing modules and 7938/8552 named targets in those modules; the eight accepted targets in a failed module are not added to that count. Candidate inventory 365, aggregate target count 8579. No main change. Next inspect real small-even, odd, and finite pilot diagnostics; complete core proofs before unified audit.
