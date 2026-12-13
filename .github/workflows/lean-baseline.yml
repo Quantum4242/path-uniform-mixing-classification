@@ -15,6 +15,11 @@ concurrency:
 
 jobs:
   verify:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        target: [PathEvenFiniteGapCases0, PathEvenFiniteGapCases1, PathEvenFiniteGapCases2, PathEvenFiniteGapCases3]
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:
@@ -1312,13 +1317,13 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 4 --timeout 2400 --targets PathEvenFiniteGapCases0 PathEvenFiniteGapCases1 PathEvenFiniteGapCases2 PathEvenFiniteGapCases3 2>&1 | tee ../../lean-ci-evidence/checkpoint258-cases.log
+          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 2 --timeout 3600 --targets '${{ matrix.target }}' 2>&1 | tee ../../lean-ci-evidence/checkpoint258-cases.log
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pathuam-checkpoint258-cases-${{ github.run_id }}-${{ github.run_attempt }}
+          name: pathuam-checkpoint262-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/checkpoint152-inventory.log
             lean-ci-evidence/checkpoint153-inventory.log
