@@ -1,9 +1,9 @@
-name: Lean CP302 finite resource restoration and shared cache
+name: Lean CP309 interrupted q70 recovery
 
 on:
   push:
     branches:
-      - formalization/lean-focused-finite-resource-restore-cp302
+      - formalization/lean-focused-q70-recovery-cp309
   workflow_dispatch:
 
 permissions:
@@ -20,12 +20,12 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: q70
-            sectors: "70:0 70:1"
-            targets: "PathEvenFiniteGapQ70B0 PathEvenFiniteGapQ70B1"
-          - group: q80
-            sectors: "80:0 80:1"
-            targets: "PathEvenFiniteGapQ80B0 PathEvenFiniteGapQ80B1"
+          - group: q70b0
+            sectors: "70:0"
+            targets: "PathEvenFiniteGapQ70B0"
+          - group: q70b1
+            sectors: "70:1"
+            targets: "PathEvenFiniteGapQ70B1"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1348,7 +1348,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==362 and len(audit)==8394
+          assert len(names)==358 and len(audit)==8394
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
