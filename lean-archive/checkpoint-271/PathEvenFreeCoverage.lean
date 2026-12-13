@@ -11,8 +11,9 @@ private theorem component_size {m p A : ℕ} {c : Fin m → ℤ} {S : Finset (Fi
     (h : Component c S p A) : p ∣ modulus m ∧ 3*p ≤ modulus m := by
   obtain ⟨g,r,hn,hr,K,hp,h5,h0,h2,_⟩ := h
   refine ⟨⟨g,hn.trans (Nat.mul_comm _ _)⟩,?_⟩
-  rw [hn, Nat.mul_comm g p]
-  exact Nat.mul_le_mul_left p (by omega)
+  rw [hn]
+  have hg : 3≤g := by omega
+  exact Nat.mul_le_mul_right p hg
 
 private theorem large_divisor {m r s : ℕ} {c : Fin m → ℤ}
     (h : LargeBlock c r s) : (2*r+1) ∣ modulus m ∧
@@ -80,6 +81,7 @@ theorem even_small_arithmetic (m : ℕ) (hm : 4≤m) (hsmall : m<70)
       EvenException x.val ∨
         ((¬5∣modulus x.val ∨ modulus x.val≤10) ∧
           (¬7∣modulus x.val ∨ modulus x.val≤14)) := by
+    unfold EvenException modulus
     decide +kernel
   exact table ⟨m,hsmall⟩ hm h3
 

@@ -1,0 +1,3 @@
+# CP275
+
+Run 49095732037 / job 151022190231: PathGridEvenTransport all four targets passed; 277/280 modules. PathEvenFreeCoverage had two errors: product orientation and missing decidability of opaque EvenException. Corrected immutable archived source directly (CP271 path), keeping all statements unchanged. Also made explicit small-energy coercion and pair bound proof (CP272 paths). New PathOddGridClassification combines Parts I/II and certified necessity; two candidate targets. Inventory 362/8533 (8560 aggregate). The small-even density Haar moment bridge is not yet complete. No main modifications. All changed source remains candidate until audited.

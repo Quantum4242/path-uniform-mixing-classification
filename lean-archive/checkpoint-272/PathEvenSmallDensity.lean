@@ -36,10 +36,10 @@ theorem pair_density_floor (x y : ℝ) (hx₁ : -1≤x) (hx₂ : x≤1)
     (3:ℝ)/28 ≤ pairDensity x y := by
   have hx : x^2≤1 := by nlinarith [mul_nonneg (by linarith : 0≤1-x) (by linarith : 0≤1+x)]
   have hy : y^2≤1 := by nlinarith [mul_nonneg (by linarith : 0≤1-y) (by linarith : 0≤1+y)]
-  have hxy : x*y≤1 := by nlinarith [sq_nonneg (x-y)]
+  have hxy : x*y≤1 := by nlinarith only [hx,hy,sq_nonneg (x-y)]
   have hmul : 0≤(1-x^2)*(15/14-y^2) := mul_nonneg (by linarith) (by linarith)
   unfold pairDensity
-  nlinarith only [hx,hy,hxy,hmul]
+  linarith only [hx,hy,hxy,hmul] <;> nlinarith only [hx,hy,hxy,hmul]
 
 end PathUAM.Classification
 #print axioms PathUAM.Classification.singleton_density_pos

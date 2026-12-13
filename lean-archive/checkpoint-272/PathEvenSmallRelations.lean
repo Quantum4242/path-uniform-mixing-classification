@@ -9,11 +9,12 @@ namespace PathUAM.Classification
 open EvenParity
 
 theorem even_energy_pos (m : ℕ) (i : Fin m) : 0 < energy m i := by
-  unfold energy Spectrum.value Spectrum.angle EvenSpectrum.positive
   have hiN : i.val+1≤m := by have := i.isLt; omega
   have hi : (i.val:ℝ)+1 ≤ (m:ℝ) := by exact_mod_cast hiN
   have hp : (0:ℝ)<2*(m:ℝ)+2 := by positivity
+  unfold energy Spectrum.value Spectrum.angle EvenSpectrum.positive
   push_cast
+  change 0 < 2*Real.cos (((i.val:ℝ)+1)*Real.pi/(2*(m:ℝ)+2))
   apply mul_pos (by norm_num)
   apply Real.cos_pos_of_mem_Ioo
   constructor
