@@ -1,4 +1,4 @@
-name: Lean CP339 shared-cache resume and q80 uniform q98b1 final readout
+name: Lean CP340 restore both checkpoints at original cache path
 
 on:
   push:
@@ -1665,11 +1665,22 @@ jobs:
           restore-keys: |
             cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49207958207-1-s6
 
+      - name: Preserve first cache before second same-path restore
+        shell: bash
+        env:
+          FIRST_MATCHED: ${{ steps.dev_restore.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          test -n "$FIRST_MATCHED"
+          test -d lean-ci/workspace/.dev-cache
+          test ! -e lean-ci/workspace/.dev-cache-batch
+          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-batch
+
       - name: Restore exact successful q80 wrapper checkpoint separately
         id: q80_restore
         uses: actions/cache/restore@v4
         with:
-          path: lean-ci/workspace/.dev-cache-q80
+          path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-q80-restore
           restore-keys: |
             cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49207784271-1-s2
@@ -1685,15 +1696,18 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import json,shutil,re
-          dst=Path('lean-ci/workspace/.dev-cache')
-          src=Path('lean-ci/workspace/.dev-cache-q80')
+          dst=Path('lean-ci/workspace/.dev-cache-batch')
+          src=Path('lean-ci/workspace/.dev-cache')
           a={x.parent.name for x in dst.glob('*/manifest.json')}
           b={x.parent.name for x in src.glob('*/manifest.json')}
           assert len(a)>=344 and len(b)>=325,(len(a),len(b))
           for k in sorted(b-a):
               assert re.fullmatch(r'[0-9a-f]{64}',k),k
               shutil.copytree(src/k,dst/k)
-          print('CP339 cache union:',len(a),len(b),len(a|b),'nonoverlapping added',len(b-a))
+          print('CP340 cache union:',len(a),len(b),len(a|b),'nonoverlapping added',len(b-a))
+          assert len(a|b)>=346
+          src.rename(src.with_name('.dev-cache-q80'))
+          dst.rename(src)
           # Every reused entry still must pass unchanged verifier identity/hash/audit checks.
           PY
 
