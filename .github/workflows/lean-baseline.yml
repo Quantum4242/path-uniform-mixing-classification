@@ -1540,7 +1540,9 @@ jobs:
           assert s.count(pr)==1
           deps=[f'PathEvenFiniteGapQ{q}B{b}' for b in [0,1]]
           imp=''.join('import PathUAM.'+n+'\n' for n in deps)
-          new=imp+'\nnoncomputable section\nopen scoped BigOperators\nnamespace '+ns+'\nopen EvenSectorFourier EvenGlobalCover EvenParity\n\n'+block+'\nend '+ns+'\n'+pr+'\n'
+          proof,n=re.subn(r'(?m)^    · exact (q70_b[01]\.positive_gap)$',r'    · simp only [R]\n      exact \1',block)
+          assert n==2
+          new=imp+'\nnoncomputable section\nopen scoped BigOperators\nnamespace '+ns+'\nopen EvenSectorFourier EvenGlobalCover EvenParity\nattribute [local irreducible] finiteGap\n\n'+proof+'\nend '+ns+'\n'+pr+'\n'
           assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',new)
           assert not (d/(m+'.lean')).exists()
           root=w/'PathUAM.lean'
