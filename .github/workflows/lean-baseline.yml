@@ -2129,21 +2129,56 @@ jobs:
           p,=Path('lean-ci/workspace/PathUAM').glob('*TripleQ33Readout.lean')
           assert hashlib.sha256(p.read_bytes()).hexdigest()=='43b02e510c2d21679454ac19a7d6a71ae7ffcb982d23f1039fea7469d0e0db6b'
           old=s=p.read_text()
-          for letter in 'UVW':
-              line,=[l for l in s.splitlines() if 'using actual_'+letter+' ' in l]
-              call=line.split('using ')[1]
-              s=s.replace(line,f'''  exact ({call}).trans
-              (congrArg₂ (fun (a : ℚ) (b : ℝ) => ({letter}num a : ℝ) / b^4)
-                (show (↑(3:ℕ):ℚ)+2 = 5 by norm_num)
-                (show ((3*(3+2)+1:ℕ):ℝ) = 16 by norm_num))''')
+          for letter,args,call,lhs,rhs,value in [
+           ('U','(r : Fin (e+2)) (j k : Fin 3) (h : j≠k)','r j k h','r,j','r,k','withinMoment'),
+           ('V','(r s : Fin (e+2)) (j k : Fin 3) (h : r≠s)','r s h j k','r,j','s,k','acrossMoment'),
+           ('W','(r : Fin (e+2)) (j : Fin 3)','r j','r,j',None,'singleMoment')]:
+              a=s.index('private theorem physical_'+letter)
+              b=s.index('  rw [←trial_moment]',a)
+              c=s.index('\n',s.index('using actual_',b))
+              right=f'(.inr ({rhs}))' if rhs else '(.inl ())'
+              helper=f'''private theorem symbolic_{letter} (e : ℕ) {args}
+              (ha : ¬5∣2*(3*(e+2)+1)+1) (hb : ¬7∣2*(3*(e+2)+1)+1) :
+              trialCoeff (3*(e+2)+1) (unit (coordinate (e+2) (.inr ({lhs}))) -
+                unit (coordinate (e+2) {right})) = {value} (e+2) := by
+            rw [← trial_moment]
+            change _ = ({letter}num ((↑(e+2:ℕ)):ℚ) : ℝ) / ((3*(e+2)+1:ℕ):ℝ)^4
+            simpa only [Nat.cast_add, Nat.cast_ofNat] using actual_{letter} e {call} ha hb
+
+          '''
+              s=s[:a]+helper+'set_option maxRecDepth 4096 in\n'+s[a:b]+'  exact symbolic_'+letter+' 3 '+call.replace('r s h j k','r s j k h')+' h5 h7'+s[c:]
           s=s.replace('FreeMoments.charge,code,unit','FreeMoments.charge,OddMoments.code,unit')
-          s=s.replace('/-- Final readout','''attribute [local irreducible] normalizer mass trialCoeff ordinaryCorrection
+          a=s.index('/-- Final readout')
+          b=s.index('  have hzero',a)
+          c=s.index('  rw [Fintype.sum_sum_type,difference_identity]',b)
+          helper='''private theorem eval_trial (m : ℕ) (T : ℝ) (z : H m) :
+              Correction.numerator (expectation m) (trial m) moment T (pathTarget m) z =
+                trial m z + (T - trialCoeff m 0) +
+                  ∑ p : Target m, 2*(T*pathTarget m p-trialCoeff m (OddMoments.code p))*moment p z := by
+            have hzero : @mode m 0=1 := by
+              ext w
+              change ((Phase.char 0 w.val : Circle) : ℂ).re=1
+              simp [Phase.char]
+            have hm := trial_moment (m := m) 0
+            rw [hzero,mul_one] at hm
+            have ht (p : Target m) : expectation m (trial m*moment p)=trialCoeff m (OddMoments.code p) := trial_moment _
+            simp only [Correction.numerator,ContinuousMap.add_apply,ContinuousMap.smul_apply,
+              ContinuousMap.one_apply,smul_eq_mul,mul_one,ContinuousMap.sum_apply,hm,ht]
+
+          private theorem trial_nonneg (m : ℕ) (z : H m) : 0 ≤ trial m z := sq_nonneg _
+
+          attribute [local irreducible] normalizer mass trialCoeff trial ordinaryCorrection expectation
           set_option maxHeartbeats 1500000 in
           set_option maxRecDepth 4096 in
-          /-- Final readout''')
+          set_option diagnostics true in
+          '''
+          s=s[:a]+helper+s[a:b]+'''  have hm : trialCoeff 16 0 = mass 5 := physical_mass 5 (by decide) h5 h7
+            rw [eval_trial 16 (normalizer 5) z, hm, scalar_values.1]
+          '''+s[c:]
+          s=s.replace('have hf : 0≤trial 16 z := sq_nonneg _','have hf := trial_nonneg 16 z')
           s=s.replace('  linarith only [hl,hpos]','''  rw [add_comm _ (ordinaryCorrection z), ← add_assoc]
             exact lt_of_lt_of_le hpos hl''')
-          s=s.replace('  apply TripleReadout.uniform_of_nonnegative_numerator','  exact TripleReadout.uniform_of_nonnegative_numerator').replace('  intro z\n  exact (numerator_pos z).le','    (fun z => (numerator_pos z).le)')
+          s=s.replace('theorem uniform_thirty_two','set_option maxRecDepth 4096 in\nset_option maxHeartbeats 1000000 in\ntheorem uniform_thirty_two').replace('  apply TripleReadout.uniform_of_nonnegative_numerator','  exact TripleReadout.uniform_of_nonnegative_numerator').replace('  intro z\n  exact (numerator_pos z).le','    (fun z => (numerator_pos z).le)')
           assert re.findall(r'^#print axioms .*',old,re.M)==re.findall(r'^#print axioms .*',s,re.M)
           assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',s)
           p.write_bytes(s.encode())
