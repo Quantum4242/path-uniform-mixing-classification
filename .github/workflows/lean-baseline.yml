@@ -1650,7 +1650,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-49248701469-1-s2
+            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-49257398873-1-s1
 
       - name: Report q70 initial or resumed development state
         shell: bash
@@ -1701,6 +1701,32 @@ jobs:
             script=$(echo "$item" | cut -d/ -f2)
             python3 "lean-ci/archive215/lean-archive/checkpoint-$cpnum/$script.py" lean-ci/workspace
           done
+
+      - name: Replay CP256 spectral interface and CP273 explicit cast from passed Cases0
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          w=Path('lean-ci/workspace')
+          p=w/'PathUAM/PathEvenSpectrum.lean'
+          s=p.read_text()
+          a=Path('lean-ci/archive215/lean-archive/checkpoint-256/merge256.py').read_text()
+          start=a.index("start=s.index('theorem uniform_of_positive_moments")
+          stop=a.index("name='PathGridEvenTransport'",start)
+          # Replay the exact archived spectral-interface transformation, without unrelated global count guards.
+          pat=r'^#print axioms (\S+)[ \t]*$'
+          root=w/'PathUAM.lean'
+          audit=w/'audit-targets.txt'
+          r=root.read_text()
+          rows=audit.read_text().splitlines()
+          assert 'gap_moments_of_positive_moments' not in s
+          env=dict(p=p,s=s,a=rows,r=r,pat=pat,re=re,oldname='PathEvenSpectrum')
+          exec(compile(a[start:stop],'CP256-exact-spectral-replay','exec'),env)
+          audit.write_text('\n'.join(env['a'])+'\n')
+          root.write_text(env['r'])
+          PY
+          python3 lean-ci/archive215/lean-archive/checkpoint-273/repair273.py lean-ci/workspace even
 
       - name: Read grid result from certified finite sectors
         shell: bash
