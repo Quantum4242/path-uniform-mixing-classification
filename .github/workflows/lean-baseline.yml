@@ -1952,7 +1952,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-cases2-pairs-${{ runner.os }}-${{ runner.arch }}-49266898827-1-s1
+          key: cp314-dev-v2-grid-cases2-${{ runner.os }}-${{ runner.arch }}-49268539640-1-s6
 
       - name: Require exact cache hit
         shell: bash
