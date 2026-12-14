@@ -1,4 +1,4 @@
-name: Lean CP301 isolated Cases3 reconstruction and finite certificates
+name: Lean CP344 parallel remaining Cases3 finite sector closure
 
 on:
   push:
@@ -20,20 +20,24 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: q130b0
-            sectors: "130:0"
-            targets: "PathEvenFiniteGapQ130B0"
-          - group: q130b1
-            sectors: "130:1"
-            targets: "PathEvenFiniteGapQ130B1"
+          - group: q112
+            sectors: "112:0 112:1"
+            targets: "PathEvenFiniteGapQ112B0 PathEvenFiniteGapQ112B1"
+            units: 367
+          - group: q130
+            sectors: "130:0 130:1"
+            targets: "PathEvenFiniteGapQ130B0 PathEvenFiniteGapQ130B1"
+            units: 367
           - group: q140b0
             sectors: "140:0"
             targets: "PathEvenFiniteGapQ140B0"
+            units: 363
           - group: q140b1
             sectors: "140:1"
             targets: "PathEvenFiniteGapQ140B1"
+            units: 363
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 300
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -1230,7 +1234,7 @@ jobs:
           python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-{230/generate230,230/merge230,232/repair232,232/repair232blocks,233/repair233}.py
           python3 lean-ci/archive215/lean-archive/checkpoint-230/merge230.py lean-ci/workspace | tee lean-ci-evidence/checkpoint230-inventory.log
           python3 lean-ci/archive215/lean-archive/checkpoint-232/repair232.py lean-ci/workspace | tee lean-ci-evidence/checkpoint232-cache.log
-          python3 lean-ci/archive215/lean-archive/checkpoint-232/repair232blocks.py lean-ci/workspace | tee lean-ci-evidence/checkpoint232-blocks.log
+          printf '%s\n' 'CP344: retain original q140 monolithic statements temporarily for smaller guarded Cover/Pos generators; no Lean audit before replacement' | tee lean-ci-evidence/checkpoint232-blocks.log
           python3 lean-ci/archive215/lean-archive/checkpoint-233/repair233.py lean-ci/workspace | tee lean-ci-evidence/checkpoint233-repair.log
 
       - name: CP237 apply actual pilot error repairs and install readout bounds
@@ -1355,38 +1359,6 @@ jobs:
             python3 lean-ci/archive215/lean-archive/checkpoint-298.5/split2985general.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint292-obligations.log
             python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint297-pruned-dag.log
             python3 lean-ci/archive215/lean-archive/checkpoint-298.19/repair29819shared.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint29813-wrapper.log
-            if [ "$q" = "140" ]; then
-              CP_Q="$q" CP_B="$b" python3 - <<'PY'
-          from pathlib import Path
-          import os,re
-          q=os.environ['CP_Q']; b=os.environ['CP_B']; stem=f'PathEvenFiniteGapQ{q}B{b}'
-          d=Path('lean-ci/workspace/PathUAM')
-          files={k:d/(stem+k+'.lean') for k in ('Base','Coeff','Cover','Pos')}
-          src={k:p.read_text() for k,p in files.items()}
-          end=f'\nend q{q}_b{b}'
-          def extract(t,anchor):
-              assert t.count(anchor)==1
-              a=t.index(anchor); z=t.index(end,a)
-              return t[:a]+t[z:],t[a:z].rstrip()+'\n'
-          src['Coeff'],coverage=extract(src['Coeff'],'private def markRow :')
-          src['Base'],errors=extract(src['Base'],'private def blockError (')
-          i=coverage.index('private def blockCoverage (')
-          index=coverage[:i].replace('private def blockIndex (','def blockIndex (',1)
-          assert index.count('def blockIndex (')==1
-          coverage=coverage[i:]
-          def insert(t,anchor,x):
-              assert t.count(anchor)==1
-              return t.replace(anchor,x+'\n'+anchor,1)
-          src['Base']=insert(src['Base'],end,index)
-          src['Cover']=insert(src['Cover'],'theorem coverage :',coverage)
-          src['Pos']=insert(src['Pos'],'theorem positive_integer :',errors)
-          for k,t in src.items():
-              assert re.findall(r'^#print axioms (\S+)',files[k].read_text(),re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
-              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
-              files[k].write_text(t)
-          print('CP301 q140: original block proof helpers moved to their consumers; audit names unchanged')
-          PY
-            fi
           done
 
       - name: CP278 audit isolated finite sectors
@@ -1420,7 +1392,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==363 and len(audit)==8394
+          assert len(names)==${{ matrix.units }} and len(audit)==8394
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1430,7 +1402,369 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 1800 --targets ${{ matrix.targets }} 2>&1 | tee ../../lean-ci-evidence/checkpoint258-cases.log
+          echo 'CP344 pre-generator inventory verified; no Lean audit yet'
+
+      - name: Checkout pinned generic Cover and Pos proof generators
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: c3e64e15934db53331c6b5a1cda8a2e93f57f925
+          path: lean-ci/cp336
+          sparse-checkout: |
+            lean-archive/checkpoint-223/finite-reconstruction.json
+            lean-archive/checkpoint-229/exact-gap-moments.json
+            lean-archive/checkpoint-331/repair331q80b1.py
+            lean-archive/checkpoint-333/repair333q80cover.py
+            lean-archive/checkpoint-334
+            lean-archive/checkpoint-336
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP344 generate remaining Cases3 blocks and unchanged final readout statements
+        shell: bash
+        run: |
+          set -euo pipefail
+          a=lean-ci/cp336/lean-archive
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('lean-ci/cp336/lean-archive/checkpoint-334/generate334pos.py')
+          raw=p.read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()=='019deb365555f5776c0f506023d19a84aae18979'
+          s=raw.decode()
+          old="assert q in (70,98,100,110,112,130) and b in (0,1), 'q140 prior split requires separate inspection'"
+          new="assert q in (70,98,100,110,112,130,140) and b in (0,1)"
+          assert s.count(old)==1
+          t=s.replace(old,new,1)
+          assert t.replace(new,old,1)==s
+          compile(t,'generate344pos','exec')
+          Path('lean-ci/cp336/lean-archive/checkpoint-334/generate344pos.py').write_text(t)
+          PY
+          for pair in ${{ matrix.sectors }}; do
+            q="${pair%:*}"
+            b="${pair#*:}"
+            python3 "$a/checkpoint-336/generate336cover.py" lean-ci/workspace "$a" "$q" "$b" | tee -a lean-ci-evidence/cp344-cases3.log
+            python3 "$a/checkpoint-334/generate344pos.py" lean-ci/workspace "$a" "$q" "$b" | tee -a lean-ci-evidence/cp344-cases3.log
+            CP_Q="$q" CP_B="$b" python3 - <<'PY'
+          from pathlib import Path
+          import os,re
+          q,b=os.environ['CP_Q'],os.environ['CP_B']
+          p=Path('lean-ci/workspace/PathUAM')/f'PathEvenFiniteGapQ{q}B{b}.lean'
+          s=p.read_text(); anchor='noncomputable section'
+          option='set_option linter.constructorNameAsVariable false\n\n'
+          assert s.count(anchor)==1 and option not in s
+          ns=f'PathUAM.EvenFiniteInteger.Certificates.q{q}_b{b}.'
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==[ns+'valid',ns+'positive_gap']
+          t=s.replace(anchor,option+anchor,1)
+          assert t.replace(option,'',1)==s
+          p.write_text(t)
+          PY
+          done
+
+      - name: Checkout isolated development verifier
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 88c21d6d7479744634df6c5695c49ec75c601e84
+          path: lean-ci/cp314
+          sparse-checkout: lean-archive/checkpoint-314/verify_dev314.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP314 cache integrity unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import runpy,tempfile,json
+          m=runpy.run_path('lean-ci/cp314/lean-archive/checkpoint-314/verify_dev314.py')
+          with tempfile.TemporaryDirectory() as t:
+              d=Path(t); c=d/'cache'; c.mkdir(); src=d/'source'; src.mkdir()
+              o=src/'Test.olean'; o.write_bytes(b'fixture-only')
+              companion=src/'Test.olean.private'; companion.write_bytes(b'companion')
+              raw=src/'raw'; raw.write_text("'Test.t' depends on axioms: [propext, Classical.choice, Quot.sound]\n")
+              ident={'module':'Test','source':'a','external':'b','targets':['Test.t'],'dependencies':{'D':['c','d']}}
+              digest=m['save_entry'](c,ident,o,raw)
+              o.unlink();companion.unlink();raw.unlink()
+              assert m['restore_entry'](c,ident,o,raw,['Test.t'])==digest
+              assert o.read_bytes()==b'fixture-only' and companion.read_bytes()==b'companion'
+              assert m['restore_entry'](c,{**ident,'source':'changed'},o,raw,['Test.t']) is None
+              assert m['restore_entry'](c,{**ident,'dependencies':{'D':['changed','d']}},o,raw,['Test.t']) is None
+              assert m['restore_entry'](c,{**ident,'external':'changed'},o,raw,['Test.t']) is None
+              assert m['restore_entry'](c,ident,o,raw,['Wrong']) is None
+              e=c/m['key'](ident)
+              (e/'Test.olean.private').write_bytes(b'corrupt')
+              assert m['restore_entry'](c,ident,o,raw,['Test.t']) is None
+              m['save_entry'](c,ident,o,raw)
+              (e/'audit.txt').write_text("'Test.t' depends on axioms: [sorryAx]\n")
+              meta=json.loads((e/'manifest.json').read_text())
+              meta['files']['audit.txt']=m['digest'](e/'audit.txt')
+              (e/'manifest.json').write_text(json.dumps(meta))
+              assert m['restore_entry'](c,ident,o,raw,['Test.t']) is None
+          print('CP314 synthetic cache tests passed; no mathematical certification')
+          PY
+
+      - name: Restore own Cases3 development checkpoint if present
+        id: dev_restore
+        uses: actions/cache/restore@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
+          restore-keys: |
+            cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Report persisted or first Cases3 checkpoint
+        shell: bash
+        env:
+          MATCHED_KEY: ${{ steps.dev_restore.outputs.cache-matched-key }}
+        run: |
+          mkdir -p lean-ci/workspace/.dev-cache
+          printf 'Cases3 matched checkpoint: %s\n' "$MATCHED_KEY"
+          count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
+          printf 'DEV manifests restored: %s\n' "$count"
+
+      - name: Development slice 1 (not certification)
+        id: dev_slice_1
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 1
+        if: always() && steps.dev_slice_1.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
+
+      - name: Development slice 2 (not certification)
+        id: dev_slice_2
+        if: steps.dev_slice_1.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 2
+        if: always() && steps.dev_slice_2.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
+
+      - name: Development slice 3 (not certification)
+        id: dev_slice_3
+        if: steps.dev_slice_2.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 3
+        if: always() && steps.dev_slice_3.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
+
+      - name: Development slice 4 (not certification)
+        id: dev_slice_4
+        if: steps.dev_slice_3.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 4
+        if: always() && steps.dev_slice_4.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
+
+      - name: Development slice 5 (not certification)
+        id: dev_slice_5
+        if: steps.dev_slice_4.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 5
+        if: always() && steps.dev_slice_5.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s5
+
+      - name: Development slice 6 (not certification)
+        id: dev_slice_6
+        if: steps.dev_slice_5.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 6
+        if: always() && steps.dev_slice_6.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s6
+
+      - name: Development slice 7 (not certification)
+        id: dev_slice_7
+        if: steps.dev_slice_6.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 7
+        if: always() && steps.dev_slice_7.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s7
+
+      - name: Development slice 8 (not certification)
+        id: dev_slice_8
+        if: steps.dev_slice_7.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 8
+        if: always() && steps.dev_slice_8.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s8
+
+      - name: Development slice 9 (not certification)
+        id: dev_slice_9
+        if: steps.dev_slice_8.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 9
+        if: always() && steps.dev_slice_9.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s9
+
+      - name: Development slice 10 (not certification)
+        id: dev_slice_10
+        if: steps.dev_slice_9.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 10
+        if: always() && steps.dev_slice_10.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s10
+
+      - name: Report slice exhaustion without claiming success
+        if: steps.dev_slice_10.outputs.code == '75'
+        run: |
+          echo "Development checkpoint saved; rerun this branch to resume. No full audit."
+          exit 1
+
+      - name: Upload exact Cases3 source and audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pathuam-cp344-cases3-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ112B*.lean
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ130B*.lean
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ140B*.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ112B*.*
+            lean-ci/workspace/audit/PathEvenFiniteGapQ130B*.*
+            lean-ci/workspace/audit/PathEvenFiniteGapQ140B*.*
+            lean-ci/workspace/audit/status.json
+            lean-ci-evidence/cp344-cases3.log
+            lean-ci-evidence/cp344-development.log
+          if-no-files-found: warn
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
