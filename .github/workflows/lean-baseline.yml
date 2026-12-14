@@ -1,4 +1,4 @@
-name: Lean q130 typed row definitions and cached sector closure
+name: Lean Cases3 resume four interrupted workers from content-addressed checkpoints
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-q130-typed-rows
+  group: lean-baseline-${{ github.ref }}-q140-repair
   cancel-in-progress: false
 
 jobs:
@@ -20,10 +20,22 @@ jobs:
       max-parallel: 5
       matrix:
         include:
+          - group: q112
+            sectors: "112:0 112:1"
+            targets: "PathEvenFiniteGapQ112B0 PathEvenFiniteGapQ112B1"
+            units: 367
           - group: q130
             sectors: "130:0 130:1"
             targets: "PathEvenFiniteGapQ130B0 PathEvenFiniteGapQ130B1"
             units: 367
+          - group: q140b0
+            sectors: "140:0"
+            targets: "PathEvenFiniteGapQ140B0"
+            units: 363
+          - group: q140b1
+            sectors: "140:1"
+            targets: "PathEvenFiniteGapQ140B1"
+            units: 363
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1449,7 +1461,41 @@ jobs:
           PY
           done
 
+      - name: CP347 repair actual q140 literal list elaboration before block verification
+        if: startsWith(matrix.group, 'q140')
+        shell: bash
+        env:
+          CP_GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp347-q140-base.log
+          from pathlib import Path
+          import os,hashlib,re
+          b=int(os.environ['CP_GROUP'][-1])
+          p=Path('lean-ci/workspace/PathUAM')/f'PathEvenFiniteGapQ140B{b}Base.lean'
+          s=p.read_text()
+          expected=['73c2dad03b354b44f7e508379810635ad6f147ca3933dee576bfad032bb06d05','b671839d1dc0a99e4d4ba1cd337ef641849304a1e40787628203cd9378b6ca82'][b]
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
+          from pathlib import Path
+          import re
+          def chunk(s):
+              a=s.index('def literalList')
+              b=s.index('\n\n',a)
+              header,body=s[a:b].split(' := [')
+              typ=header.split(' : List ')[1]
+              rows=re.findall(r'!\[[-0-9,]+\]',body)
+              assert ''.join(body.split())==','.join(rows)+']'
+              assert len(rows) in (173,193)
+              defs=[f'private def relRow{i} : {typ} := {row}' for i,row in enumerate(rows)]
+              return s[:a]+'\n'.join(defs)+'\n\n'+header+' := [\n  '+',\n  '.join('relRow'+str(i) for i in range(len(rows)))+']'+s[b:]
+          t=chunk(s)
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          p.write_text(t)
+          print('Codex q140 row factoring, SHA256: ',hashlib.sha256(t.encode()).hexdigest(),'')
+          PY
+
       - name: Codex repair actual q130 literal list elaboration before block verification
+        if: matrix.group == 'q130'
         shell: bash
         env:
           CP_GROUP: ${{ matrix.group }}
@@ -1457,7 +1503,9 @@ jobs:
           set -euo pipefail
           python3 - <<'PY' | tee lean-ci-evidence/codex-q130-base.log
           from pathlib import Path
-          import hashlib,re
+          import os,hashlib,re
+          from pathlib import Path
+          import re
           def chunk(s):
               a=s.index('def literalList')
               b=s.index('\n\n',a)
@@ -1541,7 +1589,13 @@ jobs:
           printf 'Cases3 matched checkpoint: %s\n' "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 275
+          case "${{ matrix.group }}" in
+            q112) min=281 ;;
+            q130) min=310 ;;
+            q140b0) min=274 ;;
+            q140b1) min=358 ;;
+          esac
+          test "$count" -ge "$min"
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1783,7 +1837,7 @@ jobs:
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp344-cases3.log
             lean-ci-evidence/cp344-development.log
-            lean-ci-evidence/codex-q130-base.log
+            lean-ci-evidence/cp347-q140-base.log
           if-no-files-found: warn
 
       - name: Upload checkpoint-126 candidate evidence
