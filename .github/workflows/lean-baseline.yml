@@ -1,4 +1,4 @@
-name: Lean CP353 resume stopped q112b1 and q130b1 with symbolic Cover
+name: Lean CP354 q130b0 final symbolic readout from saved 337 of 340 units
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp353-stopped-biases
+  group: lean-baseline-${{ github.ref }}-cp354-q130b0
   cancel-in-progress: false
 
 jobs:
@@ -20,20 +20,13 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: q112b1
-            cache_base: q112
-            pair: "112:1"
-            sectors: "112:0 112:1"
-            targets: "PathEvenFiniteGapQ112B1"
+          - group: q130b0
+            cache_base: q130
+            pair: "130:0"
+            sectors: "130:0 130:1"
+            targets: "PathEvenFiniteGapQ130B0"
             units: 367
             slice: 75
-          - group: q130b1
-            cache_base: q130
-            pair: "130:1"
-            sectors: "130:0 130:1"
-            targets: "PathEvenFiniteGapQ130B1"
-            units: 367
-            slice: 240
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
