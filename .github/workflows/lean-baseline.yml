@@ -1,4 +1,4 @@
-name: Lean CP342 odd classification after complete certified q39
+name: Lean CP345 fix q33 geometry, integer bounds and cast sum
 
 on:
   push:
@@ -2045,6 +2045,80 @@ jobs:
           print('CP341 isolate specialized difference and slack readouts; final linarith only three scalar premises; frozen cost/bound hashes matched')
           PY
 
+      - name: CP345 repair actual q33 Envelope errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp345-q33.log
+          from pathlib import Path
+          import re,hashlib
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ33Envelope.lean')
+          s=p.read_text()
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='bd5fe53c25407e9da7ed15b0fa55fea0378494acb7c462082cc7b7fb36479cd7'
+          def change(a,b):
+              global s
+              assert s.count(a)==1,a
+              s=s.replace(a,b,1)
+          change('simp [center,ComponentDecomposition.component,ComponentDecomposition.fold]',
+                 'simp [center,ComponentDecomposition.component,ComponentDecomposition.fold,Nat.mod_one]')
+          change('simp [outside,ComponentDecomposition.fold]',
+                 'simp [outside,ComponentDecomposition.fold,Nat.mod_one]')
+          change('  · intro j hj; simp\n','  · intro j hj; exact Nat.mod_one _\n')
+          a=s.index('theorem extra_cover'); b=s.index('\nprivate def scaledList',a)
+          assert s[a:b].count('extra_codes 5 v')==1
+          s=s[:a]+'''attribute [local irreducible] extras vec in
+          set_option linter.constructorNameAsVariable false in
+          set_option maxRecDepth 100000 in
+          set_option maxHeartbeats 10000000 in
+          set_option diagnostics true in
+          theorem extra_cover (v : V 5) (hv : v∈extras 5) : ∃ k : Code33, v=vec k := by
+            have hc := extra_codes 5 v (by decide) (by decide) hv
+            clear hv
+            rcases hc with h|h|h
+            · obtain ⟨k,hk⟩ := h.2
+              clear h
+              rcases k with P|k
+              · have hf := vector_fits (.inl P)
+                exact ⟨.inl P,fits_unique 5 5 (by decide) 1 (pairAxis P.val) none 0 _ _ hk hf⟩
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout ho
+                omega
+            · obtain ⟨k,hk⟩ := h.2.2
+              clear h
+              rcases k with ⟨k,r⟩|r
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout
+                have h1 : g=1 := by
+                  clear ho
+                  omega
+                subst g
+                have hh := ho r
+                rw [outside_one] at hh
+                norm_num at hh
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout ho
+                omega
+            · obtain ⟨k,hk⟩ := h.2.2
+              clear h
+              have hf := vector_fits (.inr k)
+              exact ⟨.inr k,fits_unique 5 5 (by decide) 1 (oneAxis k 1) none 0 _ _ hk hf⟩
+          '''+s[b:]
+          change('  · have hh := hn.trans (le_max_right _ _)\n    omega',
+          '''  · have hh : -(∑ c∈S, f c) ≤ max (∑ c∈T, max (f c) 0) (∑ c∈T, max (-f c) 0) :=
+                hn.trans (le_max_right _ _)
+              omega''')
+          change('      rw [Int.cast_sum, ← Finset.sum_div]\n      exact Finset.sum_congr rfl (hc x)',
+          '''      rw [Int.cast_sum, Finset.sum_div]
+                exact Finset.sum_congr rfl (hc x)''')
+          # Keep the successful floor and all original audit declarations untouched.
+          old=p.read_text()
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',old,re.M)
+          assert s[s.index('theorem relaxed_floor'):]==old[old.index('theorem relaxed_floor'):]
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+          p.write_text(s)
+          print('CP345 q33 all observed errors targeted; frozen q39 untouched')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -2096,7 +2170,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49214481444-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49216070788-1-s2
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -2108,7 +2182,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 134
+          test "$count" -ge 139
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -2266,6 +2340,7 @@ jobs:
             lean-ci-evidence/cp336-geometry.log
             lean-ci-evidence/cp340-q39-readout.log
             lean-ci-evidence/cp341-q39-final.log
+            lean-ci-evidence/cp345-q33.log
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp315-q39-development.log
           if-no-files-found: warn
