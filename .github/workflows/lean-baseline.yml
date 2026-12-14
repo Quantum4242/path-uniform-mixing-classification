@@ -1,4 +1,4 @@
-name: Lean CP326 ten certified sectors source integration preflight
+name: Lean CP344 integrate frozen q39 with ten certified finite sectors
 
 on:
   push:
@@ -1559,6 +1559,632 @@ jobs:
           print('CP326 TEN-SECTOR SOURCE INTEGRATION',len(report),'files; no Lean certification')
           PY
 
+      - name: Checkout fixed CP298.4 q39 row generator
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: c85ff9df3c064a6902e83f30da35a8afc3bc9d2e
+          path: lean-ci/cp2984
+          sparse-checkout: lean-archive/checkpoint-298.4/q39rows2984.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Install guarded row-wise q39 certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/cp2984/lean-archive/checkpoint-298.4/q39rows2984.py
+          python3 lean-ci/cp2984/lean-archive/checkpoint-298.4/q39rows2984.py lean-ci/workspace | tee lean-ci-evidence/checkpoint2984-q39rows.log
+
+      - name: Checkout fixed q39 shared occupancy proof generator
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 56125c63bb654c217d8a617066895fb80e5bfda8
+          path: lean-ci/cp29816
+          sparse-checkout: lean-archive/checkpoint-298.16/q39dag29816.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Install shared q39 occupancy proofs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/cp29816/lean-archive/checkpoint-298.16/q39dag29816.py
+          python3 lean-ci/cp29816/lean-archive/checkpoint-298.16/q39dag29816.py lean-ci/workspace | tee lean-ci-evidence/checkpoint29816-q39dag.log
+
+      - name: CP301 install endpoint-weight exact sum candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ39.lean')
+          s=p.read_text(); before=s
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 20000000 in\n'
+          anchor='private abbrev cp2984Class (l : List ℤ) : Prop :='
+          assert s.count(anchor)==1
+          # The six vectors have only -1, 0, 1 entries. For a plus pair the
+          # nonzero weights depend only on the two endpoint values and equality.
+          # The equality to the original guarded lookup is still kernel checked.
+          endpoint='''private def cp301Endpoint (k : Fin 6) (i j : Fin 19) : ℕ :=
+            if vec k i = 1 then
+              if vec k j = 1 then
+                if i=j then 28224 else 122976
+              else if vec k j = 0 then 28224 else 14112
+            else if vec k j = 1 then
+              if vec k i = 0 then 28224 else 14112
+            else 0
+          
+          private def cp301Weight (k : Fin 6) (x : Target 19) : ℕ :=
+            match x with
+            | .inl _ => 0
+            | .inr p => cp301Endpoint k p.val.1 p.val.2
+          
+          '''
+          s=s.replace(anchor,endpoint+anchor,1)
+          old='''private theorem lookup_sum (k : Fin 6) : (∑ x : Target 19, (lookup (residual k x)).natAbs)=3134880 := by
+            fin_cases k <;> decide +kernel'''
+          assert s.count(old)==1
+          parts=[]
+          for kind,op in [('diff','-'),('plus','+')]:
+              for k in range(6):
+                  for i in range(19):
+                      rhs='0' if kind=='diff' else f'cp301Endpoint ({k}:Fin 6) ({i}:Fin 19) j'
+                      parts.append(opts+f'''private theorem cp301_{kind}_{k}_{i} :
+              ∀ j : Fin 19, (lookup (List.ofFn
+                ((unit ({i}:Fin 19) {op} unit j)-vec ({k}:Fin 6)))).natAbs={rhs} := by
+            decide +kernel
+          ''')
+                  rhs='0' if kind=='diff' else f'cp301Endpoint ({k}:Fin 6) i j'
+                  parts.append(f'''private theorem cp301_{kind}_{k} (i : Fin 19) :
+              ∀ j : Fin 19, (lookup (List.ofFn ((unit i {op} unit j)-vec ({k}:Fin 6)))).natAbs={rhs} := by
+            fin_cases i
+          '''+''.join(f'  · exact cp301_{kind}_{k}_{i}\n' for i in range(19)))
+              rhs='0' if kind=='diff' else 'cp301Endpoint k i j'
+              parts.append(f'''private theorem cp301_{kind} (k : Fin 6) :
+              ∀ i j : Fin 19, (lookup (List.ofFn ((unit i {op} unit j)-vec k))).natAbs={rhs} := by
+            fin_cases k
+          '''+''.join(f'  · exact cp301_{kind}_{k}\n' for k in range(6)))
+          parts.append('''private theorem cp301_weight_eq (k : Fin 6) (x : Target 19) :
+              (lookup (residual k x)).natAbs=cp301Weight k x := by
+            rcases x with ⟨⟨i,j⟩,h⟩ | ⟨⟨i,j⟩,h⟩
+            · exact cp301_diff k i j
+            · exact cp301_plus k i j
+          
+          '''+opts+'''private theorem lookup_sum (k : Fin 6) : (∑ x : Target 19, (lookup (residual k x)).natAbs)=3134880 := by
+            simp_rw [cp301_weight_eq]
+            fin_cases k <;> decide +kernel''')
+          s=s.replace(old,'\n'.join(parts),1)
+          assert re.findall(r'^#print axioms (\S+)',before,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+          assert len(re.findall(r'^private theorem cp301_(?:diff|plus)_\d+_\d+ :',s,re.M))==228
+          p.write_text(s)
+          print('CP301 q39: endpoint weights, 228 exact bridge rows, six inexpensive final sums; no kernel certification')
+          PY
+
+      - name: CP309 consolidate duplicate q39 residual calculations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ39.lean')
+          s=p.read_text(); before=s
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 20000000 in\n'
+          # Preserve endpoint definition, representative coefficients, zero proof and all public statements.
+          start=s.index('private abbrev cp2984Class (l : List ℤ) : Prop :=')
+          stop=s.index('private theorem zero_dead',start)
+          # Remove the complete old coverage table, including its scoped options only.
+          prefix=s[:start]
+          chunk=s[start:stop]
+          # zero_dead has its own scoped options immediately preceding it; retain them.
+          z=re.search(r'(?:set_option [^\n]+ in\n)+\s*$',chunk)
+          tail=(z[0] if z else '')+s[stop:]
+          assert len(re.findall(r'^private theorem cp2984_(?:diff|plus)_\d+_\d+ :',chunk,re.M))==228
+          s=prefix+tail
+          a=s.index('private theorem cp301_diff_0_0 :')
+          # The first generated row begins after two scoped options.
+          assert s[a-len(opts):a]==opts
+          a-=len(opts)
+          b=s.index('private theorem lookup_sum (k : Fin 6)',a)
+          end=s.index('  fin_cases k <;> decide +kernel',b)+len('  fin_cases k <;> decide +kernel')
+          assert len(re.findall(r'^private theorem cp301_(?:diff|plus)_\d+_\d+ :',s[a:end],re.M))==228
+          parts=['''private abbrev cp309Weighted (l : List ℤ) (w : ℕ) : Prop :=
+            (w=0 ∧ ¬viable l 4 4) ∨
+            (w=28224 ∧ l.Perm repA) ∨
+            (w=122976 ∧ l.Perm repB) ∨
+            (w=14112 ∧ l.Perm repC)
+          
+          private theorem cp309_abs_of_weighted (l : List ℤ) (w : ℕ)
+              (h : cp309Weighted l w) : (scaledList l).natAbs=w := by
+            rcases h with ⟨hw,hd⟩ | ⟨hw,ha⟩ | ⟨hw,hb⟩ | ⟨hw,hc⟩
+            · rw [scaled_dead l hd,hw] <;> decide
+            · rw [scaled_perm l repA ha,rep_values.1,hw] <;> decide
+            · rw [scaled_perm l repB hb,rep_values.2.1,hw] <;> decide
+            · rw [scaled_perm l repC hc,rep_values.2.2,hw] <;> decide
+          ''']
+          for kind,op in [('diff','-'),('plus','+')]:
+              for k in range(6):
+                  for i in range(19):
+                      rhs='0' if kind=='diff' else f'(cp301Endpoint ({k}:Fin 6) ({i}:Fin 19) j)'
+                      parts.append(opts+f'''private theorem cp309_{kind}_{k}_{i} :
+              ∀ j : Fin 19, cp309Weighted (List.ofFn
+                ((unit ({i}:Fin 19) {op} unit j)-vec ({k}:Fin 6))) {rhs} := by
+            decide +kernel
+          ''')
+                  rhs='0' if kind=='diff' else f'(cp301Endpoint ({k}:Fin 6) i j)'
+                  parts.append(f'''private theorem cp309_{kind}_{k} (i : Fin 19) :
+              ∀ j : Fin 19, cp309Weighted (List.ofFn ((unit i {op} unit j)-vec ({k}:Fin 6))) {rhs} := by
+            fin_cases i
+          '''+''.join(f'  · exact cp309_{kind}_{k}_{i}\n' for i in range(19)))
+              rhs='0' if kind=='diff' else '(cp301Endpoint k i j)'
+              parts.append(f'''private theorem cp309_{kind} (k : Fin 6) :
+              ∀ i j : Fin 19, cp309Weighted (List.ofFn ((unit i {op} unit j)-vec k)) {rhs} := by
+            fin_cases k
+          '''+''.join(f'  · exact cp309_{kind}_{k}\n' for k in range(6)))
+          parts.append('''private theorem cp309_scaled_abs (k : Fin 6) (x : Target 19) :
+              (scaledList (residual k x)).natAbs=cp301Weight k x := by
+            apply cp309_abs_of_weighted
+            rcases x with ⟨⟨i,j⟩,h⟩ | ⟨⟨i,j⟩,h⟩
+            · exact cp309_diff k i j
+            · exact cp309_plus k i j
+          
+          '''+opts+'''private theorem cp309_sum (k : Fin 6) : (∑ x : Target 19, cp301Weight k x)=3134880 := by
+            fin_cases k <;> decide +kernel''')
+          s=s[:a]+'\n'.join(parts)+s[end:]
+          # Modify only the private calculation in vector_cost; retain its statement.
+          old='''  have he (x : Target 19) : |freeTrialCoeff 19 (code x-vec k)| = ((lookup (residual k x)).natAbs:ℝ)/19^4 := by
+              rw [free_scaled,show List.ofFn (code x-vec k)=residual k x from rfl,
+                lookup_correct _ (residual_table k x),abs_div,abs_int_cast,abs_of_pos (by norm_num : (0:ℝ)<19^4)]
+            simp_rw [he,←Finset.sum_div]
+            have hs : (∑ x : Target 19, ((lookup (residual k x)).natAbs:ℝ))=3134880 := by exact_mod_cast lookup_sum k'''
+          new='''  have he (x : Target 19) : |freeTrialCoeff 19 (code x-vec k)| = (cp301Weight k x:ℝ)/19^4 := by
+              rw [free_scaled,show List.ofFn (code x-vec k)=residual k x from rfl,
+                abs_div,abs_int_cast,abs_of_pos (by norm_num : (0:ℝ)<19^4),cp309_scaled_abs k x]
+            simp_rw [he,←Finset.sum_div]
+            have hs : (∑ x : Target 19, (cp301Weight k x:ℝ))=3134880 := by exact_mod_cast cp309_sum k'''
+          assert s.count(old)==1
+          s=s.replace(old,new,1)
+          assert re.findall(r'^#print axioms (\S+)',before,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
+          assert len(re.findall(r'^private theorem cp309_(?:diff|plus)_\d+_\d+ :',s,re.M))==228
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+          assert 'residual_table' not in s and 'lookup_sum' not in s
+          p.write_text(s)
+          print('CP309: one weighted residual table (228 rows), direct scaled coefficient proof, six endpoint sums; no Lean certification')
+          PY
+
+      - name: Checkout diagnostic q39 boundary script
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 55c1ca47812d382dbbdb26e285b2b26c3671a5bb
+          path: lean-ci/cp315
+          sparse-checkout: lean-archive/checkpoint-315/split315q39.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP315 split only interrupted q39 weighted computation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile lean-ci/cp315/lean-archive/checkpoint-315/split315q39.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          p=Path('lean-ci/cp315/lean-archive/checkpoint-315/split315q39.py')
+          raw=p.read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()=='e542c6fd94d4e0b81d1627d8cc43174ebf23f5fc'
+          s=raw.decode()
+          old='assert len(names)==372 and'
+          new='assert len(names)==438 and'
+          assert s.count(old)==1
+          t=s.replace(old,new,1)
+          assert t.replace(new,old,1)==s
+          compile(t,'cp344_integrate_q39','exec')
+          p.with_name('split344q39.py').write_text(t)
+          PY
+          python3 lean-ci/cp315/lean-archive/checkpoint-315/split344q39.py lean-ci/workspace | tee lean-ci-evidence/cp315-q39-split.log
+
+      - name: CP320 repair observed q39 Base elaboration errors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ39Base.lean')
+          s=p.read_text()
+          old=s
+          # interval_cases substitutes natural numerals, whose Int casts remain
+          # explicit in the target. Match those casts in the guard proof.
+          pat=r'\(((-?\d+)):ℤ\)\+\((\d+):ℤ\)-\((\d+):ℤ\)=0'
+          s,n=re.subn(pat,lambda m:f'({m[1]}:ℤ)+(({m[3]}:ℕ):ℤ)-(({m[4]}:ℕ):ℤ)=0',s)
+          assert n>=99,n
+          # The coverage theorem also exhausted the elaboration budget.
+          anchor='theorem extra_cover (v : V 6)'
+          assert s.count(anchor)==1
+          s=s.replace(anchor,'set_option maxRecDepth 100000 in\nset_option maxHeartbeats 100000000 in\n'+anchor,1)
+          assert re.findall(r'^#print axioms (\S+)',old,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+          p.write_text(s)
+          print('CP320 fixed explicit natural-to-integer casts in',n,'guards; scoped extra_cover resource budget; no kernel certification')
+          PY
+
+      - name: CP334 separate timed-out q39 Base into independent proof units
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp334-q39-split.log
+          from pathlib import Path
+          from collections import Counter
+          import sys,re,hashlib
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          p,=d.glob('Path*TripleQ39Base.lean'); stem=p.stem; ns='PathUAM.TripleQ39'
+          s=p.read_text(); assert hashlib.sha256(p.read_bytes()).hexdigest()=='b0543fcf163a81f4f62bdb6d3322b2d71f7e6beddff8248e323ca52421e80626'
+          pat=r'^#print axioms (\S+)[ \t]*$'; imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n'
+          a=s.index('/-- CRT inverse coordinates'); g=s.index('def scaledList '); t=s.index('private theorem cp29816Ways0 :')-len(opts); z=s.index('private theorem rep_values :'); e=s.index('\nend '+ns+'\n')
+          assert s[t:t+len(opts)]==opts and a<g<t<z<e
+          head=s[:a]; geometry=s[a:g]; core=s[g:t]; dag=s[t:z]; tail=s[z:e]
+          assert re.findall(pat,s,re.M)==[ns+'.extra_cover']
+          for name in ('scaled_perm','repA','repB','repC','lookup'):
+              pattern=r'(?m)^private (def|theorem) '+name+r'\b'; core,n=re.subn(pattern,r'\1 '+name,core); assert n==1
+          matches=list(re.finditer(r'(?m)^private theorem (cp29816(?:Ways\d+|Rep[ABC])) :',dag))
+          names=[m[1] for m in matches]; assert len(names)==84 and len(set(names))==84
+          assert [n for n in names if 'Ways' in n]==['cp29816Ways'+str(i) for i in range(81)]
+          starts=[m.start()-len(opts) for m in matches]; assert starts[0]==0 and all(dag[i:i+len(opts)]==opts for i in starts)
+          pieces=[dag[i:j] for i,j in zip(starts,starts[1:]+[len(dag)])]
+          assert ''.join(pieces)==dag
+          seen=set()
+          for name,body in zip(names,pieces):
+              refs=set(re.findall(r'\bcp29816(?:Ways\d+|Rep[ABC])\b',body)); assert refs-{name}<=seen,(name,refs-seen-{name}); seen.add(name)
+          def imports(t,mods): return ''.join('import PathUAM.'+n+'\n' for n in mods)+t
+          def finish(t,ts): return t.rstrip()+'\n\nend '+ns+'\n'+''.join('#print axioms '+ns+'.'+n+'\n' for n in ts)
+          geom=stem+'Geometry'; co=stem+'Arithmetic'; new={geom:finish(head+geometry,['extra_cover']),co:finish(head+core,['free_scaled','scaled_dead','scaled_perm'])}
+          prev=co; mods=[]
+          for j in range(0,len(pieces),8):
+              mod=stem+'Ways'+str(j//8).zfill(2); mods.append(mod)
+              body=''.join(x.replace('private theorem cp29816','theorem cp29816',1) for x in pieces[j:j+8])
+              new[mod]=finish(imports(head,[prev])+body,names[j:j+8]); prev=mod
+          updated=finish(imports(head,[geom,prev])+tail,['cp309_abs_of_weighted','zero_dead'])
+          rows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]; original=Counter(t for _,t in rows)
+          assert [(n,t) for n,t in rows if n==stem]==[(stem,ns+'.extra_cover')]
+          rows=[(geom if n==stem else n,t) for n,t in rows]
+          extra=[(n,t) for n,src in {**new,stem:updated}.items() for t in re.findall(pat,src,re.M) if t!=ns+'.extra_cover']
+          assert len(extra)==89 and len(set(t for _,t in rows+extra))==len(rows)+len(extra)
+          oldroot=root.read_text(); guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert not any((d/(n+'.lean')).exists() for n in new)
+          assert all(not re.search(guard,t,re.M) for t in [updated,*new.values()])
+          assert Counter(t for _,t in rows)==original
+          for n,t in new.items(): (d/(n+'.lean')).write_text(t)
+          p.write_text(updated)
+          last=list(re.finditer(imp,oldroot,re.M))[-1].end(); root.write_text(oldroot[:last]+''.join('\nimport PathUAM.'+n for n in new)+oldroot[last:]+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra))
+          audit.write_text(''.join(n+' '+t+'\n' for n,t in rows+extra))
+          assert set(re.findall(imp,root.read_text(),re.M))=={f.stem for f in d.glob('*.lean')}=={n for n,t in rows+extra}
+          assert Counter(re.findall(pat,root.read_text(),re.M))==Counter(re.findall(pat,oldroot,re.M))+Counter(t for _,t in extra)
+          print('CP334 q39: geometry independent; arithmetic core +',len(mods),'DAG blocks; 89 diagnostic names, original extra_cover unchanged')
+          PY
+
+      - name: CP335 decompose q39 geometry into six concrete axis checks and Fits
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp335-geometry.log
+          from pathlib import Path
+          from collections import Counter
+          import re,hashlib
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          p,=d.glob('Path*TripleQ39BaseGeometry.lean'); stem=p.stem; ns='PathUAM.TripleQ39'
+          s=p.read_text()
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='5b0dad8eecac5cda85e71dc7614377d0220094833076f2afce9f40a9797ab007'
+          pat=r'^#print axioms (\S+)[ \t]*$'; imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          start=s.index('/-- CRT inverse coordinates')
+          a=s.index('set_option maxRecDepth 100000 in',start)
+          b=s.index('private theorem vector_fits',a)
+          c=s.index('/-- No outside triple',b)
+          head=s[:start]; defs=s[start:a]
+          assert defs.count('private theorem center_one')==defs.count('private theorem outside_one')==1
+          defs=defs.replace('private theorem center_one','theorem center_one').replace('private theorem outside_one','theorem outside_one')
+          v=s[a:b]; anchor='private theorem vector_axes (k : Fin 6) :'
+          assert v.count(anchor)==1
+          prop=v.split(anchor,1)[1].split(' := by',1)[0].strip()
+          assert prop.startswith('Centered 19 1 6 1')
+          origbody=v.split(' := by',1)[1]
+          assert origbody.count('revert k')==3
+          def imports(t,mods): return ''.join('import PathUAM.'+m+'\n' for m in mods)+t
+          def finish(t,names): return t.rstrip()+'\n\nend '+ns+'\n'+''.join('#print axioms '+ns+'.'+x+'\n' for x in names)
+          base=stem+'Defs'; modules=[stem+'Axis'+str(k) for k in range(6)]
+          new={base:finish(head+defs,['center_one','outside_one'])}
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n'
+          for k,m in enumerate(modules):
+              term=f'({k}:Fin 6)'
+              pr=re.sub(r'\bk\b',term,prop)
+              body=opts+f'theorem cp335_axis_{k} : '+pr+' := by\n  refine ⟨⟨?_,?_⟩,?_,?_⟩\n  · intro j hj; simp [Nat.mod_one]\n  · decide +kernel\n  · decide +kernel\n  · decide +kernel\n'
+              new[m]=finish(imports(head,[base])+body,['cp335_axis_'+str(k)])
+          fit=stem+'Fits'
+          new[fit]=finish(imports(head,[base,*modules])+opts+'theorem vector_axes (k : Fin 6) : '+prop+' := by\n  fin_cases k\n'+''.join(f'  · exact cp335_axis_{k}\n' for k in range(6))+'\n'+s[b:c].replace('private theorem vector_fits','theorem vector_fits',1),['vector_axes','vector_fits'])
+          updated=imports(head,[base,fit])+s[c:]
+          assert re.findall(pat,updated,re.M)==re.findall(pat,s,re.M)==[ns+'.extra_cover']
+          rows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          extra=[(m,t) for m,src in new.items() for t in re.findall(pat,src,re.M)]
+          assert len(extra)==10 and len(new)==8
+          assert len(set(t for _,t in rows+extra))==len(rows)+len(extra)
+          assert not any((d/(m+'.lean')).exists() for m in new)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,t,re.M) for t in [updated,*new.values()])
+          oldroot=root.read_text()
+          for m,t in new.items(): (d/(m+'.lean')).write_text(t)
+          p.write_text(updated)
+          last=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          root.write_text(oldroot[:last]+''.join('\nimport PathUAM.'+m for m in new)+oldroot[last:]+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra))
+          audit.write_text(''.join(m+' '+t+'\n' for m,t in rows+extra))
+          assert set(re.findall(imp,root.read_text(),re.M))=={f.stem for f in d.glob('*.lean')}=={m for m,t in rows+extra}
+          assert Counter(re.findall(pat,root.read_text(),re.M))==Counter(re.findall(pat,oldroot,re.M))+Counter(t for _,t in extra)
+          print('CP335 q39 Geometry: six concrete axis certificates, shared definitions, Fits readout; original extra_cover body byte-identical')
+          PY
+
+      - name: CP336 reduce elaboration in the sole remaining q39 geometry theorem
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp336-geometry.log
+          from pathlib import Path
+          import hashlib,re
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ39BaseGeometry.lean')
+          s=p.read_text()
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='28fa41ea19d3309487f226fc1c79f4c5965894e8c10ae5dad0a826ce29981a9a'
+          a=s.index('set_option maxRecDepth 100000 in\nset_option maxHeartbeats 100000000 in\ntheorem extra_cover')
+          b=s.index('\nend PathUAM.TripleQ39',a)
+          old=s[a:b]
+          assert old.count('theorem extra_cover (v : V 6) (hv : v∈extras 6) : ∃ k : Fin 6, v=vec k := by')==1
+          new='''attribute [local irreducible] extras vec
+          set_option linter.constructorNameAsVariable false in
+          set_option maxRecDepth 100000 in
+          set_option maxHeartbeats 10000000 in
+          set_option diagnostics true in
+          theorem extra_cover (v : V 6) (hv : v∈extras 6) : ∃ k : Fin 6, v=vec k := by
+            have hc := extra_codes 6 v (by decide) (by decide) hv
+            clear hv
+            rcases hc with h|h|h
+            · obtain ⟨k,hk⟩ := h.2
+              clear h
+              rcases k with k|k
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout ho
+                omega
+              · have hf := vector_fits k
+                exact ⟨k,fits_unique 6 6 (by decide) (-1) (oneAxis k 0) none 0 _ _ hk hf⟩
+            · obtain ⟨k,hk⟩ := h.2.2
+              clear h
+              rcases k with ⟨k,r⟩|r
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout ho
+                omega
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout
+                have h1 : g=1 := by
+                  clear ho
+                  omega
+                subst g
+                have hh := ho r
+                rw [outside_one] at hh
+                norm_num at hh
+            · obtain ⟨k,hk⟩ := h.2.2
+              clear h
+              obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+              clear hcent hA hB hout ho
+              omega
+          '''
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==['PathUAM.TripleQ39.extra_cover']
+          prefix=s[:a]
+          doc=prefix.rfind('/-- No outside triple')
+          assert doc>=0 and prefix[doc:].rstrip().endswith('-/')
+          attr='attribute [local irreducible] extras vec\n'
+          assert new.startswith(attr)
+          # Lean doc comments must precede a declaration, not a scoped command.
+          ordinary=prefix[doc:].replace('/-- No outside triple','/- No outside triple',1)
+          assert ordinary!=prefix[doc:] and ordinary.rstrip().endswith('-/')
+          t=prefix[:doc]+attr+ordinary+new[len(attr):]+s[b:]
+          assert re.findall(r'^#print axioms (\S+)',t,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+          p.write_text(t)
+          print('CP336 q39 Geometry candidate: explicit dispatch, clear unused complex hypotheses before omega, local opacity and bounded diagnostics')
+          PY
+
+      - name: CP340 split timed-out final q39 classification into finite sums and readouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp340-q39-readout.log
+          from pathlib import Path
+          from collections import Counter
+          import re,hashlib
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          p,=d.glob('Path*TripleQ39.lean'); stem=p.stem; ns='PathUAM.TripleQ39'
+          s=p.read_text(); assert hashlib.sha256(p.read_bytes()).hexdigest()=='e818bc4ee9d79dc74dfff500e37793b4736f280cc4d1ea3b6e30a5d33499bc09'
+          pat=r'^#print axioms (\S+)[ \t]*$'; imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          a=s.index('private theorem cp309_diff ('); b=s.index('set_option maxRecDepth 100000 in',a); c=s.index('private theorem abs_int_cast',b)
+          v=s.index('/-- Only three residual',c); o=s.index('/-- The six explicit',v); u=s.index('/-- A positive time law',o); e=s.index('\nend '+ns,u)
+          assert a<b<c<v<o<u<e
+          head=s[:a]
+          # Scope linter setting and opacity only in NEW readout units, not frozen dependencies.
+          head+='set_option linter.constructorNameAsVariable false\n'
+          def imports(t,mods): return ''.join('import PathUAM.'+m+'\n' for m in mods)+t
+          def finish(t,names): return t.rstrip()+'\n\nend '+ns+'\n'+''.join('#print axioms '+ns+'.'+n+'\n' for n in names)
+          old=s[b:c]; assert 'fin_cases k <;> decide +kernel' in old
+          new={}; sums=[]
+          for k in range(6):
+              m=stem+'EndpointSum'+str(k); name='cp340_sum_'+str(k); sums.append(m)
+              # Each equality is exactly one of the original six finite goals.
+              body=f'theorem {name} : (∑ x : Target 19, cp301Weight ({k}:Fin 6) x)=3134880 := by\n  decide +kernel\n'
+              new[m]=finish(head+body,[name])
+          helper=stem+'CostHelpers'
+          body=s[a:b].replace('private theorem cp309_scaled_abs','theorem cp309_scaled_abs',1)
+          body+='theorem cp309_sum (k : Fin 6) : (∑ x : Target 19, cp301Weight k x)=3134880 := by\n  fin_cases k\n'+''.join(f'  · exact cp340_sum_{k}\n' for k in range(6))+'\n'
+          body+=s[c:v].replace('private theorem abs_int_cast','theorem abs_int_cast',1)
+          new[helper]=finish(imports(head,sums)+body,['cp309_scaled_abs','cp309_sum','abs_int_cast'])
+          cost=stem+'Cost'; bound=stem+'Bound'
+          new[cost]=finish(imports(head,[helper])+s[v:o].replace('/-- Only three residual','/- Only three residual',1),['vector_cost'])
+          new[bound]=finish(imports(head,[cost])+'attribute [local irreducible] extras vec relationCost\n'+s[o:u].replace('/-- The six explicit','/- The six explicit',1),['ordinary_bound'])
+          updated=finish(imports(head,[bound])+'attribute [local irreducible] ordinaryError\n'+s[u:e].replace('/-- A positive time law','/- A positive time law',1),['uniform_thirty_eight'])
+          orig=re.findall(pat,s,re.M); assert orig==[ns+'.'+x for x in ('vector_cost','ordinary_bound','uniform_thirty_eight')]
+          rows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          owners={ns+'.vector_cost':cost,ns+'.ordinary_bound':bound}
+          aa=[(owners.get(t,n),t) for n,t in rows]
+          extra=[(m,t) for m,src in new.items() for t in re.findall(pat,src,re.M) if t not in orig]
+          assert len(new)==9 and len(extra)==9
+          assert Counter(t for _,t in aa)==Counter(t for _,t in rows)
+          assert len(set(t for _,t in aa+extra))==len(aa)+len(extra)
+          assert not any((d/(m+'.lean')).exists() for m in new)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,t,re.M) for t in [updated,*new.values()])
+          oldroot=root.read_text(); last=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          rr=oldroot[:last]+''.join('\nimport PathUAM.'+m for m in new)+oldroot[last:]+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra)
+          for m,t in new.items(): (d/(m+'.lean')).write_text(t)
+          p.write_text(updated); root.write_text(rr); audit.write_text(''.join(m+' '+t+'\n' for m,t in aa+extra))
+          assert set(re.findall(imp,rr,re.M))=={f.stem for f in d.glob('*.lean')}=={m for m,t in aa+extra}
+          assert Counter(re.findall(pat,rr,re.M))==Counter(re.findall(pat,oldroot,re.M))+Counter(t for _,t in extra)
+          print('CP340 isolate six endpoint sums, helper, vector cost and ordinary bound; original three statements retained')
+          PY
+
+      - name: CP341 isolate final q39 scalar budget and bound elaboration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp341-q39-final.log
+          from pathlib import Path
+          from collections import Counter
+          import re,hashlib
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          p,=d.glob('Path*TripleQ39.lean'); stem=p.stem; ns='PathUAM.TripleQ39'
+          s=p.read_text()
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='a4deae176d01a6eee33262db1861de9b76fc74fda682f01747bccdf729b15520'
+          for suffix,digest in [
+              ('Cost','90ee581992ef7690cf7d78a62a4fb04346552f0e08515876c009c35ad3215cf9'),
+              ('Bound','11e801634ecfef0420216bd322cfcaf1d906abd1afbee60bb160bde3a612911a')]:
+              assert hashlib.sha256((d/(stem+suffix+'.lean')).read_bytes()).hexdigest()==digest
+          pat=r'^#print axioms (\S+)[ \t]*$'; imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          a=s.index('attribute [local irreducible] ordinaryError'); head=s[:a]
+          assert s.count('  linarith [ordinary_bound]')==1
+          def finish(t,names): return t.rstrip()+'\n\nend '+ns+'\n'+''.join('#print axioms '+ns+'.'+n+'\n' for n in names)
+          diff=stem+'DifferenceReadout'; slack=stem+'SlackReadout'
+          parts={}
+          parts[diff]=finish(head+'''attribute [local irreducible] differenceError baseError
+          set_option maxHeartbeats 3000000 in
+          set_option diagnostics true in
+          theorem cp341_difference_bound : differenceError 6 ≤ baseError 6 := by
+            have h5 : ¬5∣2*(3*6+1)+1 := by decide
+            have h7 : ¬7∣2*(3*6+1)+1 := by decide
+            obtain ⟨hU,hW⟩ := target_counts 6 (by decide) h5 h7
+            exact difference_bound_of_counts 6 (by decide) h5 h7 hU hW
+          ''',['cp341_difference_bound'])
+          parts[slack]=finish(head+'''set_option maxHeartbeats 3000000 in
+          set_option diagnostics true in
+          theorem cp341_slack :
+              TripleFinalBudget.normalizer 6-TripleFinalBudget.mass 6-baseError 6=(43992161:ℝ)/130321 := by
+            rw [slack_identity]
+            change Positivity.oddSlack (6:ℝ)/(19:ℝ)^4=(43992161:ℝ)/130321
+            norm_num [Positivity.oddSlack]
+          ''',['cp341_slack'])
+          body='''attribute [local irreducible] ordinaryError differenceError baseError
+          attribute [local irreducible] TripleFinalBudget.normalizer TripleFinalBudget.mass
+          set_option maxHeartbeats 3000000 in
+          set_option diagnostics true in
+          theorem uniform_thirty_eight : Walk.UniformAverageMixing 38 := by
+            have h5 : ¬5∣2*(3*6+1)+1 := by decide
+            have h7 : ¬7∣2*(3*6+1)+1 := by decide
+            apply TripleReadout.uniform_of_trial_budget 6 h5 h7 (TripleFinalBudget.normalizer 6) (TripleFinalBudget.normalizer_pos 6 (by decide))
+            rw [error_decomposition,physical_mass 6 (by decide) h5 h7]
+            linarith only [cp341_difference_bound, cp341_slack, ordinary_bound]
+          '''
+          updated=finish(''.join('import PathUAM.'+m+'\n' for m in parts)+head+body,['uniform_thirty_eight'])
+          assert re.findall(pat,updated,re.M)==re.findall(pat,s,re.M)==[ns+'.uniform_thirty_eight']
+          rows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          extra=[(m,t) for m,src in parts.items() for t in re.findall(pat,src,re.M)]
+          assert len(parts)==len(extra)==2 and len(set(t for _,t in rows+extra))==len(rows)+len(extra)
+          assert not any((d/(m+'.lean')).exists() for m in parts)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,t,re.M) for t in [updated,*parts.values()])
+          oldroot=root.read_text(); last=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          rr=oldroot[:last]+''.join('\nimport PathUAM.'+m for m in parts)+oldroot[last:]+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra)
+          for m,t in parts.items(): (d/(m+'.lean')).write_text(t)
+          p.write_text(updated); root.write_text(rr); audit.write_text(''.join(m+' '+t+'\n' for m,t in rows+extra))
+          assert set(re.findall(imp,rr,re.M))=={f.stem for f in d.glob('*.lean')}=={m for m,t in rows+extra}
+          assert Counter(re.findall(pat,rr,re.M))==Counter(re.findall(pat,oldroot,re.M))+Counter(t for _,t in extra)
+          print('CP341 isolate specialized difference and slack readouts; final linarith only three scalar premises; frozen cost/bound hashes matched')
+          PY
+
+      - name: Checkout actual certified q39 source hash inventory
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 0915285639ab32a03e5158f85d0fae65a607a5ca
+          path: lean-ci/cp342
+          sparse-checkout: lean-archive/checkpoint-342/q39-frozen-hashes.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP344 verify exact q39 source integration and original target projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp344-q39-integration.log
+          from pathlib import Path
+          from collections import Counter
+          import re,json,hashlib
+          w=Path('lean-ci/workspace')
+          original=json.loads(Path('lean-ci-evidence/final-original-inventory.json').read_text())
+          prior=json.loads(Path('lean-ci-evidence/cp326-integrated-source-hashes.json').read_text())
+          expected=json.loads(Path('lean-ci/cp342/lean-archive/checkpoint-342/q39-frozen-hashes.json').read_text())
+          assert len(expected)==40
+          d=w/'PathUAM'; sources={p.stem:p for p in d.glob('*.lean')}
+          q39={p.stem.split('TripleQ39',1)[1]:p for p in d.glob('Path*TripleQ39*.lean')}
+          assert set(q39)==set(expected)
+          for suffix,p in q39.items():
+              actual=hashlib.sha256(p.read_bytes()).hexdigest()
+              assert actual==expected[suffix],(p.name,actual,expected[suffix])
+          for name,h in prior.items():
+              if name in ('PathUAM.lean','audit-targets.txt') or 'TripleQ39' in name: continue
+              assert hashlib.sha256((w/name).read_bytes()).hexdigest()==h,('unrelated source changed',name)
+          root=(w/'PathUAM.lean').read_text(encoding='utf-8-sig')
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'; pat=r'^#print axioms (\S+)[ \t]*$'
+          rnames=re.findall(imp,root,re.M)
+          assert len(rnames)==len(set(rnames))==len(sources)==470
+          assert set(rnames)==set(sources)
+          rows=[tuple(l.split()) for l in (w/'audit-targets.txt').read_text().splitlines() if l.strip()]
+          owners={t:n for n,t in rows}; orig=set(original['module_targets'])
+          root_targets=re.findall(pat,root,re.M); oldroot=set(original['root_targets'])
+          assert len(rows)==len(owners)==8674 and len(root_targets)==len(set(root_targets))==8701
+          assert orig<=set(owners) and oldroot<=set(root_targets)
+          extra=set(owners)-orig
+          assert len(extra)==122 and set(root_targets)-oldroot==extra
+          assert all(t.startswith('PathUAM.TripleQ39.') and 'TripleQ39' in owners[t] for t in extra)
+          assert set(root_targets)-set(owners)==set(original['root_extra_targets'])
+          assert set(owners.values())==set(sources)
+          for n,p in sources.items():
+              ts=re.findall(pat,p.read_text(),re.M)
+              wanted=[t for m,t in rows if m==n]
+              resolved=[]
+              for t in ts:
+                  matches=[x for x in wanted if x==t or x.endswith('.'+t)]
+                  assert len(matches)==1,(n,t,matches)
+                  resolved.append(matches[0])
+              assert Counter(resolved)==Counter(wanted),(n,ts,wanted)
+          deps={n:set(re.findall(imp,p.read_text(),re.M)) for n,p in sources.items()}
+          pending=set(sources); done=set()
+          while pending:
+              ready={n for n in pending if deps[n]<=done}
+              assert ready,('cycle or missing dependency',sorted(pending))
+              pending-=ready; done|=ready
+          report={str(p.relative_to(w)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(sources.values())+[w/x for x in ('PathUAM.lean','audit-targets.txt','lean-toolchain','lake-manifest.json','lakefile.toml')]}
+          Path('lean-ci-evidence/cp344-integrated-source-hashes.json').write_text(json.dumps(report,indent=2)+'\n')
+          Path('lean-ci-evidence/cp344-original-projection.json').write_text(json.dumps({'original_module_targets':sorted(orig),'original_root_targets':sorted(oldroot),'diagnostic_targets':sorted(extra),'actual_owners':owners},indent=2,sort_keys=True)+'\n')
+          print('CP344 exact forty q39 source hashes matched; other prior source files unchanged; 470 units; 8552/8579 original targets retained plus 122 q39 diagnostic targets; no Lean certification')
+          PY
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -1734,6 +2360,9 @@ jobs:
             lean-ci-evidence/final-source-hashes.json
             lean-ci-evidence/cp326-integration.log
             lean-ci-evidence/cp326-integrated-source-hashes.json
+            lean-ci-evidence/cp344-integrated-source-hashes.json
+            lean-ci-evidence/cp344-original-projection.json
+            lean-ci-evidence/cp344-q39-integration.log
             lean-ci-evidence/checkpoint238-repair.log
             lean-ci-evidence/checkpoint247-repair.log
             lean-ci-evidence/checkpoint253-repair.log
