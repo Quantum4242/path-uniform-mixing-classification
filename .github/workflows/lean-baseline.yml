@@ -1,4 +1,4 @@
-name: Lean CP337 q80 repair final readout naming linter
+name: Lean CP337 shared-cache q98b0 and q100b1 Cover Pos batch
 
 on:
   push:
@@ -21,8 +21,8 @@ jobs:
       matrix:
         include:
           - group: q80
-            sectors: "80:0 80:1"
-            targets: "PathEvenFiniteGapQ80B0 PathEvenFiniteGapQ80B1"
+            sectors: "80:0 80:1 98:0 100:1"
+            targets: "PathEvenFiniteGapQ98B0Cover PathEvenFiniteGapQ98B0Pos PathEvenFiniteGapQ100B1Cover PathEvenFiniteGapQ100B1Pos"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1379,7 +1379,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==369 and len(audit)==8394
+          assert len(names)==377 and len(audit)==8394
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1560,6 +1560,35 @@ jobs:
               print('CP337 unchanged wrapper proof',p.stem,hashlib.sha256(p.read_bytes()).hexdigest())
           PY
 
+      - name: Checkout pinned CP336 coverage and CP334 positivity generators
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: c3e64e15934db53331c6b5a1cda8a2e93f57f925
+          path: lean-ci/cp336
+          sparse-checkout: |
+            lean-archive/checkpoint-223/finite-reconstruction.json
+            lean-archive/checkpoint-229/exact-gap-moments.json
+            lean-archive/checkpoint-331/repair331q80b1.py
+            lean-archive/checkpoint-333/repair333q80cover.py
+            lean-archive/checkpoint-334
+            lean-archive/checkpoint-336
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP337 instantiate only unfinished q98b0 and q100b1 Cover and Pos
+        shell: bash
+        run: |
+          set -euo pipefail
+          a=lean-ci/cp336/lean-archive
+          python3 -m py_compile "$a/checkpoint-336/generate336cover.py" "$a/checkpoint-334/generate334pos.py"
+          for pair in 98:0 100:1; do
+            q="${pair%:*}"
+            b="${pair#*:}"
+            python3 "$a/checkpoint-336/generate336cover.py" lean-ci/workspace "$a" "$q" "$b" | tee -a lean-ci-evidence/cp337-finite-batch.log
+            python3 "$a/checkpoint-334/generate334pos.py" lean-ci/workspace "$a" "$q" "$b" | tee -a lean-ci-evidence/cp337-finite-batch.log
+          done
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1611,6 +1640,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
+            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49207784271-1-
             cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49205951865-1-s1
 
       - name: Report persisted development checkpoint selection
@@ -1635,7 +1665,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1657,7 +1687,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1679,7 +1709,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1701,7 +1731,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1723,7 +1753,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1745,7 +1775,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 7200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 120 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1780,6 +1810,11 @@ jobs:
             lean-ci/workspace/audit/PathEvenFiniteGapQ80B1Coeff.*
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp334-cover-blocks.log
+            lean-ci-evidence/cp337-finite-batch.log
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ98B0*.lean
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ100B1*.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ98B0*.*
+            lean-ci/workspace/audit/PathEvenFiniteGapQ100B1*.*
           if-no-files-found: warn
 
       - name: Upload checkpoint-126 candidate evidence
