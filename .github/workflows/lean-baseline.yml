@@ -1,4 +1,4 @@
-name: Lean CP346 integrate certified q80 and q98/q100 cores into final baseline
+name: Lean CP349 integrate exact certified odd and grid sources and final wrappers
 
 on:
   push:
@@ -2559,6 +2559,139 @@ jobs:
           print('CP346 source-only integration:',len(sources),'units;',len(matched),'exact source matches from successful shared-lane modules;',len(extra),'diagnostic names; original 8552/8579 preserved; no new Lean certification')
           PY
 
+      - name: Download pinned CP349 odd proof evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: pathuam-q39-base-diagnostic-49254221112-1
+          run-id: 49254221112
+          github-token: ${{ github.token }}
+          path: lean-ci/cp349-odd
+
+      - name: Download pinned CP349 cases0 proof evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: pathuam-cp322-cases0-development-49256107807-1
+          run-id: 49256107807
+          github-token: ${{ github.token }}
+          path: lean-ci/cp349-cases0
+
+      - name: Download pinned CP349 cases1 proof evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: pathuam-shared-recovery-q70b0-49248701469-1
+          run-id: 49248701469
+          github-token: ${{ github.token }}
+          path: lean-ci/cp349-cases1
+
+      - name: Download pinned CP349 shared proof evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: pathuam-shared-recovery-q80-49218235236-1
+          run-id: 49218235236
+          github-token: ${{ github.token }}
+          path: lean-ci/cp349-shared
+
+      - name: CP349 import exact certified odd and grid readout sources, reconcile declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp349-integration.log
+          from pathlib import Path
+          from collections import Counter
+          import re,json,hashlib
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'
+          original=json.loads(Path('lean-ci-evidence/final-original-inventory.json').read_text())
+          orig=set(original['module_targets'])
+          rows=[l.split() for l in (w/'audit-targets.txt').read_text().splitlines() if l.strip()]
+          owners={t:n for n,t in rows}
+          assert len(owners)==len(rows) and len(orig)==8552
+          pat=r'^#print axioms (\S+)[ \t]*$'; imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          before={p.stem:h(p) for p in d.glob('*.lean')}
+          allowed={'propext','Classical.choice','Quot.sound'}
+          pinned={
+            'TripleQ33Envelope':'3cf713a146414947890462cc8c1af2d42875643fd71264efda6352d4212b4375',
+            'TripleQ33Readout':'d151dc12dc0ef4c14d5ffc5febbea09f42d83eacbc3a32b4730605875d906d09',
+            'TripleQ9':'688d64ced568e0495e5ac89b3e5aa76144675090642e4e4540594eeb57925b48',
+            'PathEvenFiniteGapQ98B0':'86074a70b7738ca4a8da838d6024ce840f0325d5d255a075525da887c36dcfac',
+            'PathEvenFiniteGapQ98B1':'b319e6d4cd5f954d9b841dc464358b2e9454a7ccfd5b2056fec82ccb53ecd29f',
+            'PathEvenFiniteGapQ100B1':'ed7d03b08609632b0aa2cf87cdb6710d0e639c207830292b96941ba6e95616a0'}
+          matched={}; delta={}; deferred={}
+          def lookup(k,stem):
+              base=Path('lean-ci/cp349-'+k)
+              candidates=list(base.rglob(stem+'.lean'))
+              if not candidates:
+                  candidates=list(base.rglob('*'+stem+'.lean'))
+              p,=candidates
+              art=p.parent.parent
+              status=json.loads((art/'audit/status.json').read_text())
+              assert status[p.stem]['status']=='passed',(k,p.stem,status.get(p.stem))
+              raw=art/'audit'/(p.stem+'.raw.txt')
+              report=raw.read_text()
+              axioms=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",report,re.S)
+              assert axioms and all({x.strip() for x in a.split(',') if x.strip()}<=allowed for _,a in axioms),p.stem
+              names={n for n,a in axioms}
+              assert len(names)==len(axioms) and len(names)==status[p.stem]['audited'],p.stem
+              assert 'sorryAx' not in report and 'declaration uses' not in report
+              if stem in pinned: assert h(p)==pinned[stem],(stem,h(p))
+              log=art/'audit'/(p.stem+'.log')
+              if log.exists() and 'sha256=' in log.read_text():
+                  assert 'sha256='+h(p) in log.read_text(),p.stem
+              return p,names,raw
+          def check(k,stem,transfer=True,increment=False):
+              p,names,raw=lookup(k,stem)
+              actual=names&orig
+              assert actual,p.stem
+              for n in actual:
+                  assert n in owners
+              data={'module':p.stem,'source_sha256':h(p),'raw_sha256':h(raw),'names':sorted(actual),'artifact':k}
+              if increment:
+                  for n in actual:
+                      assert n not in delta,n
+                      delta[n]=data
+              if not transfer:
+                  deferred[stem]=data;return
+              target=d/p.name
+              assert target.exists(),p.name
+              wanted={t for t,n in owners.items() if n==p.stem}
+              assert names==wanted,(p.stem,sorted(names-wanted),sorted(wanted-names))
+              assert 'TripleQ39' not in p.stem
+              s=p.read_text()
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M),p.stem
+              resolved=[]
+              for t in re.findall(pat,s,re.M):
+                  a=[n for n in wanted if n==t or n.endswith('.'+t)]
+                  assert len(a)==1,(p.stem,t)
+                  resolved+=a
+              assert Counter(resolved)==Counter(wanted),p.stem
+              assert set(re.findall(imp,s,re.M))<=set(before),p.stem
+              target.write_bytes(p.read_bytes())
+              assert h(target)==h(p)
+              matched[stem]=data
+          for n in ('TripleQ33Envelope','TripleQ33Readout','TripleQ9','PathGridPartI','PathGridPartII','PathOddClassification','PathOddGridClassification'):
+              check('odd',n,increment=n in ('PathGridPartII','PathOddClassification','PathOddGridClassification'))
+          check('cases0','PathGridFiniteEvenCases0',increment=True)
+          check('cases1','PathEvenFiniteGapCases1',transfer=False,increment=True)
+          for n in ('PathEvenFiniteGapQ98B0','PathEvenFiniteGapQ98B1','PathEvenFiniteGapQ100B1'):
+              check('shared',n)
+          assert len(delta)==17,len(delta)
+          after={p.stem:h(p) for p in d.glob('*.lean')}
+          assert set(after)==set(before)
+          changed={n for n in before if before[n]!=after[n]}
+          assert changed<={v['module'] for v in matched.values()}
+          assert all(before[n]==after[n] for n in before if 'TripleQ39' in n)
+          deps={p.stem:set(re.findall(imp,p.read_text(),re.M)) for p in d.glob('*.lean')}
+          remaining=set(deps); done=set()
+          while remaining:
+              ready={n for n in remaining if deps[n]<=done}
+              assert ready,('cycle or missing imports',sorted(remaining))
+              remaining-=ready;done|=ready
+          out=Path('lean-ci-evidence')
+          (out/'cp349-declaration-delta.json').write_text(json.dumps(delta,indent=2,sort_keys=True)+'\n')
+          (out/'cp349-source-integration.json').write_text(json.dumps({'matched':matched,'deferred':deferred,'changed':sorted(changed),'source_hashes':after},indent=2,sort_keys=True)+'\n')
+          print('CP349:',len(matched),'exact certified source modules integrated;',len(delta),'distinct original candidate incremental audit names; no fresh certification')
+          PY
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -2739,6 +2872,9 @@ jobs:
             lean-ci-evidence/cp346-integrated-source-hashes.json
             lean-ci-evidence/cp346-certified-source-projection.json
             lean-ci-evidence/cp346-integration.log
+            lean-ci-evidence/cp349-integration.log
+            lean-ci-evidence/cp349-declaration-delta.json
+            lean-ci-evidence/cp349-source-integration.json
             lean-ci-evidence/cp344-q39-integration.log
             lean-ci-evidence/checkpoint238-repair.log
             lean-ci-evidence/checkpoint247-repair.log
