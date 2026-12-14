@@ -2179,6 +2179,19 @@ jobs:
           s=s.replace('  linarith only [hl,hpos]','''  rw [add_comm _ (ordinaryCorrection z), ← add_assoc]
             exact lt_of_lt_of_le hpos hl''')
           s=s.replace('theorem uniform_thirty_two','set_option maxRecDepth 4096 in\nset_option maxHeartbeats 1000000 in\ntheorem uniform_thirty_two').replace('  apply TripleReadout.uniform_of_nonnegative_numerator','  exact TripleReadout.uniform_of_nonnegative_numerator').replace('  intro z\n  exact (numerator_pos z).le','    (fun z => (numerator_pos z).le)')
+          s=s.replace('set_option maxRecDepth 4096 in\nset_option maxHeartbeats 1000000 in\ntheorem uniform_thirty_two', '''private theorem uniform_at_dim (m : ℕ) (hm : m = 3*5+1)
+              (F : C(H m, ℝ))
+              (hp : ∀ z : H m, 0 < Correction.numerator (expectation m) F moment
+                (normalizer 5) (pathTarget m) z) :
+              Walk.UniformAverageMixing (2*m) := by
+            subst m
+            exact TripleReadout.uniform_of_nonnegative_numerator 5 h5 h7 F (normalizer 5)
+              (normalizer_pos 5 (by decide)) (fun z => le_of_lt (hp z))
+
+          theorem uniform_thirty_two''')
+          a=s.index('  exact TripleReadout.uniform_of_nonnegative_numerator',s.index('theorem uniform_thirty_two'))
+          b=s.index('\nend PathUAM.TripleQ33Readout',a)
+          s=s[:a]+'  exact uniform_at_dim 16 rfl (trial 16) numerator_pos\n'+s[b:]
           assert re.findall(r'^#print axioms .*',old,re.M)==re.findall(r'^#print axioms .*',s,re.M)
           assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',s)
           p.write_bytes(s.encode())
