@@ -1,4 +1,4 @@
-name: Lean CP356 original prescribed-grid Cases2 readouts
+name: Lean CP387 resume final Grid Cases2 from slice6
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp356-grid2
+  group: lean-baseline-${{ github.ref }}-cp387-grid2
   cancel-in-progress: false
 
 jobs:
@@ -1952,15 +1952,17 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-grid-cases2-${{ runner.os }}-${{ runner.arch }}-49275452255-1-s6
+          key: cp314-dev-v2-grid-cases2-${{ runner.os }}-${{ runner.arch }}-49281078987-1-s6
 
       - name: Require exact cache hit
         shell: bash
         env:
           HIT: ${{ steps.dev_restore.outputs.cache-hit }}
+          MATCHED_KEY: ${{ steps.dev_restore.outputs.cache-matched-key }}
         run: |
           set -euo pipefail
           test "$HIT" = true
+          test "$MATCHED_KEY" = cp314-dev-v2-grid-cases2-Linux-X64-49281078987-1-s6
           test "$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)" -ge 507
 
       - name: Restore previously certified q98 wrappers and readout without re-solving
