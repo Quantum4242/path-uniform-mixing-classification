@@ -2864,6 +2864,106 @@ jobs:
           print('CP351 source-only integration:',len(matched),'certified modules;',len(delta),'new original named obligations; original 8552/8579 retained')
           PY
 
+      - name: CP352 download exact source-bearing artifacts by immutable ID
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p lean-ci/cp352
+          while read -r id sha; do
+            gh api "repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/$id/zip" > "lean-ci/cp352/$id.zip"
+            printf '%s  %s\n' "$sha" "lean-ci/cp352/$id.zip" | sha256sum --check --strict
+            unzip -q "lean-ci/cp352/$id.zip" -d "lean-ci/cp352/$id"
+          done <<'EOF'
+          16739570560 18cdd13063f5c11d30162f4583505498be52247a555ba1ade7b3dd7917441882
+          16738886947 b7c26589185ea4d4ed648a2ece3dfa5a42a29706c03f40410bcb08c2962d6d77
+          16738556929 423848c8b40144a0c159cb251995383eb01c5892344fafc93f060e6fa1e31250
+          EOF
+
+      - name: CP352 integrate three completed symbolic Cover sectors without touching earlier sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp352-integration.log
+          from pathlib import Path
+          from collections import Counter
+          import hashlib,json,re
+          w=Path('lean-ci/workspace');d=w/'PathUAM';root=w/'PathUAM.lean';audit=w/'audit-targets.txt'
+          oldroot=root.read_text()
+          owners={t:n for n,t in (l.split() for l in audit.read_text().splitlines() if l.strip())}
+          oldnames=set(owners);oldmods={p.stem for p in d.glob('*.lean')}
+          pat=r'^#print axioms (\S+)[ \t]*$';imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          orig=json.loads(Path('lean-ci-evidence/final-original-inventory.json').read_text())
+          origset=set(orig['module_targets']);rootset=set(orig['root_targets'])
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          before={p.stem:h(p) for p in d.glob('*.lean')}
+          matched={};delta={};ns='PathUAM.EvenFiniteInteger.Certificates.'
+          for q,b in ((100,0),(110,0),(110,1)):
+              stem=f'PathEvenFiniteGapQ{q}B{b}'
+              candidates=[]
+              for p in Path('lean-ci/cp352').rglob(stem+'.lean'):
+                  a=p.parent.parent/'audit'
+                  st=json.loads((a/'status.json').read_text())
+                  if st.get(stem,{}).get('status')=='passed': candidates.append((p,a,st))
+              assert candidates,stem
+              assert len({h(p) for p,_,_ in candidates})==1,stem
+              p,a,st=candidates[0]
+              files=sorted(p.parent.glob(stem+'*.lean'))
+              assert {stem,stem+'Base',stem+'Coeff',stem+'Cover',stem+'Pos'}<={p.stem for p in files}
+              got=set()
+              for p in files:
+                  assert st[p.stem]['status']=='passed',(p.stem,st.get(p.stem))
+                  raw=a/(p.stem+'.raw.txt');txt=raw.read_text()
+                  xs=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",txt,re.S)
+                  names={n for n,_ in xs}
+                  assert len(names)==len(xs)==st[p.stem]['audited'] and names,p.stem
+                  assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in xs)
+                  assert 'sorryAx' not in txt
+                  s=p.read_text()
+                  assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M),p.stem
+                  assert set(re.findall(pat,s,re.M))==names,p.stem
+                  for n in names:
+                      assert owners.get(n) in (None,p.stem,stem),(p.stem,n,owners.get(n))
+                      owners[n]=p.stem
+                  (d/p.name).write_bytes(p.read_bytes())
+                  matched[p.stem]={'source_sha256':h(p),'raw_sha256':h(raw),'names':sorted(names)}
+                  got|=names&origset
+              wanted={ns+f'q{q}_b{b}.'+x for x in ('target_checked','checked_coefficients','coverage','positive_integer','valid','positive_gap')}
+              assert got==wanted,(stem,got)
+              for n in wanted-{ns+f'q{q}_b{b}.target_checked',ns+f'q{q}_b{b}.checked_coefficients'}:delta[n]=matched[owners[n]]
+          sources={p.stem:p for p in d.glob('*.lean')}
+          extra=set(owners)-oldnames
+          assert oldnames<=set(owners) and origset<=set(owners)
+          for n,p in sources.items():
+              wanted={t for t,m in owners.items() if m==n}
+              resolved=[]
+              for t in re.findall(pat,p.read_text(),re.M):
+                  a=[x for x in wanted if x==t or x.endswith('.'+t)]
+                  assert len(a)==1,(n,t,a)
+                  resolved+=a
+              assert Counter(resolved)==Counter(wanted),(n,sorted(wanted-set(resolved)))
+          at=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          r=oldroot[:at]+''.join('\nimport PathUAM.'+n for n in sorted(set(sources)-oldmods))+oldroot[at:]
+          r=r.rstrip()+'\n'+''.join('#print axioms '+n+'\n' for n in sorted(extra))
+          assert set(re.findall(imp,r,re.M))==set(sources)==set(owners.values())
+          rt=re.findall(pat,r,re.M)
+          assert len(rt)==len(set(rt)) and set(rt)-set(owners)==set(orig['root_extra_targets'])
+          assert rootset<=set(rt) and set(rt)-rootset==set(owners)-origset
+          deps={n:set(re.findall(imp,p.read_text(),re.M)) for n,p in sources.items()}
+          todo=set(deps);done=set()
+          while todo:
+              ready={n for n in todo if deps[n]<=done}
+              assert ready,('missing/cyclic imports',sorted(todo))
+              todo-=ready;done|=ready
+          after={n:h(p) for n,p in sources.items()}
+          assert {n for n in before if before[n]!=after[n]}<=set(matched)
+          assert len(delta)==12
+          root.write_text(r);audit.write_text(''.join(m+' '+n+'\n' for n,m in sorted(owners.items())))
+          (Path('lean-ci-evidence')/'cp352-source-integration.json').write_text(json.dumps({'matched':matched,'delta':delta,'source_hashes':after,'diagnostic_targets':sorted(set(owners)-origset)},indent=2,sort_keys=True)+'\n')
+          print('CP352 source-only:',len(matched),'exact certified modules;',len(delta),'original incremental names; original 8552/8579 retained')
+          PY
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -3046,6 +3146,8 @@ jobs:
             lean-ci-evidence/cp346-integration.log
             lean-ci-evidence/cp349-integration.log
             lean-ci-evidence/cp351-integration.log
+            lean-ci-evidence/cp352-integration.log
+            lean-ci-evidence/cp352-source-integration.json
             lean-ci-evidence/cp351-source-integration.json
             lean-ci-evidence/cp349-declaration-delta.json
             lean-ci-evidence/cp349-source-integration.json
