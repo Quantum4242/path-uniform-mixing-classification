@@ -1,4 +1,4 @@
-name: CP403 restore byte-identical dependency artifacts and certify final seven
+name: CP413 resume exact slice4 and recover all historical sector caches
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp403-final
+  group: lean-baseline-${{ github.ref }}-cp413-final
   cancel-in-progress: false
 
 jobs:
@@ -4098,12 +4098,66 @@ jobs:
           (cd lean-ci/cp402/export && sha256sum --check --strict SHA256SUMS)
           echo "CP402 pinned source ledger $id $digest" | tee lean-ci-evidence/cp402-source-artifact.log
 
-      - name: Restore exact unified prerequisite checkpoint
+      - name: Recover four exact historical successful cache exports and existing Cases1 export
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Quantum4242/path-uniform-mixing-classification
+          mkdir -p lean-ci/cp413
+          for spec in \
+            cases2:49349084074:424911f45b8dd2297447108e541faf699f7c430f:cp413 \
+            early:49349092445:ce52088613c0204631aac4e1caba335af33ac505:cp413 \
+            odd:49349101968:2ae915f3a79dd5d6a65dc727b650ba3df587aaa1:cp413 \
+            cases0:49349114881:b286bd8e2d2cbe0e79a37286b427d69a85d6d580:cp413 \
+            cases1:49307979537:20d23c5319103cd9f37af1148e26c58336872da2:cp388
+          do
+            IFS=: read -r tag run sha prefix <<< "$spec"
+            d="lean-ci/cp413/$tag"
+            mkdir -p "$d/export" "$d/cache"
+            for i in $(seq 1 90); do
+              gh api "repos/$repo/actions/runs/$run" > "$d/run.json"
+              jq -e --arg sha "$sha" '.head_sha==$sha' "$d/run.json" >/dev/null
+              if [ "$(jq -r .status "$d/run.json")" = completed ]; then break; fi
+              sleep 10
+            done
+            # Cache eviction is possible; don't discard the newest checkpoint
+            # if any optional older export is unavailable.
+            if ! jq -e '.status=="completed" and .conclusion=="success"' "$d/run.json" >/dev/null; then
+              echo "CP413 optional historical cache unavailable $tag" | tee -a lean-ci-evidence/cp413-transfer.log
+              rm -rf "$d"
+              continue
+            fi
+            gh api "repos/$repo/actions/runs/$run/artifacts" > "$d/artifacts.json"
+            name="pathuam-$prefix-cache-$tag-$run"
+            id=$(jq -er --arg name "$name" '[.artifacts[]|select(.name==$name and .expired==false)]|if length==1 then .[0].id else error("missing cache artifact") end' "$d/artifacts.json")
+            digest=$(jq -er --argjson id "$id" '.artifacts[]|select(.id==$id)|.digest|sub("^sha256:";"")' "$d/artifacts.json")
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+            gh api "repos/$repo/actions/artifacts/$id/zip" > "$d/cache.zip"
+            echo "$digest  $d/cache.zip" | sha256sum --check --strict
+            unzip -q "$d/cache.zip" -d "$d/export"
+            (cd "$d/export" && sha256sum --check --strict SHA256SUMS)
+            tar --zstd -tf "$d/export/cache.tar.zst" > "$d/members.txt"
+            python3 - "$d" <<'PY'
+          from pathlib import Path
+          import sys,re
+          d=Path(sys.argv[1]);keys=d.joinpath('export/entries.txt').read_text().splitlines()
+          assert len(keys)==len(set(keys)) and all(re.fullmatch(r'[0-9a-f]{64}',k) for k in keys)
+          for line in d.joinpath('members.txt').read_text().splitlines():
+              parts=line.rstrip('/').split('/')
+              assert parts[0] in keys and len(parts) in (1,2) and all(x not in ('','.','..') for x in parts)
+          PY
+            tar --zstd --no-same-owner --no-same-permissions -xf "$d/export/cache.tar.zst" -C "$d/cache"
+            echo "$tag run=$run artifact=$id sha256=$digest" | tee -a lean-ci-evidence/cp413-transfer.log
+          done
+
+      - name: Restore exact CP403 fourth-slice checkpoint
         id: prereq
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp394-unified-prereq-v1-Linux-X64-49315976138-1-s2
+          key: cp401-final-v1-Linux-X64-49328342437-1-s4
 
       - name: Merge exact q140 closure with unified cache; verify manifests and critical identities
         env:
@@ -4113,7 +4167,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$HIT" = true
-          test "$MATCHED" = cp394-unified-prereq-v1-Linux-X64-49315976138-1-s2
+          test "$MATCHED" = cp401-final-v1-Linux-X64-49328342437-1-s4
           e=lean-ci/cp401/export
           tar --zstd -tf "$e/cache.tar.zst" > "$e/members.txt"
           python3 - <<'PY'
@@ -4151,7 +4205,7 @@ jobs:
                   if old['files']==m['files']:
                       identical+=1;continue
                   # Keep exact q140 artifact version for its transitive identities.
-                  shutil.rmtree(dest);conflicts+=1
+                  conflicts+=1;continue
               else:added+=1
               shutil.copytree(p,dest)
           print('CP401 cache union added',added,'identical',identical,'q140 artifact identity conflicts',conflicts)
@@ -4166,6 +4220,27 @@ jobs:
               n=todo.pop()
               if n in selected:continue
               selected.add(n);todo.extend(deps[n])
+          # Merge additional validated historical cache entries. Never replace the
+          # newest CP403 checkpoint's same-key entries with other artifacts.
+          for folder in sorted(Path('lean-ci/cp413').glob('*/export')):
+              ids=(folder/'entries.txt').read_text().splitlines()
+              ident=json.loads((folder/'identity.json').read_text())
+              assert ident['external']==external and len(ids)==len(set(ids))==ident['entries']
+              root=folder.parent/'cache'
+              new=0;existing=0;conflicting=0
+              for k in ids:
+                  p=root/k;m=json.loads((p/'manifest.json').read_text())
+                  assert key(m['identity'])==k and m['exit']==0 and m['identity']['external']==external
+                  assert set(f.name for f in p.iterdir())==set(m['files'])|{'manifest.json'}
+                  assert all((p/f).is_file() and not (p/f).is_symlink() and h(p/f)==v for f,v in m['files'].items())
+                  dest=c/k
+                  if dest.exists():
+                      old=json.loads((dest/'manifest.json').read_text())
+                      assert old['identity']==m['identity']
+                      if old['files']!=m['files']:conflicting+=1
+                      else:existing+=1
+                  else:shutil.copytree(p,dest);new+=1
+              print('CP413 cache transfer',folder.parent.name,'new',new,'identical',existing,'preserved latest conflicts',conflicting)
           # CP403: development-only cache aliases. Require exact current sources,
           # targets, environment and actual dependency output bytes. Original entries
           # are never mutated; a provenance ledger records every alternate input key.
@@ -4274,7 +4349,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp403-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
+          key: cp413-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
 
       - name: CP401 final classification development slice 2
         id: final2
@@ -4296,7 +4371,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp401-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
+          key: cp413-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
 
       - name: CP401 final classification development slice 3
         id: final3
@@ -4318,7 +4393,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp401-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
+          key: cp413-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
 
       - name: CP401 final classification development slice 4
         id: final4
@@ -4340,7 +4415,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp401-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
+          key: cp413-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
       - name: Distinguish unfinished development from final classification success
         if: always() && steps.final4.outputs.code == '75'
         run: exit 1
@@ -4354,6 +4429,7 @@ jobs:
             lean-ci-evidence/cp401-*
             lean-ci-evidence/cp402-*
             lean-ci-evidence/cp403-*
+            lean-ci-evidence/cp413-*
             lean-ci/workspace/PathUAM/PathClassification.lean
             lean-ci/workspace/PathUAM/PathGridFiniteEvenDispatch.lean
             lean-ci/workspace/PathUAM/PathEvenDispatch.lean
