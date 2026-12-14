@@ -1,4 +1,4 @@
-name: Lean CP345 fix q33 geometry, integer bounds and cast sum
+name: Lean Codex q33 scalar transport and direct lower bound
 
 on:
   push:
@@ -2119,6 +2119,37 @@ jobs:
           print('CP345 q33 all observed errors targeted; frozen q39 untouched')
           PY
 
+      - name: Codex q33 Readout repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,re
+          p,=Path('lean-ci/workspace/PathUAM').glob('*TripleQ33Readout.lean')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='43b02e510c2d21679454ac19a7d6a71ae7ffcb982d23f1039fea7469d0e0db6b'
+          old=s=p.read_text()
+          for letter in 'UVW':
+              line,=[l for l in s.splitlines() if 'using actual_'+letter+' ' in l]
+              call=line.split('using ')[1]
+              s=s.replace(line,f'''  exact ({call}).trans
+              (congrArg₂ (fun (a : ℚ) (b : ℝ) => ({letter}num a : ℝ) / b^4)
+                (show (↑(3:ℕ):ℚ)+2 = 5 by norm_num)
+                (show ((3*(3+2)+1:ℕ):ℝ) = 16 by norm_num))''')
+          s=s.replace('FreeMoments.charge,code,unit','FreeMoments.charge,OddMoments.code,unit')
+          s=s.replace('/-- Final readout','''attribute [local irreducible] normalizer mass trialCoeff ordinaryCorrection
+          set_option maxHeartbeats 1500000 in
+          set_option maxRecDepth 4096 in
+          /-- Final readout''')
+          s=s.replace('  linarith only [hl,hpos]','''  rw [add_comm _ (ordinaryCorrection z), ← add_assoc]
+            exact lt_of_lt_of_le hpos hl''')
+          s=s.replace('  apply TripleReadout.uniform_of_nonnegative_numerator','  exact TripleReadout.uniform_of_nonnegative_numerator').replace('  intro z\n  exact (numerator_pos z).le','    (fun z => (numerator_pos z).le)')
+          assert re.findall(r'^#print axioms .*',old,re.M)==re.findall(r'^#print axioms .*',s,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',s)
+          p.write_bytes(s.encode())
+          print(p,hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -2170,7 +2201,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49216070788-1-s2
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49218183817-1-s2
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -2182,7 +2213,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 139
+          test "$count" -ge 146
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
