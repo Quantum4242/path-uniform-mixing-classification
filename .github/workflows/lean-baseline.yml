@@ -1,4 +1,4 @@
-name: Lean CP336 q80 final sector readouts from certified core
+name: Lean CP337 q80 repair final readout naming linter
 
 on:
   push:
@@ -1538,6 +1538,28 @@ jobs:
             python3 "$script" lean-ci/workspace lean-ci/archive215/lean-archive "$b" | tee -a lean-ci-evidence/cp334-cover-blocks.log
           done
 
+      - name: CP337 repair observed wrapper naming-linter timeout without changing proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          d=Path('lean-ci/workspace/PathUAM')
+          for b in (0,1):
+              p=d/f'PathEvenFiniteGapQ80B{b}.lean'
+              s=p.read_text()
+              anchor='noncomputable section'
+              assert s.count(anchor)==1
+              option='set_option linter.constructorNameAsVariable false\n\n'
+              assert option not in s
+              t=s.replace(anchor,option+anchor,1)
+              assert t.replace(option,'',1)==s
+              assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+              p.write_text(t)
+              print('CP337 unchanged wrapper proof',p.stem,hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1589,7 +1611,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49204864481-1-s2
+            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49205951865-1-s1
 
       - name: Report persisted development checkpoint selection
         shell: bash
@@ -1750,6 +1772,10 @@ jobs:
           name: pathuam-q80-cover-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ80B*Cover*.lean
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ80B0.lean
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ80B1.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ80B0.*
+            lean-ci/workspace/audit/PathEvenFiniteGapQ80B1.*
             lean-ci/workspace/audit/PathEvenFiniteGapQ80B*Cover*.*
             lean-ci/workspace/audit/PathEvenFiniteGapQ80B1Coeff.*
             lean-ci/workspace/audit/status.json
