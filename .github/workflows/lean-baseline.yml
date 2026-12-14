@@ -1,4 +1,4 @@
-name: CP422 resume fresh-only kernel audit from 285-module checkpoint
+name: CP424 conservative single-worker fresh recovery from 285 modules
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp422-fresh
+  group: lean-baseline-${{ github.ref }}-cp424-fresh
   cancel-in-progress: false
 
 jobs:
@@ -4384,8 +4384,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4413,8 +4413,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4442,8 +4442,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4471,8 +4471,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4500,8 +4500,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4529,8 +4529,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4558,8 +4558,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4587,8 +4587,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4616,8 +4616,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4645,8 +4645,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4674,8 +4674,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4703,8 +4703,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4732,8 +4732,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4761,8 +4761,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4790,8 +4790,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -4819,8 +4819,8 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "Fresh workers: $CP421_JOBS"
-          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs "$CP421_JOBS" --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          echo "CP424 conservative heavy-phase workers: 1; 120-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 120 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
