@@ -1,4 +1,4 @@
-name: Lean CP344 parallel remaining Cases3 finite sector closure
+name: Lean CP347 q140 Base scoped literal-list repair and cached sector closure
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}
+  group: lean-baseline-${{ github.ref }}-q140-repair
   cancel-in-progress: false
 
 jobs:
@@ -20,14 +20,6 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: q112
-            sectors: "112:0 112:1"
-            targets: "PathEvenFiniteGapQ112B0 PathEvenFiniteGapQ112B1"
-            units: 367
-          - group: q130
-            sectors: "130:0 130:1"
-            targets: "PathEvenFiniteGapQ130B0 PathEvenFiniteGapQ130B1"
-            units: 367
           - group: q140b0
             sectors: "140:0"
             targets: "PathEvenFiniteGapQ140B0"
@@ -1461,6 +1453,30 @@ jobs:
           PY
           done
 
+      - name: CP347 repair actual q140 literal list elaboration before block verification
+        shell: bash
+        env:
+          CP_GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp347-q140-base.log
+          from pathlib import Path
+          import os,hashlib,re
+          b=int(os.environ['CP_GROUP'][-1])
+          p=Path('lean-ci/workspace/PathUAM')/f'PathEvenFiniteGapQ140B{b}Base.lean'
+          s=p.read_text()
+          expected=['73c2dad03b354b44f7e508379810635ad6f147ca3933dee576bfad032bb06d05','b671839d1dc0a99e4d4ba1cd337ef641849304a1e40787628203cd9378b6ca82'][b]
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
+          old='def literalList :'
+          new='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 2000000 in\n'+old
+          assert s.count(old)==1 and new not in s
+          t=s.replace(old,new,1)
+          assert t.replace(new,old,1)==s
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          p.write_text(t)
+          print('CP347 only scoped literalList budget changed; original proof statements and bodies retained')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1523,6 +1539,7 @@ jobs:
           printf 'Cases3 matched checkpoint: %s\n' "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
+          test "$count" -ge 274
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1764,6 +1781,7 @@ jobs:
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp344-cases3.log
             lean-ci-evidence/cp344-development.log
+            lean-ci-evidence/cp347-q140-base.log
           if-no-files-found: warn
 
       - name: Upload checkpoint-126 candidate evidence
