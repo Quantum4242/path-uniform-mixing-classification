@@ -1,4 +1,4 @@
-name: Lean Codex q33 scalar transport and direct lower bound
+name: Lean q9 symbolic trial transport and odd classification
 
 on:
   push:
@@ -2202,6 +2202,35 @@ jobs:
           assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',s)
           p.write_bytes(s.encode())
           print(p,hashlib.sha256(p.read_bytes()).hexdigest())
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='d151dc12dc0ef4c14d5ffc5febbea09f42d83eacbc3a32b4730605875d906d09'
+          p,=Path('lean-ci/workspace/PathUAM').glob('*TripleQ9.lean')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='7a5a79ab2c12130c40db6ad2dd9f30bf5e55114598e77010a8e308f0f9365ed4'
+          old=s=p.read_text()
+          s=s.replace('model_charge v hM','model_charge (b := 1) v hM')
+          s=s.replace('/-- q=9,', '''attribute [local irreducible] trialCoeff freeTrialCoeff pathTarget
+          private theorem read_budget (b m : ℕ) (hm : m=3*b+1)
+              (ha : ¬5∣2*(3*b+1)+1) (hb : ¬7∣2*(3*b+1)+1)
+              (T : ℝ) (hT : 0<T)
+              (hg : 2*∑ x : Target m, |T*pathTarget m x-trialCoeff m (OddMoments.code x)| < T-trialCoeff m 0) :
+              Walk.UniformAverageMixing (2*m) := by
+            subst m
+            exact TripleReadout.uniform_of_trial_budget b ha hb T hT hg
+
+          set_option maxHeartbeats 2000000 in
+          set_option maxRecDepth 4096 in
+          set_option diagnostics true in
+          /-- q=9,''')
+          a=s.index('  apply TripleReadout.uniform_of_trial_budget')
+          b=s.index('/-- Assemble',a)
+          s=s[:a]+'''  refine read_budget 1 4 rfl (by decide) (by decide) T hT ?_
+            simp only [htarget,hzero]
+            exact hgap
+
+          '''+s[b:]
+          assert re.findall(r'^#print axioms .*',old,re.M)==re.findall(r'^#print axioms .*',s,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',s)
+          p.write_bytes(s.encode())
+          print(p,hashlib.sha256(p.read_bytes()).hexdigest())
           PY
 
       - name: Checkout isolated development verifier
@@ -2255,7 +2284,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49218183817-1-s2
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49223837400-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -2267,7 +2296,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 146
+          test "$count" -ge 147
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
