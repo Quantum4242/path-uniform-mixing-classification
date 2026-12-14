@@ -1,4 +1,4 @@
-name: CP402 gated all-fresh classification and independent ledger
+name: CP403 gated all-fresh classification and independent ledger
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp402-fresh
+  group: lean-baseline-${{ github.ref }}-cp403-fresh
   cancel-in-progress: false
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 130
     steps:
-      - name: Require actual successful CP401 final classification
+      - name: Require actual successful CP403 final classification
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -27,8 +27,8 @@ jobs:
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
           for i in $(seq 1 240); do
-            gh api "repos/$repo/actions/runs/49326096674" > run.json
-            jq -e '.head_sha=="32446104fcd76cf373659871a6b2d2f0537afb14"' run.json > /dev/null
+            gh api "repos/$repo/actions/runs/49328342437" > run.json
+            jq -e '.head_sha=="3a56f7ddb55c7b26116fcb100fd846775b14aab6"' run.json > /dev/null
             if [ "$(jq -r .status run.json)" = completed ]; then
               jq -e '.conclusion=="success"' run.json
               exit 0
@@ -4101,10 +4101,10 @@ jobs:
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
           mkdir -p lean-ci/cp402
-          gh api "repos/$repo/actions/runs/49326096674" > lean-ci/cp402/run.json
-          jq -e '.head_sha=="32446104fcd76cf373659871a6b2d2f0537afb14" and .status=="completed" and .conclusion=="success"' lean-ci/cp402/run.json
-          gh api "repos/$repo/actions/runs/49326096674/artifacts" > lean-ci/cp402/artifacts.json
-          id=$(jq -er '[.artifacts[]|select(.name=="pathuam-cp401-final-49326096674-1" and .expired==false)]|if length==1 then .[0].id else error("missing exact final evidence") end' lean-ci/cp402/artifacts.json)
+          gh api "repos/$repo/actions/runs/49328342437" > lean-ci/cp402/run.json
+          jq -e '.head_sha=="3a56f7ddb55c7b26116fcb100fd846775b14aab6" and .status=="completed" and .conclusion=="success"' lean-ci/cp402/run.json
+          gh api "repos/$repo/actions/runs/49328342437/artifacts" > lean-ci/cp402/artifacts.json
+          id=$(jq -er '[.artifacts[]|select(.name=="pathuam-cp401-final-49328342437-1" and .expired==false)]|if length==1 then .[0].id else error("missing exact final evidence") end' lean-ci/cp402/artifacts.json)
           digest=$(jq -er --argjson id "$id" '.artifacts[]|select(.id==$id)|.digest|sub("^sha256:";"")' lean-ci/cp402/artifacts.json)
           [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
           gh api "repos/$repo/actions/artifacts/$id/zip" > lean-ci/cp402/upstream.zip
