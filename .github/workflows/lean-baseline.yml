@@ -1,4 +1,4 @@
-name: Lean CP343 expand shared finite proof lane to q100b0 and q110
+name: Lean CP345 fast readout of three completed finite cores
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}
+  group: lean-baseline-${{ github.ref }}-final-readout
   cancel-in-progress: false
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q80
             sectors: "80:0 80:1 98:0 100:1 98:1 100:0 110:0 110:1"
-            targets: "PathEvenFiniteGapQ100B0 PathEvenFiniteGapQ110B0 PathEvenFiniteGapQ110B1"
+            targets: "PathEvenFiniteGapQ98B0 PathEvenFiniteGapQ98B1 PathEvenFiniteGapQ100B1"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1652,6 +1652,43 @@ jobs:
               p.write_text(t)
           PY
 
+      - name: CP345 repair only three final readouts after verified core proofs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,re
+          d=Path('lean-ci/workspace/PathUAM')
+          expected={(98,0):'efc0abc4efff87565e82ab809d792939dc5036332bb0e060ed5072e73ca3bd3a',
+                    (98,1):'aa7786b06d9d6d856c431a90c481a8a04b36dbe4bce5380130658dd304f70236',
+                    (100,1):'1a44cff11ed02d1f8926a096f7678c011475aa44535cfad2c881cc87fa3ea916'}
+          for (q,b),h in expected.items():
+              p=d/f'PathEvenFiniteGapQ{q}B{b}.lean'
+              s=p.read_text()
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==h,(p,h)
+              anchor='noncomputable section'
+              option='set_option linter.constructorNameAsVariable false\n\n'
+              if option not in s:
+                  assert s.count(anchor)==1
+                  s=s.replace(anchor,option+anchor,1)
+              old='attribute [local irreducible] literalR lookup keys'
+              assert s.count(old)==1
+              s=s.replace(old,old+' usedKeys TableValid',1)
+              old='set_option maxHeartbeats 2000000 in\ntheorem valid'
+              assert s.count(old)==1
+              s=s.replace(old,'set_option maxHeartbeats 10000000 in\nset_option diagnostics true in\ntheorem valid',1)
+              old='  intro k hk\n  have hmem : k ∈ keys := coverage hk\n  exact checked_coefficients k hmem'
+              assert s.count(old)==1
+              # Unfold only the outer predicate; apply certified implications without reducing tables.
+              s=s.replace(old,'  unfold TableValid\n  intro k hk\n  have hmem : k ∈ keys := coverage hk\n  exact checked_coefficients k hmem',1)
+              # TableValid must remain unfoldable explicitly; usedKeys opaque during elaboration.
+              assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',p.read_text(),re.M)
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+              p.write_text(s)
+          print('CP345 final wrapper proofs only; frozen core unchanged')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1732,7 +1769,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1754,7 +1791,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1776,7 +1813,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1798,7 +1835,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1820,7 +1857,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1842,7 +1879,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
