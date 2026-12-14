@@ -1,4 +1,4 @@
-name: Lean CP371 q140b0 symbolic Cover from saved slice1
+name: Lean CP373 freeze symbolic Cover Pos before final q140b0 wrapper
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp371-q140b0-symbolic
+  group: lean-baseline-${{ github.ref }}-cp373-q140b0-wrapper
   cancel-in-progress: false
 
 jobs:
@@ -1822,7 +1822,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets PathEvenFiniteGapQ140B0Cover PathEvenFiniteGapQ140B0Pos 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1836,9 +1836,22 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
 
+      - name: CP373 persist certified Cover and Pos before wrapper
+        if: steps.dev_slice_1.outputs.code == '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pathuam-cp373-q140b0-cover-pos-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ140B0Cover.lean
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ140B0Pos.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ140B0Cover.*
+            lean-ci/workspace/audit/PathEvenFiniteGapQ140B0Pos.*
+            lean-ci/workspace/audit/status.json
+          if-no-files-found: error
+
       - name: Development slice 2 (not certification)
         id: dev_slice_2
-        if: steps.dev_slice_1.outputs.code == '75'
+        if: steps.dev_slice_1.outputs.code == '0' || steps.dev_slice_1.outputs.code == '75'
         working-directory: lean-ci/workspace
         shell: bash
         run: |
