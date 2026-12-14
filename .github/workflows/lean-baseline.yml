@@ -1,4 +1,4 @@
-name: Lean CP336 q39 direct geometric dispatch with reduced elaboration
+name: Lean CP337 q39 repair geometry documentation syntax
 
 on:
   push:
@@ -1907,7 +1907,12 @@ jobs:
               omega
           '''
           assert re.findall(r'^#print axioms (\S+)',s,re.M)==['PathUAM.TripleQ39.extra_cover']
-          t=s[:a]+new+s[b:]
+          prefix=s[:a]
+          doc=prefix.rfind('/-- No outside triple')
+          assert doc>=0 and prefix[doc:].rstrip().endswith('-/')
+          attr='attribute [local irreducible] extras vec\n'
+          assert new.startswith(attr)
+          t=prefix[:doc]+attr+prefix[doc:]+new[len(attr):]+s[b:]
           assert re.findall(r'^#print axioms (\S+)',t,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
           assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
           p.write_text(t)
@@ -1965,7 +1970,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49204932547-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49206088981-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -1977,7 +1982,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 113
+          test "$count" -ge 114
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
