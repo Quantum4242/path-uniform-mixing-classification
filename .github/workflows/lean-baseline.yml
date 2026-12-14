@@ -23,7 +23,7 @@ jobs:
           - group: q140-pair
             sectors: "140:0 140:1"
             targets: "PathEvenFiniteGapQ140Pair"
-            units: 363
+            units: 367
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
