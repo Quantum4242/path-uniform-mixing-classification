@@ -1,4 +1,4 @@
-name: Lean linear coverage and reduced position blocks q112 q140b1
+name: Lean q140b0 independent rows and partitioned relation search
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-codex-q112-q140b1
+  group: lean-baseline-${{ github.ref }}-codex-q140b0-search
   cancel-in-progress: false
 
 jobs:
@@ -20,13 +20,9 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: q112
-            sectors: "112:0 112:1"
-            targets: "PathEvenFiniteGapQ112B0 PathEvenFiniteGapQ112B1"
-            units: 367
-          - group: q140b1
-            sectors: "140:1"
-            targets: "PathEvenFiniteGapQ140B1"
+          - group: q140b0
+            sectors: "140:0"
+            targets: "PathEvenFiniteGapQ140B0"
             units: 363
     runs-on: ubuntu-latest
     timeout-minutes: 300
@@ -1629,6 +1625,65 @@ jobs:
               assert re.findall(r'^#print axioms .*',s,re.M)==re.findall(r'^#print axioms .*',t,re.M)
               p.write_text(t)
               print('reduced coverage and wrapper elaboration',q,b)
+          PY
+
+      - name: Separate relation search from row checks and split by first free coordinate
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          def decompose(p):
+              s=p.read_text()
+              a=s.index('set_option maxRecDepth',s.index('def literalR'))
+              b=s.index('def keys',a)
+              name='PathUAM.EvenFinitePrune.Concrete.q140_b0'
+              old=s[a:b]
+              assert 'theorem relation_eq : '+name+'.R = literalR := by' in old
+              opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n'
+              body=f'''open PathUAM.EvenFinitePrune
+          private def firstBranch (t : ℤ) : List (Fin 11 → ℤ) :=
+            (searchFree 10 (fun i j => {name}.A i j.succ)
+              (fun i => (0 : ℤ) + {name}.A i 0*t) (10-t.natAbs)).map (Fin.cons t)
+
+          '''
+              import re
+              rows=[list(map(int,x.split(','))) for x in re.findall(r'!\[([-0-9,]+)\]',s[:a])]
+              assert len(rows)==193 and all(len(x)==35 for x in rows)
+              xs=sorted([v[i] for i in (24,25,30,31,28,29,26,27,32,33,34)] for v in rows)
+              for i in range(21):
+                  vs=[x for x in xs if x[0]==i-10]
+                  vecs=',\n  '.join('!['+','.join(map(str,x))+']' for x in vs)
+                  body+=opts+f'private def freeRows{i} : List (Fin 11 → ℤ) := [{vecs}]\n\n'
+                  body+=opts+f'private theorem branch{i} : firstBranch ({i-10}) = freeRows{i} := by decide +kernel\n\n'
+              choices=','.join(map(str,range(-10,11)))
+              body+=opts+f'''private theorem initial_search :
+              searchFree 11 {name}.A 0 10 = (choices 10).flatMap firstBranch := by
+            rw [searchFree, if_pos (by decide +kernel : lower {name}.A 0 10 ≤ 10)] <;> rfl
+
+          '''
+              body+=opts+f'''theorem relation_eq : {name}.R = literalR := by
+            unfold {name}.R shortSet shortList
+            rw [initial_search, show choices 10 = [{choices}] by decide +kernel]
+            simp only [List.flatMap_cons, List.flatMap_nil, {', '.join('branch'+str(i) for i in range(21))}]
+            decide +kernel
+
+          '''
+              p.write_text(s[:a]+body+s[b:])
+
+
+          d=Path('lean-ci/workspace/PathUAM')
+          base=d/'PathEvenFiniteGapQ140B0Base.lean'
+          decompose(base)
+          s=base.read_text()
+          a=s.index('open PathUAM.EvenFinitePrune\nprivate def firstBranch')
+          b=s.index('def keys',a)
+          p=d/'PathEvenFiniteGapQ140B0.lean'
+          t=p.read_text()
+          anchor='attribute [local irreducible] literalR lookup keys'
+          assert t.count(anchor)==1
+          p.write_text(t.replace(anchor,s[a:b]+anchor))
+          base.write_text(s[:a]+s[b:])
+
           PY
 
       - name: Checkout isolated development verifier
