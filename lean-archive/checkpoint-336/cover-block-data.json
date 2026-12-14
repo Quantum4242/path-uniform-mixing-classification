@@ -1,0 +1,164 @@
+{
+  "description": "CP336 independent exact enumeration of existing coefficient keys from CP223 and CP229; not kernel certification",
+  "sourceBlobs": [
+    "5e06dcdb6effaae131e1613e3f54fb761c7d8809",
+    "98f458d7e5f6dce6193cca7c6fc999e18f229e3a"
+  ],
+  "cases": [
+    {
+      "q": 70,
+      "b": 0,
+      "n": 17,
+      "relations": 73,
+      "marks": 307,
+      "pairs": 22411,
+      "viable": 6270,
+      "keys": 18,
+      "blockSize": 4
+    },
+    {
+      "q": 70,
+      "b": 1,
+      "n": 17,
+      "relations": 53,
+      "marks": 307,
+      "pairs": 16271,
+      "viable": 3400,
+      "keys": 18,
+      "blockSize": 4
+    },
+    {
+      "q": 98,
+      "b": 0,
+      "n": 24,
+      "relations": 7,
+      "marks": 601,
+      "pairs": 4207,
+      "viable": 1675,
+      "keys": 10,
+      "blockSize": 4
+    },
+    {
+      "q": 98,
+      "b": 1,
+      "n": 24,
+      "relations": 7,
+      "marks": 601,
+      "pairs": 4207,
+      "viable": 1675,
+      "keys": 10,
+      "blockSize": 4
+    },
+    {
+      "q": 100,
+      "b": 0,
+      "n": 25,
+      "relations": 61,
+      "marks": 651,
+      "pairs": 39711,
+      "viable": 8136,
+      "keys": 17,
+      "blockSize": 4
+    },
+    {
+      "q": 100,
+      "b": 1,
+      "n": 24,
+      "relations": 41,
+      "marks": 601,
+      "pairs": 24641,
+      "viable": 6009,
+      "keys": 17,
+      "blockSize": 4
+    },
+    {
+      "q": 110,
+      "b": 0,
+      "n": 27,
+      "relations": 73,
+      "marks": 757,
+      "pairs": 55261,
+      "viable": 9933,
+      "keys": 18,
+      "blockSize": 4
+    },
+    {
+      "q": 110,
+      "b": 1,
+      "n": 27,
+      "relations": 61,
+      "marks": 757,
+      "pairs": 46177,
+      "viable": 9302,
+      "keys": 17,
+      "blockSize": 4
+    },
+    {
+      "q": 112,
+      "b": 0,
+      "n": 28,
+      "relations": 9,
+      "marks": 813,
+      "pairs": 7317,
+      "viable": 2501,
+      "keys": 10,
+      "blockSize": 4
+    },
+    {
+      "q": 112,
+      "b": 1,
+      "n": 27,
+      "relations": 7,
+      "marks": 757,
+      "pairs": 5299,
+      "viable": 1975,
+      "keys": 10,
+      "blockSize": 4
+    },
+    {
+      "q": 130,
+      "b": 0,
+      "n": 32,
+      "relations": 87,
+      "marks": 1057,
+      "pairs": 91959,
+      "viable": 15667,
+      "keys": 18,
+      "blockSize": 2
+    },
+    {
+      "q": 130,
+      "b": 1,
+      "n": 32,
+      "relations": 85,
+      "marks": 1057,
+      "pairs": 89845,
+      "viable": 15181,
+      "keys": 17,
+      "blockSize": 2
+    },
+    {
+      "q": 140,
+      "b": 0,
+      "n": 35,
+      "relations": 193,
+      "marks": 1261,
+      "pairs": 243373,
+      "viable": 25155,
+      "keys": 18,
+      "blockSize": 2
+    },
+    {
+      "q": 140,
+      "b": 1,
+      "n": 34,
+      "relations": 173,
+      "marks": 1191,
+      "pairs": 206043,
+      "viable": 27239,
+      "keys": 18,
+      "blockSize": 2
+    }
+  ],
+  "totalPairs": 856722
+}
