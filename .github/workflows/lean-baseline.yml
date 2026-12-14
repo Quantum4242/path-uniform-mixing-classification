@@ -1,4 +1,4 @@
-name: Lean q70 original uniform theorem with both cached sectors
+name: Lean Cases1 aggregate q40 q50 q56 with q70 already audited
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q70b0
             sectors: "70:0 70:1"
-            targets: "PathEvenFiniteGapQ70Pair"
+            targets: "PathEvenFiniteGapCases1"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1563,6 +1563,42 @@ jobs:
           print(m,t,hashlib.sha256(new.encode()).hexdigest())
           PY
 
+      - name: Reuse CP317 frozen sectors for original Cases1 aggregate
+        shell: bash
+        run: |
+          set -euo pipefail
+          a=lean-ci/archive215/lean-archive
+          for q in 40 50 56; do
+            for b in 0 1; do
+              python3 "$a/checkpoint-298.5/split2985general.py" lean-ci/workspace "$q" "$b"
+              python3 "$a/checkpoint-298.5/dag2985general.py" lean-ci/workspace "$q" "$b"
+              python3 "$a/checkpoint-298.19/repair29819shared.py" lean-ci/workspace "$q" "$b"
+            done
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,re
+          w=Path('lean-ci/workspace')
+          for b in (0,1):
+              p=w/f'PathUAM/PathEvenFiniteGapQ56B{b}.lean'
+              anchor='attribute [local irreducible] literalR lookup keys'
+              s=p.read_text()
+              assert s.count(anchor)==1
+              p.write_text(s.replace(anchor,'set_option linter.constructorNameAsVariable false\n\n'+anchor))
+          hashes={"PathUAM/PathEvenFiniteGapQ40B0.lean":"06599a03dd565ce591f7e3faa21a5190d04c69f975422035e09fa074e9fef422","PathUAM/PathEvenFiniteGapQ40B0Base.lean":"a5aa81d2770cb9491bbc68d1c5e2fe6e6bcc85c253309f94698bb5aec9242182","PathUAM/PathEvenFiniteGapQ40B0Coeff.lean":"35ec8f0e1aab8105aa7895fbd4f038173b64ce10eb5ce0b1e12eb880777b465c","PathUAM/PathEvenFiniteGapQ40B0Cover.lean":"9444a157db2993d59bcde219388b6456987652b217e142388d1a411d1a071af0","PathUAM/PathEvenFiniteGapQ40B0Pos.lean":"09df90f639a14ccf4fb6043d8c59fe91ccf21f249066fae1f620112c385500b7","PathUAM/PathEvenFiniteGapQ40B1.lean":"881605da33013d16e5f24b197a43cbf0e34551e07fe65976121b0afc5e4bd8ca","PathUAM/PathEvenFiniteGapQ40B1Base.lean":"f851c410c26b47a93cfe0220c3b4ec01b972810bbce5cb26057e3c6bc94ec0aa","PathUAM/PathEvenFiniteGapQ40B1Coeff.lean":"b6691b43eb4aa9465573b9b77865e1c1f4bb9b6e8c25fcee8a558f3600b384ab","PathUAM/PathEvenFiniteGapQ40B1Cover.lean":"8057acb2aa0bfa0ba62b4d74f0468706a2b377e768c01cc0e19386a658d9786b","PathUAM/PathEvenFiniteGapQ40B1Pos.lean":"a7f2c285a57740fcda2bf4a5e7cd5f92b58419f20483a92dfe703d43c8e9e17f","PathUAM/PathEvenFiniteGapQ50B0.lean":"bf0fe9c8d473bcb2530ffced16dc3a1d5d9e24ecb22a2626a4bc6222e0e712c7","PathUAM/PathEvenFiniteGapQ50B0Base.lean":"bdb9044cb7d5f0e0b979ba4ced5b2963fdb7cc76e57d25c0404c9f2f930f0eb9","PathUAM/PathEvenFiniteGapQ50B0Coeff.lean":"3ae69d41c8be407d41265026e9a4a75402b7feaec72213297cc7d81651dc9b55","PathUAM/PathEvenFiniteGapQ50B0Cover.lean":"1063fdcf64b07a883a81a44bc1ed7f716c2830b30873cc2013ed5cfad3ccdff8","PathUAM/PathEvenFiniteGapQ50B0Pos.lean":"eba70fd498449e9a887f34fd9c2dd0020c6ccc745dcdd9c2e2c5058ea41307bb","PathUAM/PathEvenFiniteGapQ50B1.lean":"053098f21b01fa33ea9dcb64dc035143757082f220dbfc4f98f09e1ca35e5028","PathUAM/PathEvenFiniteGapQ50B1Base.lean":"8002694ca3163a44f2a74945e3d272a0d9e64248e93397f63dff7025ec2298f1","PathUAM/PathEvenFiniteGapQ50B1Coeff.lean":"bbc53db0a86ccefb0661f63d2cd31eef102f55a30292fa73bc3ddb3cec042297","PathUAM/PathEvenFiniteGapQ50B1Cover.lean":"f435d91329fab59ecbc3bf1b7b07d474feec116e0a9cbd31fb82c08793889ced","PathUAM/PathEvenFiniteGapQ50B1Pos.lean":"f5629c4175e71a73bffddaaf90f5fbdaa22c1862e962474da0cb6c56c5f0e1ed","PathUAM/PathEvenFiniteGapQ56B0.lean":"b8059e0605929ba9c000272171b66e6be3974b02947aa1cf1f134bdc3c2b0628","PathUAM/PathEvenFiniteGapQ56B0Base.lean":"498e5536cec9036031c43b522d5cededeb7d81e48f8d2826f02518a87e00893d","PathUAM/PathEvenFiniteGapQ56B0Coeff.lean":"adb6215ce09e50f02a36d18a8fff3e225575d79a86e28c33822d72d5c00ad5c7","PathUAM/PathEvenFiniteGapQ56B0Cover.lean":"586c8629b630eb37c4de6577f025086839718bcc465adaaceff20c119cb80897","PathUAM/PathEvenFiniteGapQ56B0Pos.lean":"3383fd632d4c1fd7e292d92115cc12d476424528e7e5e93c19d9a0b07137cba1","PathUAM/PathEvenFiniteGapQ56B1.lean":"23c8ef668d10f4dd0729d71d509e076d4b1a488de1da1e63caee40e1f3a730f2","PathUAM/PathEvenFiniteGapQ56B1Base.lean":"100ffd7072a763d31777f8ca412369c907df922ae72966e29b0f628747b5d941","PathUAM/PathEvenFiniteGapQ56B1Coeff.lean":"bdc962fd6a80b8101148c1b7ca0d590152a108cf3c05a1b4bb2dd00e9b384ca1","PathUAM/PathEvenFiniteGapQ56B1Cover.lean":"cd61db3dc113847162c7649076a9410e1b51adb0fa03c662d6af0d9309fdfb7e","PathUAM/PathEvenFiniteGapQ56B1Pos.lean":"3c310abed3d3b6a03825eee066a38a65913a6f1bf040d9e737038e96a0c2503b"}
+          for k,h in hashes.items():
+              assert hashlib.sha256((w/k).read_bytes()).hexdigest()==h,k
+          p=w/'PathUAM/PathEvenFiniteGapCases1.lean'
+          s=p.read_text()
+          h='open EvenSectorFourier EvenGlobalCover EvenParity'
+          assert s.count(h)==1
+          t=s.replace(h,h+'\nattribute [local irreducible] finiteGap')
+          t,n=re.subn(r'(?m)^    · exact (q(?:40|50|56)_b[01]\.positive_gap)$',r'    · simp only [R]\n      exact \1',t)
+          assert n==6
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          p.write_text(t)
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1614,7 +1650,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-49214291193-1-s4
+            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-49224342714-1-s1
 
       - name: Report q70 initial or resumed development state
         shell: bash
@@ -1625,7 +1661,7 @@ jobs:
           printf 'Q70 matched checkpoint: %s\n' "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 328
+          test "$count" -ge 329
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1885,6 +1921,7 @@ jobs:
             lean-ci-evidence/checkpoint258-cases.log
             lean-ci-evidence/cp318-cover.log
             lean-ci-evidence/cp333-cover-blocks.log
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapCases1.lean
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ70*.lean
             lean-ci/workspace/audit/PathEvenFiniteGapQ70*.*
             lean-ci-evidence/cp341-q70.log
