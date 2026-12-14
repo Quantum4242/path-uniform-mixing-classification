@@ -1,4 +1,4 @@
-name: Lean CP339 q39 final original classification after certified geometry
+name: Lean CP340 q39 isolate six endpoint sums and three original readouts
 
 on:
   push:
@@ -1922,6 +1922,62 @@ jobs:
           print('CP336 q39 Geometry candidate: explicit dispatch, clear unused complex hypotheses before omega, local opacity and bounded diagnostics')
           PY
 
+      - name: CP340 split timed-out final q39 classification into finite sums and readouts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp340-q39-readout.log
+          from pathlib import Path
+          from collections import Counter
+          import re,hashlib
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          p,=d.glob('Path*TripleQ39.lean'); stem=p.stem; ns='PathUAM.TripleQ39'
+          s=p.read_text(); assert hashlib.sha256(p.read_bytes()).hexdigest()=='e818bc4ee9d79dc74dfff500e37793b4736f280cc4d1ea3b6e30a5d33499bc09'
+          pat=r'^#print axioms (\S+)[ \t]*$'; imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          a=s.index('private theorem cp309_diff ('); b=s.index('set_option maxRecDepth 100000 in',a); c=s.index('private theorem abs_int_cast',b)
+          v=s.index('/-- Only three residual',c); o=s.index('/-- The six explicit',v); u=s.index('/-- A positive time law',o); e=s.index('\nend '+ns,u)
+          assert a<b<c<v<o<u<e
+          head=s[:a]
+          # Scope linter setting and opacity only in NEW readout units, not frozen dependencies.
+          head+='set_option linter.constructorNameAsVariable false\n'
+          def imports(t,mods): return ''.join('import PathUAM.'+m+'\n' for m in mods)+t
+          def finish(t,names): return t.rstrip()+'\n\nend '+ns+'\n'+''.join('#print axioms '+ns+'.'+n+'\n' for n in names)
+          old=s[b:c]; assert 'fin_cases k <;> decide +kernel' in old
+          new={}; sums=[]
+          for k in range(6):
+              m=stem+'EndpointSum'+str(k); name='cp340_sum_'+str(k); sums.append(m)
+              # Each equality is exactly one of the original six finite goals.
+              body=f'theorem {name} : (∑ x : Target 19, cp301Weight ({k}:Fin 6) x)=3134880 := by\n  decide +kernel\n'
+              new[m]=finish(head+body,[name])
+          helper=stem+'CostHelpers'
+          body=s[a:b].replace('private theorem cp309_scaled_abs','theorem cp309_scaled_abs',1)
+          body+='theorem cp309_sum (k : Fin 6) : (∑ x : Target 19, cp301Weight k x)=3134880 := by\n  fin_cases k\n'+''.join(f'  · exact cp340_sum_{k}\n' for k in range(6))+'\n'
+          body+=s[c:v].replace('private theorem abs_int_cast','theorem abs_int_cast',1)
+          new[helper]=finish(imports(head,sums)+body,['cp309_scaled_abs','cp309_sum','abs_int_cast'])
+          cost=stem+'Cost'; bound=stem+'Bound'
+          new[cost]=finish(imports(head,[helper])+s[v:o].replace('/-- Only three residual','/- Only three residual',1),['vector_cost'])
+          new[bound]=finish(imports(head,[cost])+'attribute [local irreducible] extras vec relationCost\n'+s[o:u].replace('/-- The six explicit','/- The six explicit',1),['ordinary_bound'])
+          updated=finish(imports(head,[bound])+'attribute [local irreducible] ordinaryError\n'+s[u:e].replace('/-- A positive time law','/- A positive time law',1),['uniform_thirty_eight'])
+          orig=re.findall(pat,s,re.M); assert orig==[ns+'.'+x for x in ('vector_cost','ordinary_bound','uniform_thirty_eight')]
+          rows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          owners={ns+'.vector_cost':cost,ns+'.ordinary_bound':bound}
+          aa=[(owners.get(t,n),t) for n,t in rows]
+          extra=[(m,t) for m,src in new.items() for t in re.findall(pat,src,re.M) if t not in orig]
+          assert len(new)==9 and len(extra)==9
+          assert Counter(t for _,t in aa)==Counter(t for _,t in rows)
+          assert len(set(t for _,t in aa+extra))==len(aa)+len(extra)
+          assert not any((d/(m+'.lean')).exists() for m in new)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,t,re.M) for t in [updated,*new.values()])
+          oldroot=root.read_text(); last=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          rr=oldroot[:last]+''.join('\nimport PathUAM.'+m for m in new)+oldroot[last:]+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra)
+          for m,t in new.items(): (d/(m+'.lean')).write_text(t)
+          p.write_text(updated); root.write_text(rr); audit.write_text(''.join(m+' '+t+'\n' for m,t in aa+extra))
+          assert set(re.findall(imp,rr,re.M))=={f.stem for f in d.glob('*.lean')}=={m for m,t in aa+extra}
+          assert Counter(re.findall(pat,rr,re.M))==Counter(re.findall(pat,oldroot,re.M))+Counter(t for _,t in extra)
+          print('CP340 isolate six endpoint sums, helper, vector cost and ordinary bound; original three statements retained')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1973,7 +2029,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49208319895-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49212379307-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -1985,7 +2041,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 116
+          test "$count" -ge 122
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -2135,6 +2191,7 @@ jobs:
             lean-ci-evidence/cp334-q39-split.log
             lean-ci-evidence/cp335-geometry.log
             lean-ci-evidence/cp336-geometry.log
+            lean-ci-evidence/cp340-q39-readout.log
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp315-q39-development.log
           if-no-files-found: warn
