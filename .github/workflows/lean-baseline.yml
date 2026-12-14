@@ -3756,6 +3756,106 @@ jobs:
           print('CP380 source-only:',len(matched),'exact certified modules;',len(delta),'original incremental names; original 8552/8579 retained')
           PY
 
+      - name: CP386 download exact source-bearing artifacts by immutable ID
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p lean-ci/cp386
+          while read -r id sha; do
+            gh api "repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/$id/zip" > "lean-ci/cp386/$id.zip"
+            printf '%s  %s\n' "$sha" "lean-ci/cp386/$id.zip" | sha256sum --check --strict
+            unzip -q "lean-ci/cp386/$id.zip" -d "lean-ci/cp386/$id"
+          done <<'EOF'
+          16760951210 6ef2301be4e69abebe034973a8f34793f1329d29fcb259318fdcc9bd7f0c3ead
+          EOF
+
+      - name: CP386 integrate completed Grid Cases3 Early without touching earlier sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp386-integration.log
+          from pathlib import Path
+          from collections import Counter
+          import hashlib,json,re
+          w=Path('lean-ci/workspace');d=w/'PathUAM';root=w/'PathUAM.lean';audit=w/'audit-targets.txt'
+          oldroot=root.read_text()
+          owners={t:n for n,t in (l.split() for l in audit.read_text().splitlines() if l.strip())}
+          oldnames=set(owners);oldmods={p.stem for p in d.glob('*.lean')}
+          pat=r'^#print axioms (\S+)[ \t]*$';imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          orig=json.loads(Path('lean-ci-evidence/final-original-inventory.json').read_text())
+          origset=set(orig['module_targets']);rootset=set(orig['root_targets'])
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          before={p.stem:h(p) for p in d.glob('*.lean')}
+          matched={};delta={};ns='PathUAM.EvenFiniteInteger.Certificates.'
+          owner='PathGridFiniteEvenCases3';unit=owner+'Early'
+          p,=Path('lean-ci/cp386/16760951210').rglob(unit+'.lean')
+          a=p.parent.parent/'audit';st=json.loads((a/'status.json').read_text())[unit]
+          assert st['status']=='passed' and st['audited']==2
+          raw=a/(unit+'.raw.txt');txt=raw.read_text()
+          xs=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",txt,re.S)
+          wanted={'PathUAM.GridPathReadout.FiniteEven.q'+str(q)+'_grid' for q in (112,130)}
+          assert len(xs)==2 and {n for n,_ in xs}==wanted
+          assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in xs)
+          assert 'sorryAx' not in txt
+          assert set(re.findall(pat,p.read_text(),re.M))==wanted
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',p.read_text(),re.M)
+          assert all(owners[n]==owner for n in wanted)
+          assert set(re.findall(imp,p.read_text(),re.M))<=oldmods
+          assert not (d/p.name).exists()
+          (d/p.name).write_bytes(p.read_bytes())
+          matched[unit]={'source_sha256':h(p),'raw_sha256':h(raw),'names':sorted(wanted)}
+          target=d/(owner+'.lean');src=target.read_text()
+          t,n=re.subn(r'^theorem q112_grid [\s\S]*?(?=^theorem q140_grid )','',src,flags=re.M)
+          assert n==1
+          for name in sorted(wanted):
+              line='#print axioms '+name+'\n'
+              assert t.count(line)==1
+              t=t.replace(line,'')
+              owners[name]=unit
+              delta[name]=matched[unit]
+          assert set(re.findall(pat,t,re.M))=={'PathUAM.GridPathReadout.FiniteEven.q140_grid'}
+          target.write_text(t)
+          dispatch=d/'PathGridFiniteEvenDispatch.lean'
+          src=dispatch.read_text()
+          line='import PathUAM.'+owner+'\n'
+          assert src.count(line)==1
+          t=src.replace(line,line+'import PathUAM.'+unit+'\n')
+          assert re.findall(pat,src,re.M)==re.findall(pat,t,re.M)
+          dispatch.write_text(t)
+          sources={p.stem:p for p in d.glob('*.lean')}
+          extra=set(owners)-oldnames
+          assert oldnames<=set(owners) and origset<=set(owners)
+          for n,p in sources.items():
+              wanted={t for t,m in owners.items() if m==n}
+              resolved=[]
+              for t in re.findall(pat,p.read_text(),re.M):
+                  a=[x for x in wanted if x==t or x.endswith('.'+t)]
+                  assert len(a)==1,(n,t,a)
+                  resolved+=a
+              assert Counter(resolved)==Counter(wanted),(n,sorted(wanted-set(resolved)))
+          at=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          r=oldroot[:at]+''.join('\nimport PathUAM.'+n for n in sorted(set(sources)-oldmods))+oldroot[at:]
+          r=r.rstrip()+'\n'+''.join('#print axioms '+n+'\n' for n in sorted(extra))
+          assert set(re.findall(imp,r,re.M))==set(sources)==set(owners.values())
+          rt=re.findall(pat,r,re.M)
+          assert len(rt)==len(set(rt)) and set(rt)-set(owners)==set(orig['root_extra_targets'])
+          assert rootset<=set(rt) and set(rt)-rootset==set(owners)-origset
+          deps={n:set(re.findall(imp,p.read_text(),re.M)) for n,p in sources.items()}
+          todo=set(deps);done=set()
+          while todo:
+              ready={n for n in todo if deps[n]<=done}
+              assert ready,('missing/cyclic imports',sorted(todo))
+              todo-=ready;done|=ready
+          after={n:h(p) for n,p in sources.items()}
+          assert {n for n in before if before[n]!=after[n]}<=set(matched)|{owner,'PathGridFiniteEvenDispatch'}
+          assert len(delta)==2
+          root.write_text(r);audit.write_text(''.join(m+' '+n+'\n' for n,m in sorted(owners.items())))
+          (Path('lean-ci-evidence')/'cp386-source-integration.json').write_text(json.dumps({'matched':matched,'delta':delta,'source_hashes':after,'diagnostic_targets':sorted(set(owners)-origset)},indent=2,sort_keys=True)+'\n')
+          print('CP386 source-only:',len(matched),'exact certified modules;',len(delta),'original incremental names; original 8552/8579 retained')
+          PY
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -3946,6 +4046,8 @@ jobs:
             lean-ci-evidence/cp357-integration.log
             lean-ci-evidence/cp358-integration.log
             lean-ci-evidence/cp380-integration.log
+            lean-ci-evidence/cp386-integration.log
+            lean-ci-evidence/cp386-source-integration.json
             lean-ci-evidence/cp380-source-integration.json
             lean-ci-evidence/cp358-source-integration.json
             lean-ci-evidence/cp357-source-integration.json
