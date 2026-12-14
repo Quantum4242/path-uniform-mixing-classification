@@ -1,4 +1,4 @@
-name: Lean CP341 q70 two-sector resumable final certification
+name: Lean q70 original uniform theorem with both cached sectors
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q70b0
             sectors: "70:0 70:1"
-            targets: "PathEvenFiniteGapQ70B0 PathEvenFiniteGapQ70B1"
+            targets: "PathEvenFiniteGapQ70Pair"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1520,6 +1520,47 @@ jobs:
           PY
           echo 'CP341 static inventory only; resumable verification follows'
 
+      - name: Isolate original q70 uniform theorem with both certified sectors
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'
+          q=70
+          owner='PathEvenFiniteGapCases1'
+          m=f'PathEvenFiniteGapQ{q}Pair'
+          p=d/(owner+'.lean')
+          s=p.read_text()
+          ns='PathUAM.EvenFiniteInteger.Certificates'
+          t=f'{ns}.q{q}.uniform'
+          block,=re.findall(rf'^namespace q{q}\n[\s\S]*?^end q{q}[ \t]*\n',s,re.M)
+          assert all(f'q{q}_b{b}.positive_gap' in block for b in [0,1])
+          pr='#print axioms '+t
+          assert s.count(pr)==1
+          deps=[f'PathEvenFiniteGapQ{q}B{b}' for b in [0,1]]
+          imp=''.join('import PathUAM.'+n+'\n' for n in deps)
+          new=imp+'\nnoncomputable section\nopen scoped BigOperators\nnamespace '+ns+'\nopen EvenSectorFourier EvenGlobalCover EvenParity\n\n'+block+'\nend '+ns+'\n'+pr+'\n'
+          assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',new)
+          assert not (d/(m+'.lean')).exists()
+          root=w/'PathUAM.lean'
+          audit=w/'audit-targets.txt'
+          r=root.read_text(encoding='utf-8-sig')
+          a=audit.read_text(encoding='utf-8-sig')
+          assert r.count(pr)==1
+          lines=[l for l in a.splitlines() if l.split()==[owner,t]]
+          assert len(lines)==1
+          add='import PathUAM.'+m+'\n'
+          def addimport(x):
+              i=x.index('import PathUAM.')
+              return x[:i]+add+x[i:]
+          p.write_text(addimport(s.replace(block,'').replace(pr,'')))
+          (d/(m+'.lean')).write_text(new)
+          root.write_text(addimport(r))
+          audit.write_text(a.replace(lines[0],m+' '+t))
+          print(m,t,hashlib.sha256(new.encode()).hexdigest())
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1571,7 +1612,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-
+            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-49214291193-1-s4
 
       - name: Report q70 initial or resumed development state
         shell: bash
@@ -1582,6 +1623,7 @@ jobs:
           printf 'Q70 matched checkpoint: %s\n' "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
+          test "$count" -ge 328
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1841,8 +1883,8 @@ jobs:
             lean-ci-evidence/checkpoint258-cases.log
             lean-ci-evidence/cp318-cover.log
             lean-ci-evidence/cp333-cover-blocks.log
-            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ70B*.lean
-            lean-ci/workspace/audit/PathEvenFiniteGapQ70B*.*
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ70*.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ70*.*
             lean-ci-evidence/cp341-q70.log
             lean-ci-evidence/cp341-q70-development.log
             lean-ci-evidence/checkpoint212-density-inventory.log
