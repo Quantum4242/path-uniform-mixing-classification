@@ -1,4 +1,4 @@
-name: Lean CP333 q70b0 independent coverage row blocks
+name: Lean CP341 q70 two-sector resumable final certification
 
 on:
   push:
@@ -21,8 +21,8 @@ jobs:
       matrix:
         include:
           - group: q70b0
-            sectors: "70:0"
-            targets: "PathEvenFiniteGapQ70B0Cover"
+            sectors: "70:0 70:1"
+            targets: "PathEvenFiniteGapQ70B0 PathEvenFiniteGapQ70B1"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1415,6 +1415,68 @@ jobs:
           print('CP333 Cover SHA256',hashlib.sha256(p.read_bytes()).hexdigest())
           PY
 
+      - name: Checkout pinned proven finite block templates
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: c3e64e15934db53331c6b5a1cda8a2e93f57f925
+          path: lean-ci/cp336
+          sparse-checkout: |
+            lean-archive/checkpoint-223/finite-reconstruction.json
+            lean-archive/checkpoint-229/exact-gap-moments.json
+            lean-archive/checkpoint-331/repair331q80b1.py
+            lean-archive/checkpoint-333/repair333q80cover.py
+            lean-archive/checkpoint-334
+            lean-archive/checkpoint-336
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP341 freeze actual q70b0 Cover and generate only unfinished proofs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          d=Path('lean-ci/workspace/PathUAM')
+          expected={
+              'Cover':'f4871429bd90d170926b38e2db0869ebd3e45902dea7c9d9fc2e92d4c7990884',
+              'CoverRows00':'e3216ebd860347505ed2dbb191f5d9010aaa8e5f011b3bfb36f39a39acd055c5',
+              'CoverRows01':'0f85809dee2db1f4afcc0c3c1a8f526b4773c74878b1d5148ca59b46b7363c44',
+              'CoverRows02':'4cec98a182e043a64a2990f79378376c0f0960e70de8ebb00b86e79d219a5d1f',
+              'CoverRows03':'00a4267699f6390306e0ebf79a7abbab40111d736a96db08af869fd971993b38',
+              'CoverRows04':'b661670f5ae52a39fedc7c91fae64004b8c2696b845668631da1f76414d68362',
+              'CoverRows05':'a607acee8d791b28bce0a66c0d1bc87187dffabcfc1e0027e033197666435bba',
+              'CoverRows06':'c3410e08ba13c5c95386b03da44c2006fa182feb15c7ce54422afce515faf7d2',
+              'CoverRows07':'71570b561fa43d9bb35dc267d4c511b919e4acc9ac1111edbdb2cd652e2397bf',
+              'CoverRows08':'c63e30d0631a51db59b2a048f2443f55bde21e83a4e3eb9844565e5e585d3685',
+              'CoverRows09':'fdfcc3b0a285818d7563d05930b3c0da439137747f9d2c446a98e02cafaf559b',
+          }
+          for suffix,h in expected.items():
+              p=d/('PathEvenFiniteGapQ70B0'+suffix+'.lean')
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==h,(p,h)
+          print('CP341 exact eleven certified q70b0 Cover modules matched')
+          PY
+          a=lean-ci/cp336/lean-archive
+          python3 "$a/checkpoint-336/generate336cover.py" lean-ci/workspace "$a" 70 1 | tee lean-ci-evidence/cp341-q70.log
+          for b in 0 1; do
+            python3 "$a/checkpoint-334/generate334pos.py" lean-ci/workspace "$a" 70 "$b" | tee -a lean-ci-evidence/cp341-q70.log
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          for b in (0,1):
+              p=Path('lean-ci/workspace/PathUAM')/f'PathEvenFiniteGapQ70B{b}.lean'
+              s=p.read_text(); anchor='noncomputable section'
+              option='set_option linter.constructorNameAsVariable false\n\n'
+              assert s.count(anchor)==1 and option not in s
+              ns=f'PathUAM.EvenFiniteInteger.Certificates.q70_b{b}.'
+              assert re.findall(r'^#print axioms (\S+)',s,re.M)==[ns+'valid',ns+'positive_gap']
+              t=s.replace(anchor,option+anchor,1)
+              assert t.replace(option,'',1)==s
+              p.write_text(t)
+          PY
+
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
         shell: bash
@@ -1446,7 +1508,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==368 and len(audit)==8467
+          assert len(names)==406 and len(audit)==8542
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1456,7 +1518,207 @@ jobs:
               done.update(ready);pending.difference_update(ready)
           print('MERGED PREFLIGHT',len(names),'modules',len(audit),'module targets; no Lean certification')
           PY
-          /usr/bin/time -v lake env python3 ../checkpoint-158/verify_focused.py --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee ../../lean-ci-evidence/checkpoint258-cases.log
+          echo 'CP341 static inventory only; resumable verification follows'
+
+      - name: Checkout isolated development verifier
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 88c21d6d7479744634df6c5695c49ec75c601e84
+          path: lean-ci/cp314
+          sparse-checkout: lean-archive/checkpoint-314/verify_dev314.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP314 cache integrity unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import runpy,tempfile,json
+          m=runpy.run_path('lean-ci/cp314/lean-archive/checkpoint-314/verify_dev314.py')
+          with tempfile.TemporaryDirectory() as t:
+              d=Path(t); c=d/'cache'; c.mkdir(); src=d/'source'; src.mkdir()
+              o=src/'Test.olean'; o.write_bytes(b'fixture-only')
+              companion=src/'Test.olean.private'; companion.write_bytes(b'companion')
+              raw=src/'raw'; raw.write_text("'Test.t' depends on axioms: [propext, Classical.choice, Quot.sound]\n")
+              ident={'module':'Test','source':'a','external':'b','targets':['Test.t'],'dependencies':{'D':['c','d']}}
+              digest=m['save_entry'](c,ident,o,raw)
+              o.unlink();companion.unlink();raw.unlink()
+              assert m['restore_entry'](c,ident,o,raw,['Test.t'])==digest
+              assert o.read_bytes()==b'fixture-only' and companion.read_bytes()==b'companion'
+              assert m['restore_entry'](c,{**ident,'source':'changed'},o,raw,['Test.t']) is None
+              assert m['restore_entry'](c,{**ident,'dependencies':{'D':['changed','d']}},o,raw,['Test.t']) is None
+              assert m['restore_entry'](c,{**ident,'external':'changed'},o,raw,['Test.t']) is None
+              assert m['restore_entry'](c,ident,o,raw,['Wrong']) is None
+              e=c/m['key'](ident)
+              (e/'Test.olean.private').write_bytes(b'corrupt')
+              assert m['restore_entry'](c,ident,o,raw,['Test.t']) is None
+              m['save_entry'](c,ident,o,raw)
+              (e/'audit.txt').write_text("'Test.t' depends on axioms: [sorryAx]\n")
+              meta=json.loads((e/'manifest.json').read_text())
+              meta['files']['audit.txt']=m['digest'](e/'audit.txt')
+              (e/'manifest.json').write_text(json.dumps(meta))
+              assert m['restore_entry'](c,ident,o,raw,['Test.t']) is None
+          print('CP314 synthetic cache tests passed; no mathematical certification')
+          PY
+
+      - name: Restore existing q70 development checkpoint if present
+        id: dev_restore
+        uses: actions/cache/restore@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
+          restore-keys: |
+            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Report q70 initial or resumed development state
+        shell: bash
+        env:
+          MATCHED_KEY: ${{ steps.dev_restore.outputs.cache-matched-key }}
+        run: |
+          mkdir -p lean-ci/workspace/.dev-cache
+          printf 'Q70 matched checkpoint: %s\n' "$MATCHED_KEY"
+          count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
+          printf 'DEV manifests restored: %s\n' "$count"
+
+      - name: Development slice 1 (not certification)
+        id: dev_slice_1
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp341-q70-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 1
+        if: always() && steps.dev_slice_1.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
+
+      - name: Development slice 2 (not certification)
+        id: dev_slice_2
+        if: steps.dev_slice_1.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp341-q70-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 2
+        if: always() && steps.dev_slice_2.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
+
+      - name: Development slice 3 (not certification)
+        id: dev_slice_3
+        if: steps.dev_slice_2.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp341-q70-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 3
+        if: always() && steps.dev_slice_3.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
+
+      - name: Development slice 4 (not certification)
+        id: dev_slice_4
+        if: steps.dev_slice_3.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp341-q70-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 4
+        if: always() && steps.dev_slice_4.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
+
+      - name: Development slice 5 (not certification)
+        id: dev_slice_5
+        if: steps.dev_slice_4.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp341-q70-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 5
+        if: always() && steps.dev_slice_5.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s5
+
+      - name: Development slice 6 (not certification)
+        id: dev_slice_6
+        if: steps.dev_slice_5.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp341-q70-development.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save development checkpoint 6
+        if: always() && steps.dev_slice_6.outputs.code != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s6
+
+      - name: Report slice exhaustion without claiming success
+        if: steps.dev_slice_6.outputs.code == '75'
+        run: |
+          echo "Development checkpoint saved; rerun this branch to resume. No full audit."
+          exit 1
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
@@ -1579,7 +1841,10 @@ jobs:
             lean-ci-evidence/checkpoint258-cases.log
             lean-ci-evidence/cp318-cover.log
             lean-ci-evidence/cp333-cover-blocks.log
-            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ70B0Cover*.lean
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ70B*.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ70B*.*
+            lean-ci-evidence/cp341-q70.log
+            lean-ci-evidence/cp341-q70-development.log
             lean-ci-evidence/checkpoint212-density-inventory.log
             lean-ci-evidence/checkpoint197-generation.log
             lean-ci-evidence/checkpoint197-root.log
