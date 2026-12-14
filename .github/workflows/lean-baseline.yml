@@ -1,4 +1,4 @@
-name: CP402 diagnose exact unified dependency roots before final classification
+name: CP403 restore byte-identical dependency artifacts and certify final seven
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp402-root-diagnosis
+  group: lean-baseline-${{ github.ref }}-cp403-final
   cancel-in-progress: false
 
 jobs:
@@ -4166,51 +4166,93 @@ jobs:
               n=todo.pop()
               if n in selected:continue
               selected.add(n);todo.extend(deps[n])
-          passed={};miss=[];todo=set(selected)
+          # CP403: development-only cache aliases. Require exact current sources,
+          # targets, environment and actual dependency output bytes. Original entries
+          # are never mutated; a provenance ledger records every alternate input key.
+          import runpy
+          v=runpy.run_path('lean-ci/cp314/lean-archive/checkpoint-314/verify_dev314.py')
+          audit_fn=v['audit']
+          export=Path('lean-ci/cp402/export')
+          frozen=json.loads((export/'closure-identities.json').read_text())
+          assert len(frozen)==568
+          for n,m in frozen.items():
+              assert key(m['identity'])==m['key']
+              assert h(export/'closure'/(n+'.lean'))==m['identity']['source']
+          index={}
+          for p in sorted(c.glob('*/manifest.json')):
+              m=json.loads(p.read_text());i=m['identity']
+              if m['exit']==0 and key(i)==p.parent.name:
+                  index.setdefault(i['module'],[]).append((p.parent,m))
+          checked={}
+          def validate(p,m):
+              k=p.name
+              if k in checked:return checked[k]
+              i=m['identity'];files=m['files'];n=i['module']
+              assert not p.is_symlink() and key(i)==k and m['exit']==0
+              assert set(x.name for x in p.iterdir())==set(files)|{'manifest.json'}
+              assert n+'.olean' in files and 'audit.txt' in files
+              for f,digest in files.items():
+                  assert '/' not in f and (p/f).is_file() and not (p/f).is_symlink() and h(p/f)==digest,(n,f)
+              raw=(p/'audit.txt').read_text();got,rejected=audit_fn(raw.splitlines())
+              assert sorted(got)==sorted(i['targets']) and not rejected and 'sorryAx' not in raw and 'declaration uses' not in raw,n
+              checked[k]=key({f:z for f,z in files.items() if f!='audit.txt'})
+              return checked[k]
+          passed={};miss=[];aliases=[];exact=0
+          # Also prepare other compatible final prerequisites, not just the q140 path.
+          all_selected=set();todo=['PathClassification']
+          while todo:
+              n=todo.pop()
+              if n in all_selected:continue
+              all_selected.add(n);todo.extend(deps[n])
+          assert selected<=all_selected
+          todo=set(all_selected)
           while todo:
               ready=sorted(n for n in todo if not deps[n]&todo);assert ready
               for n in ready:
                   todo.remove(n)
                   if not deps[n]<=passed.keys():continue
-                  i={'module':n,'source':h(sources[n]),'external':external,'targets':sorted(names[n]),'dependencies':{k:passed[k] for k in sorted(deps[n])}}
-                  k=key(i);p=c/k/'manifest.json'
-                  if not p.is_file():miss.append((n,k));continue
-                  m=json.loads(p.read_text());assert m['identity']==i and m['exit']==0
-                  passed[n]=[k,key({f:v for f,v in m['files'].items() if f!='audit.txt'})]
-          print('CP401 q140 cache preflight',len(passed),'/',len(selected),'first missing',miss[:20])
-          if target not in passed:
-              import difflib
-              export=Path('lean-ci/cp402/export')
-              frozen=json.loads((export/'closure-identities.json').read_text())
-              assert len(frozen)==568
-              # All selected source bytes and expected cache keys were independently frozen.
-              for n,v in frozen.items():
-                  assert key(v['identity'])==v['key']
-                  assert h(export/'closure'/(n+'.lean'))==v['identity']['source']
-              print('CP402 frozen source/target/import delta across q140 closure:')
-              for n in sorted(selected):
-                  if n not in frozen:
-                      print('NOT IN FOCUSED CLOSURE',n);continue
-                  f=frozen[n]['identity']
-                  changes=[]
-                  if h(sources[n])!=f['source']:changes.append('source')
-                  if sorted(names[n])!=f['targets']:changes.append('audit targets')
-                  if deps[n]!=set(f['dependencies']):changes.append('imports')
-                  if changes:print(n,','.join(changes))
-              for n,k in miss:
-                  if n not in frozen:continue
-                  f=frozen[n]['identity']
-                  i={'module':n,'source':h(sources[n]),'external':external,'targets':sorted(names[n]),'dependencies':{j:passed[j] for j in sorted(deps[n])}}
-                  print('CP402 ROOT',n,'differing fields',[j for j in i if i[j]!=f.get(j)])
-                  print('unified',json.dumps(i,sort_keys=True))
-                  print('focused',json.dumps(f,sort_keys=True))
-                  if i['source']!=f['source']:
-                      diff=list(difflib.unified_diff(sources[n].read_text().splitlines(),(export/'closure'/(n+'.lean')).read_text().splitlines(),fromfile='unified/'+n,tofile='frozen/'+n,n=3))
-                      print('\n'.join(diff[:500]))
-                  if i['targets']!=f['targets']:
-                      print('unified only targets',sorted(set(i['targets'])-set(f['targets'])))
-                      print('focused only targets',sorted(set(f['targets'])-set(i['targets'])))
-              assert target in passed, 'CP402 root identities diagnosed; no expensive repeated q140 compilation'
+                  ident={'module':n,'source':h(sources[n]),'external':external,'targets':sorted(names[n]),'dependencies':{d:passed[d] for d in sorted(deps[n])}}
+                  k=key(ident);dest=c/k
+                  if dest.is_dir():
+                      m=json.loads((dest/'manifest.json').read_text())
+                      assert m['identity']==ident
+                      passed[n]=[k,validate(dest,m)];exact+=1;continue
+                  variants=[]
+                  for p,m in index.get(n,[]):
+                      old=m['identity']
+                      if any(old.get(f)!=ident[f] for f in ('module','source','external','targets')):continue
+                      if set(old['dependencies'])!=set(ident['dependencies']):continue
+                      if any(old['dependencies'][d][1]!=ident['dependencies'][d][1] for d in deps[n]):continue
+                      # Validate original dependency artifact files, as well as current
+                      # ones already validated during this topological traversal.
+                      valid=True
+                      for d,(oldkey,oldaid) in old['dependencies'].items():
+                          op=c/oldkey
+                          if not (op/'manifest.json').is_file():valid=False;break
+                          om=json.loads((op/'manifest.json').read_text())
+                          if om['identity']['module']!=d or validate(op,om)!=oldaid:valid=False;break
+                      if valid:variants.append((p,m,validate(p,m)))
+                  if not variants:
+                      miss.append((n,k));continue
+                  # Prefer the exact frozen q140 entry, otherwise accept only
+                  # unambiguous identical compiled output among valid variants.
+                  preferred=[v for v in variants if n in frozen and v[0].name==frozen[n]['key']]
+                  if preferred:p,m,aid=preferred[0]
+                  else:
+                      if len({v[2] for v in variants})!=1:
+                          miss.append((n,k,'ambiguous compiled outputs'));continue
+                      p,m,aid=variants[0]
+                  assert not dest.exists()
+                  shutil.copytree(p,dest)
+                  (dest/'manifest.json').write_text(json.dumps({'identity':ident,'exit':0,'files':m['files']},sort_keys=True))
+                  assert validate(dest,json.loads((dest/'manifest.json').read_text()))==aid
+                  passed[n]=[k,aid]
+                  aliases.append({'module':n,'original_key':p.name,'alias_key':k,'artifact_identity':aid,'original_identity':m['identity'],'current_identity':ident})
+          qhits=len(selected&passed.keys())
+          report={'mode':'development-only-byte-identical-dependency-alias','exact_hits':exact,'aliases':aliases,'q140_hits':qhits,'q140_total':len(selected),'classification_hits':len(passed),'classification_total':len(all_selected),'first_missing':miss}
+          Path('lean-ci-evidence/cp403-cache-alias-ledger.json').write_text(json.dumps(report,indent=2,sort_keys=True)+'\n')
+          print('CP403 development cache equivalence: exact',exact,'aliases',len(aliases),'q140',qhits,'/',len(selected),'classification',len(passed),'/',len(all_selected),'first missing',miss[:30])
+          assert target in passed, 'Stop before repeating expensive q140 Base; byte-identical dependency recovery incomplete'
           PY
 
       - name: CP401 final classification development slice 1
@@ -4232,7 +4274,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp401-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
+          key: cp403-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
 
       - name: CP401 final classification development slice 2
         id: final2
@@ -4311,6 +4353,7 @@ jobs:
           path: |
             lean-ci-evidence/cp401-*
             lean-ci-evidence/cp402-*
+            lean-ci-evidence/cp403-*
             lean-ci/workspace/PathUAM/PathClassification.lean
             lean-ci/workspace/PathUAM/PathGridFiniteEvenDispatch.lean
             lean-ci/workspace/PathUAM/PathEvenDispatch.lean
