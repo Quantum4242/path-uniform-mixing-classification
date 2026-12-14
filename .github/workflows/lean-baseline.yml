@@ -1914,22 +1914,52 @@ jobs:
         id: restore_q100b0
         uses: actions/cache/restore@v4
         with:
-          path: lean-ci/workspace/.dev-cache-q100b0
+          path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-q100b0-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
+
+      - name: Preserve restored q100b0 content under separate directory
+        shell: bash
+        env:
+          HIT: ${{ steps.restore_q100b0.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true
+          test -d lean-ci/workspace/.dev-cache
+          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q100b0
 
       - name: Restore exact successful q110b0 checkpoint
         id: restore_q110b0
         uses: actions/cache/restore@v4
         with:
-          path: lean-ci/workspace/.dev-cache-q110b0
+          path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-q110b0-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
+
+      - name: Preserve restored q110b0 content under separate directory
+        shell: bash
+        env:
+          HIT: ${{ steps.restore_q110b0.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true
+          test -d lean-ci/workspace/.dev-cache
+          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q110b0
 
       - name: Restore exact successful q110b1 checkpoint
         id: restore_q110b1
         uses: actions/cache/restore@v4
         with:
-          path: lean-ci/workspace/.dev-cache-q110b1
+          path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-q110b1-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
+
+      - name: Preserve restored q110b1 content under separate directory
+        shell: bash
+        env:
+          HIT: ${{ steps.restore_q110b1.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true
+          test -d lean-ci/workspace/.dev-cache
+          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q110b1
 
       - name: Union three exact content-addressed checkpoints
         shell: bash
