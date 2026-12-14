@@ -1,4 +1,4 @@
-name: Lean CP389 prewarm independent final classification prerequisites
+name: Lean CP392 integrate exact completed Grid Cases2
 
 on:
   push:
@@ -11,13 +11,13 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}
+  group: lean-baseline-${{ github.ref }}-cp392-grid2-integration
   cancel-in-progress: false
 
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 45
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -3856,167 +3856,87 @@ jobs:
           print('CP386 source-only:',len(matched),'exact certified modules;',len(delta),'original incremental names; original 8552/8579 retained')
           PY
 
-      - name: Checkout exact CP314 development verifier
-        uses: actions/checkout@v4
-        with:
-          repository: Quantum4242/path-uniform-mixing-classification
-          ref: 88c21d6d7479744634df6c5695c49ec75c601e84
-          path: lean-ci/cp314
-          sparse-checkout: lean-archive/checkpoint-314/verify_dev314.py
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
-
-      - name: CP389 import verified cross-branch development cache
+      - name: CP392 download exact source-bearing artifacts by immutable ID
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p lean-ci/cp389-cache
-          gh api repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/16762147507/zip > lean-ci/cp389-cache/frozen.zip
-          echo '940d129e9b9536971608ff5e73880451b935349d8a27fa17bb8162f29377a383  lean-ci/cp389-cache/frozen.zip' | sha256sum --check --strict
-          unzip -q lean-ci/cp389-cache/frozen.zip -d lean-ci/cp389-cache/export
-          cd lean-ci/cp389-cache/export
-          sha256sum --check --strict SHA256SUMS
-          python3 - <<'PY'
-          import json,re
-          from pathlib import Path
-          m=json.loads(Path('identity.json').read_text())
-          keys=Path('entries.txt').read_text().splitlines()
-          assert m['mode']=='development-cache-transfer-only'
-          assert m['key']=='cp341-q70-dev-v1-Linux-X64-49260508605-1-s4'
-          assert m['external']=='c0ab405475444cc0ae5385e531e807482bca4e803acff36844fa65d698dff32c'
-          assert m['entries']==len(set(keys))==len(keys)==662
-          assert all(re.fullmatch(r'[0-9a-f]{64}',k) for k in keys)
-          PY
-          tar --zstd -tf cache.tar.zst > members.txt
-          python3 - <<'PY'
-          from pathlib import Path
-          keys=set(Path('entries.txt').read_text().splitlines())
-          for line in Path('members.txt').read_text().splitlines():
-              parts=line.rstrip('/').split('/')
-              assert parts[0] in keys and len(parts) in (1,2)
-              assert all(x not in ('','.','..') for x in parts)
-          PY
-          test ! -e ../../workspace/.dev-cache
-          mkdir ../../workspace/.dev-cache
-          tar --zstd --no-same-owner --no-same-permissions -xf cache.tar.zst -C ../../workspace/.dev-cache
-          test "$(find ../../workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)" -eq 662
-          echo 'CP389 restored 662 candidate entries; CP314 checks exact identities before reuse'
+          mkdir -p lean-ci/cp392
+          while read -r id sha; do
+            gh api "repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/$id/zip" > "lean-ci/cp392/$id.zip"
+            printf '%s  %s\n' "$sha" "lean-ci/cp392/$id.zip" | sha256sum --check --strict
+            unzip -q "lean-ci/cp392/$id.zip" -d "lean-ci/cp392/$id"
+          done <<'EOF'
+          16764016485 dc6f601f0eb97c01effcf5510e17bae872ef3171d289f3c58947ba532efe75c1
+          EOF
 
-      - name: CP389 independent final prerequisites dependency guard
-        working-directory: lean-ci/workspace
+      - name: CP392 integrate completed Grid Cases2 without touching earlier sources
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C ../cp314 hash-object lean-archive/checkpoint-314/verify_dev314.py)" = a7ba967a578e0be145b76eefc8df05f49cf6c08f
-          python3 - <<'PY' | tee ../../lean-ci-evidence/cp389-prerequisites.log
+          python3 - <<'PY' | tee lean-ci-evidence/cp392-integration.log
           from pathlib import Path
-          import re
-          d=Path('PathUAM')
-          roots=['PathSmallEvenReadout','PathEvenFreeCoverage','PathOddGridClassification']
-          banned={'PathGridFiniteEvenCases2','PathGridFiniteEvenCases3','PathGridFiniteEvenCases3Late','PathGridFiniteEvenDispatch','PathEvenDispatch','PathClassification'}
-          seen=set();todo=list(roots)
+          from collections import Counter
+          import hashlib,json,re
+          w=Path('lean-ci/workspace');d=w/'PathUAM';root=w/'PathUAM.lean';audit=w/'audit-targets.txt'
+          oldroot=root.read_text()
+          owners={t:n for n,t in (l.split() for l in audit.read_text().splitlines() if l.strip())}
+          oldnames=set(owners);oldmods={p.stem for p in d.glob('*.lean')}
+          pat=r'^#print axioms (\S+)[ \t]*$';imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          orig=json.loads(Path('lean-ci-evidence/final-original-inventory.json').read_text())
+          origset=set(orig['module_targets']);rootset=set(orig['root_targets'])
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          before={p.stem:h(p) for p in d.glob('*.lean')}
+          matched={};delta={};ns='PathUAM.EvenFiniteInteger.Certificates.'
+          owner='PathGridFiniteEvenCases2'
+          p,=Path('lean-ci/cp392/16764016485').rglob(owner+'.lean')
+          a=p.parent.parent/'audit';st=json.loads((a/'status.json').read_text())[owner]
+          assert st['status']=='passed' and st['audited']==4
+          raw=a/(owner+'.raw.txt');txt=raw.read_text()
+          xs=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",txt,re.S)
+          wanted={'PathUAM.GridPathReadout.FiniteEven.q'+str(q)+'_grid' for q in (80,98,100,110)}
+          assert len(xs)==4 and {n for n,_ in xs}==wanted
+          assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in xs)
+          assert 'sorryAx' not in txt
+          assert set(re.findall(pat,p.read_text(),re.M))==wanted
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',p.read_text(),re.M)
+          assert all(owners[n]==owner for n in wanted)
+          assert set(re.findall(imp,p.read_text(),re.M))<=oldmods
+          (d/p.name).write_bytes(p.read_bytes())
+          matched[owner]={'source_sha256':h(p),'raw_sha256':h(raw),'names':sorted(wanted)}
+          for n in wanted:delta[n]=matched[owner]
+          sources={p.stem:p for p in d.glob('*.lean')}
+          extra=set(owners)-oldnames
+          assert oldnames<=set(owners) and origset<=set(owners)
+          for n,p in sources.items():
+              wanted={t for t,m in owners.items() if m==n}
+              resolved=[]
+              for t in re.findall(pat,p.read_text(),re.M):
+                  a=[x for x in wanted if x==t or x.endswith('.'+t)]
+                  assert len(a)==1,(n,t,a)
+                  resolved+=a
+              assert Counter(resolved)==Counter(wanted),(n,sorted(wanted-set(resolved)))
+          at=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          r=oldroot[:at]+''.join('\nimport PathUAM.'+n for n in sorted(set(sources)-oldmods))+oldroot[at:]
+          r=r.rstrip()+'\n'+''.join('#print axioms '+n+'\n' for n in sorted(extra))
+          assert set(re.findall(imp,r,re.M))==set(sources)==set(owners.values())
+          rt=re.findall(pat,r,re.M)
+          assert len(rt)==len(set(rt)) and set(rt)-set(owners)==set(orig['root_extra_targets'])
+          assert rootset<=set(rt) and set(rt)-rootset==set(owners)-origset
+          deps={n:set(re.findall(imp,p.read_text(),re.M)) for n,p in sources.items()}
+          todo=set(deps);done=set()
           while todo:
-              n=todo.pop()
-              if n in seen: continue
-              assert n not in banned,('unfinished dependency',n)
-              p=d/(n+'.lean')
-              assert p.is_file(),n
-              seen.add(n)
-              todo.extend(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(encoding='utf-8-sig'),re.M))
-          print('CP389 independent prerequisite closure',len(seen),'units; no unfinished grid readout in closure')
+              ready={n for n in todo if deps[n]<=done}
+              assert ready,('missing/cyclic imports',sorted(todo))
+              todo-=ready;done|=ready
+          after={n:h(p) for n,p in sources.items()}
+          assert {n for n in before if before[n]!=after[n]}<=set(matched)|{owner}
+          assert len(delta)==4
+          root.write_text(r);audit.write_text(''.join(m+' '+n+'\n' for n,m in sorted(owners.items())))
+          (Path('lean-ci-evidence')/'cp392-source-integration.json').write_text(json.dumps({'matched':matched,'delta':delta,'source_hashes':after,'diagnostic_targets':sorted(set(owners)-origset)},indent=2,sort_keys=True)+'\n')
+          print('CP392 source-only:',len(matched),'exact certified modules;',len(delta),'original incremental names; original 8552/8579 retained')
           PY
-
-      - name: CP389 prerequisite development slice 1
-        id: warm1
-        working-directory: lean-ci/workspace
-        shell: bash
-        run: |
-          set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
-          rc=${PIPESTATUS[0]}
-          echo "code=$rc" >> "$GITHUB_OUTPUT"
-          if [ "$rc" -eq 75 ]; then exit 0; fi
-          exit "$rc"
-
-      - name: Save exact unified prerequisite checkpoint 1
-        if: always() && steps.warm1.outputs.code != ''
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: lean-ci/workspace/.dev-cache
-          key: cp389-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
-
-      - name: CP389 prerequisite development slice 2
-        id: warm2
-        if: steps.warm1.outputs.code == '75'
-        working-directory: lean-ci/workspace
-        shell: bash
-        run: |
-          set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
-          rc=${PIPESTATUS[0]}
-          echo "code=$rc" >> "$GITHUB_OUTPUT"
-          if [ "$rc" -eq 75 ]; then exit 0; fi
-          exit "$rc"
-
-      - name: Save exact unified prerequisite checkpoint 2
-        if: always() && steps.warm2.outputs.code != ''
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: lean-ci/workspace/.dev-cache
-          key: cp389-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
-
-      - name: CP389 prerequisite development slice 3
-        id: warm3
-        if: steps.warm2.outputs.code == '75'
-        working-directory: lean-ci/workspace
-        shell: bash
-        run: |
-          set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
-          rc=${PIPESTATUS[0]}
-          echo "code=$rc" >> "$GITHUB_OUTPUT"
-          if [ "$rc" -eq 75 ]; then exit 0; fi
-          exit "$rc"
-
-      - name: Save exact unified prerequisite checkpoint 3
-        if: always() && steps.warm3.outputs.code != ''
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: lean-ci/workspace/.dev-cache
-          key: cp389-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
-
-      - name: CP389 prerequisite development slice 4
-        id: warm4
-        if: steps.warm3.outputs.code == '75'
-        working-directory: lean-ci/workspace
-        shell: bash
-        run: |
-          set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
-          rc=${PIPESTATUS[0]}
-          echo "code=$rc" >> "$GITHUB_OUTPUT"
-          if [ "$rc" -eq 75 ]; then exit 0; fi
-          exit "$rc"
-
-      - name: Save exact unified prerequisite checkpoint 4
-        if: always() && steps.warm4.outputs.code != ''
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          path: lean-ci/workspace/.dev-cache
-          key: cp389-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
-
-      - name: CP389 distinguish incomplete prerequisites from full development success
-        if: always() && steps.warm4.outputs.code == '75'
-        shell: bash
-        run: |
-          echo 'Prerequisite slice budget exhausted; use exact saved checkpoint, no complete certification claimed'
-          exit 1
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
@@ -4208,7 +4128,8 @@ jobs:
             lean-ci-evidence/cp357-integration.log
             lean-ci-evidence/cp358-integration.log
             lean-ci-evidence/cp380-integration.log
-            lean-ci-evidence/cp389-prerequisites.log
+            lean-ci-evidence/cp392-integration.log
+            lean-ci-evidence/cp392-source-integration.json
             lean-ci-evidence/cp386-integration.log
             lean-ci-evidence/cp386-source-integration.json
             lean-ci-evidence/cp380-source-integration.json
