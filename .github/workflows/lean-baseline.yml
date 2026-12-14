@@ -1,4 +1,4 @@
-name: Lean CP335 q39 isolate six concrete axis certificates and geometric readout
+name: Lean CP336 q39 direct geometric dispatch with reduced elaboration
 
 on:
   push:
@@ -1854,6 +1854,66 @@ jobs:
           print('CP335 q39 Geometry: six concrete axis certificates, shared definitions, Fits readout; original extra_cover body byte-identical')
           PY
 
+      - name: CP336 reduce elaboration in the sole remaining q39 geometry theorem
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp336-geometry.log
+          from pathlib import Path
+          import hashlib,re
+          p,=Path('lean-ci/workspace/PathUAM').glob('Path*TripleQ39BaseGeometry.lean')
+          s=p.read_text()
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='28fa41ea19d3309487f226fc1c79f4c5965894e8c10ae5dad0a826ce29981a9a'
+          a=s.index('set_option maxRecDepth 100000 in\nset_option maxHeartbeats 100000000 in\ntheorem extra_cover')
+          b=s.index('\nend PathUAM.TripleQ39',a)
+          old=s[a:b]
+          assert old.count('theorem extra_cover (v : V 6) (hv : v∈extras 6) : ∃ k : Fin 6, v=vec k := by')==1
+          new='''attribute [local irreducible] extras vec
+          set_option linter.constructorNameAsVariable false in
+          set_option maxRecDepth 100000 in
+          set_option maxHeartbeats 10000000 in
+          set_option diagnostics true in
+          theorem extra_cover (v : V 6) (hv : v∈extras 6) : ∃ k : Fin 6, v=vec k := by
+            have hc := extra_codes 6 v (by decide) (by decide) hv
+            clear hv
+            rcases hc with h|h|h
+            · obtain ⟨k,hk⟩ := h.2
+              clear h
+              rcases k with k|k
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout ho
+                omega
+              · have hf := vector_fits k
+                exact ⟨k,fits_unique 6 6 (by decide) (-1) (oneAxis k 0) none 0 _ _ hk hf⟩
+            · obtain ⟨k,hk⟩ := h.2.2
+              clear h
+              rcases k with ⟨k,r⟩|r
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout ho
+                omega
+              · obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+                clear hcent hA hB hout
+                have h1 : g=1 := by
+                  clear ho
+                  omega
+                subst g
+                have hh := ho r
+                rw [outside_one] at hh
+                norm_num at hh
+            · obtain ⟨k,hk⟩ := h.2.2
+              clear h
+              obtain ⟨g,hg,hbound,hcent,hA,hB,hout,ho⟩ := hk
+              clear hcent hA hB hout ho
+              omega
+          '''
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==['PathUAM.TripleQ39.extra_cover']
+          t=s[:a]+new+s[b:]
+          assert re.findall(r'^#print axioms (\S+)',t,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+          p.write_text(t)
+          print('CP336 q39 Geometry candidate: explicit dispatch, clear unused complex hypotheses before omega, local opacity and bounded diagnostics')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1905,7 +1965,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49154936718-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49204932547-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -1917,7 +1977,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 105
+          test "$count" -ge 113
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -2066,6 +2126,7 @@ jobs:
             lean-ci/workspace/audit/Path*TripleQ39Base*.*
             lean-ci-evidence/cp334-q39-split.log
             lean-ci-evidence/cp335-geometry.log
+            lean-ci-evidence/cp336-geometry.log
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp315-q39-development.log
           if-no-files-found: warn
