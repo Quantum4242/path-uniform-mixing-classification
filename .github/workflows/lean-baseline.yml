@@ -1,4 +1,4 @@
-name: Lean q9 symbolic trial transport and odd classification
+name: Lean odd and odd grid classification on certified q9
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - PathOddClassification
+          - PathOddGridClassification
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -2231,6 +2231,22 @@ jobs:
           assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',s)
           p.write_bytes(s.encode())
           print(p,hashlib.sha256(p.read_bytes()).hexdigest())
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='688d64ced568e0495e5ac89b3e5aa76144675090642e4e4540594eeb57925b48'
+          for name,h in [('PathOddClassification','c8b9d2b66fb435c61437a07fd3fe7ae6f3182fa72f55fc4bfbd1a3c6106afdb0'),('PathGridPartI','bfa7dca5b0dd3eab7534976058c9b6efe83490e4d6955fe04e4a614e30182a72'),('PathOddGridClassification','248574240e335d4b0e155576591ff6f8beb42792e53ce4996f285cfd8fec8623')]:
+              p=Path('lean-ci/workspace/PathUAM')/(name+'.lean')
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==h
+              s=p.read_text()
+              t=s.replace('≤m',' ≤ m')
+              assert s.split('≤m')==t.split(' ≤ m') or s.replace(' ','')==t.replace(' ','')
+              p.write_bytes(t.encode())
+          p=p.with_name('PathGridPartII.lean')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='4bd566c34565a2183e7872fea0cd7c48bd59f4c7be3703d81618f112a631abaf'
+          s=p.read_text()
+          s=s.replace('theorem triple_grid_q33 ','''attribute [local irreducible] Correction.numerator expectation moment trial pathTarget
+          set_option maxHeartbeats 3000000 in
+          set_option maxRecDepth 8192 in
+          theorem triple_grid_q33 ''')
+          p.write_bytes(s.encode())
           PY
 
       - name: Checkout isolated development verifier
@@ -2284,7 +2300,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49223837400-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49224412733-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -2296,7 +2312,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 147
+          test "$count" -ge 148
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -2449,6 +2465,8 @@ jobs:
             lean-ci/workspace/audit/Path*TripleQ33*.*
             lean-ci/workspace/audit/Path*TripleQ9.*
             lean-ci/workspace/audit/PathOddClassification.*
+            lean-ci/workspace/audit/Path*Grid*.*
+            lean-ci/workspace/PathUAM/Path*Grid*.lean
             lean-ci-evidence/cp334-q39-split.log
             lean-ci-evidence/cp335-geometry.log
             lean-ci-evidence/cp336-geometry.log
