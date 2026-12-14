@@ -1,4 +1,4 @@
-name: Lean CP398 diagnose and recover exact q140 dependency cache
+name: Lean CP399 recover q140 Grid with namespace-correct spectral bridge
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp398-grid3late
+  group: lean-baseline-${{ github.ref }}-cp399-grid3late
   cancel-in-progress: false
 
 jobs:
@@ -2075,7 +2075,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp344-cases3-grid3late-v1-${{ runner.os }}-${{ runner.arch }}-49314441282-1-s1
+          key: cp344-cases3-grid3late-v1-${{ runner.os }}-${{ runner.arch }}-49320178960-1-s1
 
       - name: Require exact late grid checkpoint
         shell: bash
@@ -2085,43 +2085,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$HIT" = true
-          test "$MATCHED_KEY" = 'cp344-cases3-grid3late-v1-Linux-X64-49314441282-1-s1'
+          test "$MATCHED_KEY" = 'cp344-cases3-grid3late-v1-Linux-X64-49320178960-1-s1'
           test "$(find lean-ci/workspace/.dev-cache -name manifest.json | wc -l)" -ge 552
           echo "CP385 exact late grid cache restored; CP314 independently checks every entry"
-
-      - name: Restore completed q140 pair cache as additional exact candidates
-        id: pair_final
-        uses: actions/cache/restore@v4
-        with:
-          path: lean-ci/workspace/.pair-final-cache
-          key: cp344-cases3-q140-pair-v1-${{ runner.os }}-${{ runner.arch }}-49294738709-1-s2
-
-      - name: Merge available exact q140 pair cache entries without replacing saved Late entries
-        shell: bash
-        env:
-          HIT: ${{ steps.pair_final.outputs.cache-hit }}
-          MATCHED: ${{ steps.pair_final.outputs.cache-matched-key }}
-        run: |
-          set -euo pipefail
-          if [ "$HIT" = true ]; then
-            test "$MATCHED" = cp344-cases3-q140-pair-v1-Linux-X64-49294738709-1-s2
-            python3 - <<'PY'
-          from pathlib import Path
-          import re,shutil
-          d=Path('lean-ci/workspace/.dev-cache')
-          e=Path('lean-ci/workspace/.pair-final-cache')
-          added=0
-          for p in sorted(e.glob('*/manifest.json')):
-              assert re.fullmatch(r'[0-9a-f]{64}',p.parent.name)
-              dst=d/p.parent.name
-              if dst.exists(): continue
-              shutil.copytree(p.parent,dst)
-              added+=1
-          print('CP392 merged additional q140 pair cache candidates',added,'; CP314 validates before use')
-          PY
-          else
-            echo 'q140 pair cache unavailable; continue from exact saved Late checkpoint'
-          fi
 
       - name: Restore archived grid dependency chain without touching finite sector proofs
         shell: bash
@@ -2334,7 +2300,7 @@ jobs:
               prefix=orig[orig.index(ns):orig.index('theorem uniform_of_positive_moments ')]
               opens=list(dict.fromkeys(re.findall(r'^open [^\n]+',prefix,re.M)))
               scopes=list(dict.fromkeys(re.findall(r'^open scoped [^\n]+',orig,re.M)))
-              header+='\n'.join(dict.fromkeys(scopes+opens))+'\n'+ns+'\n'
+              header+=ns+'\n'+'\n'.join(dict.fromkeys(scopes+opens))+'\n'
               dst.write_text(header+block+'\nend PathUAM.EvenSpectrum\n#print axioms '+bridge+'\n')
               p.write_bytes(old.read_bytes())
               transport=d/'PathGridEvenTransport.lean';t=transport.read_text()
