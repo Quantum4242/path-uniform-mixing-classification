@@ -1,4 +1,4 @@
-name: Lean CP335 resume last two q80 certificate modules
+name: Lean CP336 q80 final sector readouts from certified core
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q80
             sectors: "80:0 80:1"
-            targets: "PathEvenFiniteGapQ80B1Cover PathEvenFiniteGapQ80B1Coeff"
+            targets: "PathEvenFiniteGapQ80B0 PathEvenFiniteGapQ80B1"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1589,7 +1589,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49154634389-1-s6
+            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49204864481-1-s2
 
       - name: Report persisted development checkpoint selection
         shell: bash
@@ -1604,7 +1604,7 @@ jobs:
           test -d lean-ci/workspace/.dev-cache
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 321
+          test "$count" -ge 323
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
