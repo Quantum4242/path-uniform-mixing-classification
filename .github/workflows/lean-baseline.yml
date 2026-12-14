@@ -1,4 +1,4 @@
-name: Lean CP334 q39 separate geometry and arithmetic DAG modules
+name: Lean CP335 q39 isolate six concrete axis certificates and geometric readout
 
 on:
   push:
@@ -1796,6 +1796,64 @@ jobs:
           print('CP334 q39: geometry independent; arithmetic core +',len(mods),'DAG blocks; 89 diagnostic names, original extra_cover unchanged')
           PY
 
+      - name: CP335 decompose q39 geometry into six concrete axis checks and Fits
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp335-geometry.log
+          from pathlib import Path
+          from collections import Counter
+          import re,hashlib
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          p,=d.glob('Path*TripleQ39BaseGeometry.lean'); stem=p.stem; ns='PathUAM.TripleQ39'
+          s=p.read_text()
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='5b0dad8eecac5cda85e71dc7614377d0220094833076f2afce9f40a9797ab007'
+          pat=r'^#print axioms (\S+)[ \t]*$'; imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          start=s.index('/-- CRT inverse coordinates')
+          a=s.index('set_option maxRecDepth 100000 in',start)
+          b=s.index('private theorem vector_fits',a)
+          c=s.index('/-- No outside triple',b)
+          head=s[:start]; defs=s[start:a]
+          assert defs.count('private theorem center_one')==defs.count('private theorem outside_one')==1
+          defs=defs.replace('private theorem center_one','theorem center_one').replace('private theorem outside_one','theorem outside_one')
+          v=s[a:b]; anchor='private theorem vector_axes (k : Fin 6) :'
+          assert v.count(anchor)==1
+          prop=v.split(anchor,1)[1].split(' := by',1)[0].strip()
+          assert prop.startswith('Centered 19 1 6 1')
+          origbody=v.split(' := by',1)[1]
+          assert origbody.count('revert k')==3
+          def imports(t,mods): return ''.join('import PathUAM.'+m+'\n' for m in mods)+t
+          def finish(t,names): return t.rstrip()+'\n\nend '+ns+'\n'+''.join('#print axioms '+ns+'.'+x+'\n' for x in names)
+          base=stem+'Defs'; modules=[stem+'Axis'+str(k) for k in range(6)]
+          new={base:finish(head+defs,['center_one','outside_one'])}
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n'
+          for k,m in enumerate(modules):
+              term=f'({k}:Fin 6)'
+              pr=re.sub(r'\bk\b',term,prop)
+              body=opts+f'theorem cp335_axis_{k} : '+pr+' := by\n  refine ⟨⟨?_,?_⟩,?_,?_⟩\n  · intro j hj; simp [Nat.mod_one]\n  · decide +kernel\n  · decide +kernel\n  · decide +kernel\n'
+              new[m]=finish(imports(head,[base])+body,['cp335_axis_'+str(k)])
+          fit=stem+'Fits'
+          new[fit]=finish(imports(head,[base,*modules])+opts+'theorem vector_axes (k : Fin 6) : '+prop+' := by\n  fin_cases k\n'+''.join(f'  · exact cp335_axis_{k}\n' for k in range(6))+'\n'+s[b:c].replace('private theorem vector_fits','theorem vector_fits',1),['vector_axes','vector_fits'])
+          updated=imports(head,[base,fit])+s[c:]
+          assert re.findall(pat,updated,re.M)==re.findall(pat,s,re.M)==[ns+'.extra_cover']
+          rows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          extra=[(m,t) for m,src in new.items() for t in re.findall(pat,src,re.M)]
+          assert len(extra)==10 and len(new)==8
+          assert len(set(t for _,t in rows+extra))==len(rows)+len(extra)
+          assert not any((d/(m+'.lean')).exists() for m in new)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,t,re.M) for t in [updated,*new.values()])
+          oldroot=root.read_text()
+          for m,t in new.items(): (d/(m+'.lean')).write_text(t)
+          p.write_text(updated)
+          last=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          root.write_text(oldroot[:last]+''.join('\nimport PathUAM.'+m for m in new)+oldroot[last:]+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra))
+          audit.write_text(''.join(m+' '+t+'\n' for m,t in rows+extra))
+          assert set(re.findall(imp,root.read_text(),re.M))=={f.stem for f in d.glob('*.lean')}=={m for m,t in rows+extra}
+          assert Counter(re.findall(pat,root.read_text(),re.M))==Counter(re.findall(pat,oldroot,re.M))+Counter(t for _,t in extra)
+          print('CP335 q39 Geometry: six concrete axis certificates, shared definitions, Fits readout; original extra_cover body byte-identical')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1847,7 +1905,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49154056698-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49154936718-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -1859,7 +1917,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 94
+          test "$count" -ge 105
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -2007,6 +2065,7 @@ jobs:
             lean-ci/workspace/PathUAM/Path*TripleQ39Base*.lean
             lean-ci/workspace/audit/Path*TripleQ39Base*.*
             lean-ci-evidence/cp334-q39-split.log
+            lean-ci-evidence/cp335-geometry.log
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp315-q39-development.log
           if-no-files-found: warn
