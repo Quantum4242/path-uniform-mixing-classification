@@ -1,4 +1,4 @@
-name: CP415 restore certified Cases0 source and close final classification
+name: CP416 certify final classification using 1197 frozen units
 
 on:
   push:
@@ -4101,6 +4101,29 @@ jobs:
           print('CP415 exact Cases0 source restored',old,'->',h(dest))
           PY
 
+      - name: CP416 disambiguate final Nat inequality token from Matroid notation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,re
+          w=Path('lean-ci/workspace'); p=w/'PathUAM/PathClassification.lean'
+          s=p.read_text(); old='have hm : 1≤m := by dsimp [m]; omega'
+          new='have hm : 1 ≤ m := by dsimp [m]; omega'
+          assert s.count(old)==1
+          t=s.replace(old,new,1)
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+          manifest=Path('lean-ci-evidence/cp401-integrated.json')
+          m=json.loads(manifest.read_text()); h=lambda b:hashlib.sha256(b).hexdigest()
+          before=h(p.read_bytes()); assert m['source_hashes'][p.stem]==before
+          p.write_text(t);after=h(p.read_bytes());m['source_hashes'][p.stem]=after
+          manifest.write_text(json.dumps(m,indent=2,sort_keys=True)+'\n')
+          Path('lean-ci-evidence/cp416-classification-repair.json').write_text(json.dumps({'module':p.stem,'before':before,'after':after,'repair':'disambiguate Nat inequality token only'},indent=2)+'\n')
+          print('CP416 exact final inequality repair',before,'->',after)
+          PY
+
       - name: Obtain pinned exact q140 closure source identities for root diagnosis
         shell: bash
         env:
@@ -4130,12 +4153,12 @@ jobs:
           (cd lean-ci/cp402/export && sha256sum --check --strict SHA256SUMS)
           echo "CP402 pinned source ledger $id $digest" | tee lean-ci-evidence/cp402-source-artifact.log
 
-      - name: Restore exact CP413 1193-unit checkpoint
+      - name: Restore exact CP415 1197-unit checkpoint
         id: prereq
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp413-final-v1-Linux-X64-49349216977-1-s1
+          key: cp415-final-v1-Linux-X64-49351684540-1-s1
 
       - name: Merge exact q140 closure with unified cache; verify manifests and critical identities
         env:
@@ -4145,7 +4168,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$HIT" = true
-          test "$MATCHED" = cp413-final-v1-Linux-X64-49349216977-1-s1
+          test "$MATCHED" = cp415-final-v1-Linux-X64-49351684540-1-s1
           e=lean-ci/cp401/export
           tar --zstd -tf "$e/cache.tar.zst" > "$e/members.txt"
           python3 - <<'PY'
@@ -4327,7 +4350,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp415-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
+          key: cp416-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
 
       - name: CP401 final classification development slice 2
         id: final2
@@ -4349,7 +4372,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp415-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
+          key: cp416-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
 
       - name: CP401 final classification development slice 3
         id: final3
@@ -4371,7 +4394,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp415-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
+          key: cp416-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
 
       - name: CP401 final classification development slice 4
         id: final4
@@ -4393,7 +4416,7 @@ jobs:
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp415-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
+          key: cp416-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
       - name: Distinguish unfinished development from final classification success
         if: always() && steps.final4.outputs.code == '75'
         run: exit 1
@@ -4409,6 +4432,7 @@ jobs:
             lean-ci-evidence/cp403-*
             lean-ci-evidence/cp413-*
             lean-ci-evidence/cp415-*
+            lean-ci-evidence/cp416-*
             lean-ci/workspace/PathUAM/PathClassification.lean
             lean-ci/workspace/PathUAM/PathGridFiniteEvenDispatch.lean
             lean-ci/workspace/PathUAM/PathEvenDispatch.lean
