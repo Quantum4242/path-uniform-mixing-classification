@@ -1,4 +1,4 @@
-name: Lean CP347 q140 Base scoped literal-list repair and cached sector closure
+name: Lean q140 typed row definitions and cached sector closure
 
 on:
   push:
@@ -1467,14 +1467,22 @@ jobs:
           s=p.read_text()
           expected=['73c2dad03b354b44f7e508379810635ad6f147ca3933dee576bfad032bb06d05','b671839d1dc0a99e4d4ba1cd337ef641849304a1e40787628203cd9378b6ca82'][b]
           assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
-          old='def literalList :'
-          new='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 2000000 in\n'+old
-          assert s.count(old)==1 and new not in s
-          t=s.replace(old,new,1)
-          assert t.replace(new,old,1)==s
+          from pathlib import Path
+          import re
+          def chunk(s):
+              a=s.index('def literalList')
+              b=s.index('\n\n',a)
+              header,body=s[a:b].split(' := [')
+              typ=header.split(' : List ')[1]
+              rows=re.findall(r'!\[[-0-9,]+\]',body)
+              assert ''.join(body.split())==','.join(rows)+']'
+              assert len(rows) in (173,193)
+              defs=[f'private def relRow{i} : {typ} := {row}' for i,row in enumerate(rows)]
+              return s[:a]+'\n'.join(defs)+'\n\n'+header+' := [\n  '+',\n  '.join('relRow'+str(i) for i in range(len(rows)))+']'+s[b:]
+          t=chunk(s)
           assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
           p.write_text(t)
-          print('CP347 only scoped literalList budget changed; original proof statements and bodies retained')
+          print('Codex q140 row factoring, SHA256: ',hashlib.sha256(t.encode()).hexdigest(),'')
           PY
 
       - name: Checkout isolated development verifier
