@@ -1,4 +1,4 @@
-name: Lean CP380 final q140 grid readout from frozen pair and grid cache
+name: Lean CP385 resume late grid with certified b1 factoring
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp380-grid3late
+  group: lean-baseline-${{ github.ref }}-cp385-grid3late
   cancel-in-progress: false
 
 jobs:
@@ -1483,7 +1483,7 @@ jobs:
           PY
 
       - name: CP379 replay q140b1 exact literal-list factoring
-        if: startsWith(matrix.group, 'q140')
+        if: ${{ true }}
         shell: bash
         env:
           CP_GROUP: q140b1
@@ -2070,55 +2070,24 @@ jobs:
           print('CP314 synthetic cache tests passed; no mathematical certification')
           PY
 
-      - name: Restore exact successful q140-pair checkpoint
-        id: restore_q140_pair
+      - name: Restore exact CP380 late grid saved slice2
+        id: dev_restore
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp344-cases3-q140-pair-v1-${{ runner.os }}-${{ runner.arch }}-49294738709-1-s2
+          key: cp344-cases3-grid3late-v1-${{ runner.os }}-${{ runner.arch }}-49297432967-1-s2
 
-      - name: Preserve restored q140-pair checkpoint
+      - name: Require exact late grid checkpoint
         shell: bash
         env:
-          HIT: ${{ steps.restore_q140_pair.outputs.cache-hit }}
+          HIT: ${{ steps.dev_restore.outputs.cache-hit }}
+          MATCHED_KEY: ${{ steps.dev_restore.outputs.cache-matched-key }}
         run: |
           set -euo pipefail
           test "$HIT" = true
-          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q140-pair
-
-      - name: Restore exact successful grid3early checkpoint
-        id: restore_grid3early
-        uses: actions/cache/restore@v4
-        with:
-          path: lean-ci/workspace/.dev-cache
-          key: cp344-cases3-grid3early-v1-${{ runner.os }}-${{ runner.arch }}-49282409607-1-s3
-
-      - name: Preserve restored grid3early checkpoint
-        shell: bash
-        env:
-          HIT: ${{ steps.restore_grid3early.outputs.cache-hit }}
-        run: |
-          set -euo pipefail
-          test "$HIT" = true
-          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-grid3early
-
-      - name: Merge both complete pair dependency caches
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import shutil,re
-          w=Path('lean-ci/workspace');dst=w/'.dev-cache'
-          dst.mkdir(exist_ok=False)
-          for k,minimum in (('q140-pair',552),('grid3early',343)):
-              src=w/('.dev-cache-'+k);entries=list(src.glob('*/manifest.json'))
-              assert len(entries)>=minimum,(k,len(entries))
-              for p in entries:
-                  assert re.fullmatch(r'[0-9a-f]{64}',p.parent.name)
-                  if not (dst/p.parent.name).exists():shutil.copytree(p.parent,dst/p.parent.name)
-              print(k,len(entries),'union',len(list(dst.glob('*/manifest.json'))))
-          PY
+          test "$MATCHED_KEY" = 'cp344-cases3-grid3late-v1-Linux-X64-49297432967-1-s2'
+          test "$(find lean-ci/workspace/.dev-cache -name manifest.json | wc -l)" -ge 552
+          echo "CP385 exact late grid cache restored; CP314 independently checks every entry"
 
       - name: Restore archived grid dependency chain without touching finite sector proofs
         shell: bash
@@ -2478,6 +2447,10 @@ jobs:
         with:
           name: pathuam-cp344-cases3-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci/workspace/PathUAM/PathGridFiniteEvenCases3Late.lean
+            lean-ci/workspace/audit/PathGridFiniteEvenCases3Late.*
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ140Pair.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ140Pair.*
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ112B*.lean
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ130B*.lean
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ140B*.lean
