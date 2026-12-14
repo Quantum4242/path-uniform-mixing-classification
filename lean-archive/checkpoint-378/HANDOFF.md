@@ -1,0 +1,9 @@
+# CP378 — ten search branches passed; split timed-out central branch only
+
+Parent CP377 1a2f0359c1cc4b78042f913ca34a81d114029ddb. Original cumulative unchanged 8531/8552, 359/365 owners, 25/26 sectors, 21 original declarations remaining.
+
+Raw job151650836507 run49288902088: restored394 manifests, SearchCommon and Search00–09 all exit0 audited1/1 (11 new diagnostic audits), slice1 DEV CHECKPOINT 286/298 saved s1. Search10 started12:47:33Z, exit124 audited0/1 at12:50:34Z, actual per-unit timeout180s, no mathematical/type error reported. Slice2 DEV CHECKPOINT 403/418 counts statuses including failure, not 403 passed; exact cache cp344-cases3-q140b0-v1-Linux-X64-49288902088-1-s2 saved12:50:38Z. Artifacts16751559451 (source/audit) and16753421981 (shared evidence). Cover/Pos remain frozen. Old run49276600442 now terminal failure with stale step metadata; no new success.
+
+Commit 2ee566056441e97797ac4496b780d885f3946009 preserves CP376 modules except Search10, extracts second-coordinate common and 21 independent exact checks using the original searchFree recursion from checkpoint226, preserves original branch10 statement and existing original/diagnostic FQNs, adds22 diagnostic targets and root imports. Guarded exact reuse s2 >=400 manifests; keep short slices and per-unit timeout. Source candidate not Lean tested; new run not visible at initial query. If subsequent subbranch timeout split only that branch; if type error read actual log. All passing earlier modules unchanged. No duplicate submission. 
+
+Grid Cases2 run49281078987 slice3 active; Cases3 run49282409607 slice2/save2 passed, slice3 active. No exact new unit counts. Historical metadata1157 (+1 since CP377), no recovered original. After wrapper actual pass CP365 q140 pair/late grid, then remaining dispatch/classification, full fresh Lean4.36.0, independent ledger projection, seven manuscript reviews. No main edit or scope expansion.
