@@ -30,7 +30,7 @@ patch("    build=Path(tempfile.mkdtemp(prefix='fresh-',dir=Path('.lake'))).resol
     identity={'lineage':args.lineage,'sources':initial,'lean_version':version.strip(),
               'verifier_sha256':fingerprint(Path(__file__))}
     def inventory():
-        return {str(p):fingerprint(p) for d in (build,Path('audit'))
+        return {str(p.resolve().relative_to(Path.cwd().resolve())):fingerprint(p) for d in (build,Path('audit'))
                 for p in sorted(d.rglob('*')) if p.is_file()}
     if state.exists():
         saved=json.loads(state.read_text())
@@ -43,7 +43,9 @@ patch("    build=Path(tempfile.mkdtemp(prefix='fresh-',dir=Path('.lake'))).resol
             assert deps[n]<=status.keys()
             assert v['source_sha256']==initial[str(sources[n])]
             assert v['exit']==0 and not v['rejected']
-            got,rejected=audit((Path('audit')/(n+'.raw.txt')).read_text().splitlines())
+            raw=(Path('audit')/(n+'.raw.txt')).read_text()
+            got,rejected=audit(raw.splitlines())
+            assert 'sorryAx' not in raw and 'declaration uses' not in raw
             assert not rejected and sorted(got)==sorted(expected[n])==v['accepted_targets']
             assert v['audited']==v['expected']==len(got)
         print('FRESH LINEAGE RESUME',args.lineage,len(status),'verified modules',flush=True)
