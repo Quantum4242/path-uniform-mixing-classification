@@ -1,4 +1,4 @@
-name: Lean CP349 integrate exact certified odd and grid sources and final wrappers
+name: Lean CP389 prewarm independent final classification prerequisites
 
 on:
   push:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 150
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -3856,6 +3856,168 @@ jobs:
           print('CP386 source-only:',len(matched),'exact certified modules;',len(delta),'original incremental names; original 8552/8579 retained')
           PY
 
+      - name: Checkout exact CP314 development verifier
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 88c21d6d7479744634df6c5695c49ec75c601e84
+          path: lean-ci/cp314
+          sparse-checkout: lean-archive/checkpoint-314/verify_dev314.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP389 import verified cross-branch development cache
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p lean-ci/cp389-cache
+          gh api repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/16762147507/zip > lean-ci/cp389-cache/frozen.zip
+          echo '940d129e9b9536971608ff5e73880451b935349d8a27fa17bb8162f29377a383  lean-ci/cp389-cache/frozen.zip' | sha256sum --check --strict
+          unzip -q lean-ci/cp389-cache/frozen.zip -d lean-ci/cp389-cache/export
+          cd lean-ci/cp389-cache/export
+          sha256sum --check --strict SHA256SUMS
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          m=json.loads(Path('identity.json').read_text())
+          keys=Path('entries.txt').read_text().splitlines()
+          assert m['mode']=='development-cache-transfer-only'
+          assert m['key']=='cp341-q70-dev-v1-Linux-X64-49260508605-1-s4'
+          assert m['external']=='c0ab405475444cc0ae5385e531e807482bca4e803acff36844fa65d698dff32c'
+          assert m['entries']==len(set(keys))==len(keys)==662
+          assert all(re.fullmatch(r'[0-9a-f]{64}',k) for k in keys)
+          PY
+          tar --zstd -tf cache.tar.zst > members.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          keys=set(Path('entries.txt').read_text().splitlines())
+          for line in Path('members.txt').read_text().splitlines():
+              parts=line.rstrip('/').split('/')
+              assert parts[0] in keys and len(parts) in (1,2)
+              assert all(x not in ('','.','..') for x in parts)
+          PY
+          test ! -e ../../workspace/.dev-cache
+          mkdir ../../workspace/.dev-cache
+          tar --zstd --no-same-owner --no-same-permissions -xf cache.tar.zst -C ../../workspace/.dev-cache
+          test "$(find ../../workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)" -eq 662
+          echo 'CP389 restored 662 candidate entries; CP314 checks exact identities before reuse'
+
+      - name: CP389 independent final prerequisites dependency guard
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C ../cp314 hash-object lean-archive/checkpoint-314/verify_dev314.py)" = a7ba967a578e0be145b76eefc8df05f49cf6c08f
+          python3 - <<'PY' | tee ../../lean-ci-evidence/cp389-prerequisites.log
+          from pathlib import Path
+          import re
+          d=Path('PathUAM')
+          roots=['PathSmallEvenReadout','PathEvenFreeCoverage','PathOddGridClassification']
+          banned={'PathGridFiniteEvenCases2','PathGridFiniteEvenCases3','PathGridFiniteEvenCases3Late','PathGridFiniteEvenDispatch','PathEvenDispatch','PathClassification'}
+          seen=set();todo=list(roots)
+          while todo:
+              n=todo.pop()
+              if n in seen: continue
+              assert n not in banned,('unfinished dependency',n)
+              p=d/(n+'.lean')
+              assert p.is_file(),n
+              seen.add(n)
+              todo.extend(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(encoding='utf-8-sig'),re.M))
+          print('CP389 independent prerequisite closure',len(seen),'units; no unfinished grid readout in closure')
+          PY
+
+      - name: CP389 prerequisite development slice 1
+        id: warm1
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save exact unified prerequisite checkpoint 1
+        if: always() && steps.warm1.outputs.code != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp389-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
+
+      - name: CP389 prerequisite development slice 2
+        id: warm2
+        if: steps.warm1.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save exact unified prerequisite checkpoint 2
+        if: always() && steps.warm2.outputs.code != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp389-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
+
+      - name: CP389 prerequisite development slice 3
+        id: warm3
+        if: steps.warm2.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save exact unified prerequisite checkpoint 3
+        if: always() && steps.warm3.outputs.code != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp389-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
+
+      - name: CP389 prerequisite development slice 4
+        id: warm4
+        if: steps.warm3.outputs.code == '75'
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -uo pipefail
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
+          rc=${PIPESTATUS[0]}
+          echo "code=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" -eq 75 ]; then exit 0; fi
+          exit "$rc"
+
+      - name: Save exact unified prerequisite checkpoint 4
+        if: always() && steps.warm4.outputs.code != ''
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp389-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
+
+      - name: CP389 distinguish incomplete prerequisites from full development success
+        if: always() && steps.warm4.outputs.code == '75'
+        shell: bash
+        run: |
+          echo 'Prerequisite slice budget exhausted; use exact saved checkpoint, no complete certification claimed'
+          exit 1
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -4046,6 +4208,7 @@ jobs:
             lean-ci-evidence/cp357-integration.log
             lean-ci-evidence/cp358-integration.log
             lean-ci-evidence/cp380-integration.log
+            lean-ci-evidence/cp389-prerequisites.log
             lean-ci-evidence/cp386-integration.log
             lean-ci-evidence/cp386-source-integration.json
             lean-ci-evidence/cp380-source-integration.json
