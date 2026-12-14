@@ -1,4 +1,4 @@
-name: CP388 cache-only export cases0
+name: CP413 cache-only export cases0
 on:
   push:
     branches:
@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: cp388-cache-export-${{ github.ref }}
+  group: cp413-cache-export-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   export:
@@ -32,7 +32,7 @@ jobs:
           set -euo pipefail
           test "$HIT" = true
           test "$MATCHED" = "$EXPECTED"
-          mkdir -p cp388-export
+          mkdir -p cp413-export
           python3 - <<'PY'
           import hashlib,json,os,re
           from pathlib import Path
@@ -57,19 +57,19 @@ jobs:
               if i['external']==os.environ['EXTERNAL']:
                   entries.append(k)
           assert len(entries)>=int(os.environ['MINIMUM']),len(entries)
-          Path('cp388-export/entries.txt').write_text('\n'.join(entries)+'\n')
-          Path('cp388-export/identity.json').write_text(json.dumps({'mode':'development-cache-transfer-only','key':os.environ['EXPECTED'],'external':os.environ['EXTERNAL'],'entries':len(entries)},indent=2)+'\n')
-          print('CP388 validated transferable cache entries',len(entries),'no Lean invocation')
+          Path('cp413-export/entries.txt').write_text('\n'.join(entries)+'\n')
+          Path('cp413-export/identity.json').write_text(json.dumps({'mode':'development-cache-transfer-only','key':os.environ['EXPECTED'],'external':os.environ['EXTERNAL'],'entries':len(entries)},indent=2)+'\n')
+          print('CP413 validated transferable cache entries',len(entries),'no Lean invocation')
           PY
           tar --no-recursion -cf /dev/null -T /dev/null
-          tar --zstd -cf cp388-export/cache.tar.zst -C lean-ci/workspace/.dev-cache -T cp388-export/entries.txt
-          (cd cp388-export && sha256sum cache.tar.zst identity.json entries.txt > SHA256SUMS)
-          du -h cp388-export/cache.tar.zst
+          tar --zstd -cf cp413-export/cache.tar.zst -C lean-ci/workspace/.dev-cache -T cp413-export/entries.txt
+          (cd cp413-export && sha256sum cache.tar.zst identity.json entries.txt > SHA256SUMS)
+          du -h cp413-export/cache.tar.zst
       - name: Upload cache transfer artifact only
         uses: actions/upload-artifact@v4
         with:
-          name: pathuam-cp388-cache-cases0-${{ github.run_id }}
-          path: cp388-export/
+          name: pathuam-cp413-cache-cases0-${{ github.run_id }}
+          path: cp413-export/
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
