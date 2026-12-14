@@ -1,4 +1,4 @@
-name: Lean CP394 integrate Cases2 and resume independent final prerequisites
+name: Lean CP401 integrate exact q140 and final classification
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp394-unified
+  group: lean-baseline-${{ github.ref }}-cp401-final
   cancel-in-progress: false
 
 jobs:
@@ -3958,161 +3958,307 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
-      - name: CP389 import verified cross-branch development cache
+      - name: Obtain frozen q140 artifact from the pinned CP401 export run
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p lean-ci/cp389-cache
-          gh api repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/16762147507/zip > lean-ci/cp389-cache/frozen.zip
-          echo '940d129e9b9536971608ff5e73880451b935349d8a27fa17bb8162f29377a383  lean-ci/cp389-cache/frozen.zip' | sha256sum --check --strict
-          unzip -q lean-ci/cp389-cache/frozen.zip -d lean-ci/cp389-cache/export
-          cd lean-ci/cp389-cache/export
-          sha256sum --check --strict SHA256SUMS
-          python3 - <<'PY'
-          import json,re
-          from pathlib import Path
-          m=json.loads(Path('identity.json').read_text())
-          keys=Path('entries.txt').read_text().splitlines()
-          assert m['mode']=='development-cache-transfer-only'
-          assert m['key']=='cp341-q70-dev-v1-Linux-X64-49260508605-1-s4'
-          assert m['external']=='c0ab405475444cc0ae5385e531e807482bca4e803acff36844fa65d698dff32c'
-          assert m['entries']==len(set(keys))==len(keys)==662
-          assert all(re.fullmatch(r'[0-9a-f]{64}',k) for k in keys)
-          PY
-          tar --zstd -tf cache.tar.zst > members.txt
-          python3 - <<'PY'
-          from pathlib import Path
-          keys=set(Path('entries.txt').read_text().splitlines())
-          for line in Path('members.txt').read_text().splitlines():
-              parts=line.rstrip('/').split('/')
-              assert parts[0] in keys and len(parts) in (1,2)
-              assert all(x not in ('','.','..') for x in parts)
-          PY
-          test ! -e ../../workspace/.dev-cache
-          mkdir ../../workspace/.dev-cache
-          tar --zstd --no-same-owner --no-same-permissions -xf cache.tar.zst -C ../../workspace/.dev-cache
-          test "$(find ../../workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)" -eq 662
-          echo 'CP389 restored 662 candidate entries; CP314 checks exact identities before reuse'
+          repo=Quantum4242/path-uniform-mixing-classification
+          run=49325697322
+          mkdir -p lean-ci/cp401
+          for i in $(seq 1 90); do
+            gh api "repos/$repo/actions/runs/$run" > lean-ci/cp401/run.json
+            jq -e '.head_sha=="58e64cab0f5f8416ad61ea3dcf4d3f090c149b49"' lean-ci/cp401/run.json
+            if [ "$(jq -r .status lean-ci/cp401/run.json)" = completed ]; then
+              jq -e '.conclusion=="success"' lean-ci/cp401/run.json
+              break
+            fi
+            sleep 10
+          done
+          jq -e '.status=="completed" and .conclusion=="success"' lean-ci/cp401/run.json
+          gh api "repos/$repo/actions/runs/$run/artifacts" > lean-ci/cp401/artifacts.json
+          id=$(jq -er '[.artifacts[]|select(.name=="pathuam-cp401-q140-frozen-49325697322" and .expired==false)]|if length==1 then .[0].id else error("missing exact export") end' lean-ci/cp401/artifacts.json)
+          digest=$(jq -er --argjson id "$id" '.artifacts[]|select(.id==$id)|.digest|sub("^sha256:";"")' lean-ci/cp401/artifacts.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$repo/actions/artifacts/$id/zip" > lean-ci/cp401/export.zip
+          echo "$digest  lean-ci/cp401/export.zip" | sha256sum --check --strict
+          unzip -q lean-ci/cp401/export.zip -d lean-ci/cp401/export
+          (cd lean-ci/cp401/export && sha256sum --check --strict SHA256SUMS)
+          echo "CP401 pinned artifact $id $digest" | tee lean-ci-evidence/cp401-artifact.log
 
-      - name: CP389 independent final prerequisites dependency guard
-        working-directory: lean-ci/workspace
+      - name: Integrate exact passed q140 and spectral bridge; retain original declaration ledger
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C ../cp314 hash-object lean-archive/checkpoint-314/verify_dev314.py)" = a7ba967a578e0be145b76eefc8df05f49cf6c08f
-          python3 - <<'PY' | tee ../../lean-ci-evidence/cp389-prerequisites.log
+          python3 - <<'PY' | tee lean-ci-evidence/cp401-integration.log
+          import hashlib,json,re
           from pathlib import Path
-          import re
-          d=Path('PathUAM')
-          roots=['PathSmallEvenReadout','PathEvenFreeCoverage','PathOddGridClassification']
-          banned={'PathGridFiniteEvenCases2','PathGridFiniteEvenCases3','PathGridFiniteEvenCases3Late','PathGridFiniteEvenDispatch','PathEvenDispatch','PathClassification'}
-          seen=set();todo=list(roots)
+          from collections import Counter
+          w=Path('lean-ci/workspace');d=w/'PathUAM';root=w/'PathUAM.lean';audit=w/'audit-targets.txt';e=Path('lean-ci/cp401/export')
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          meta=json.loads((e/'identity.json').read_text())
+          assert meta['source_run']==49324187496 and meta['entries']==568
+          assert meta['key']=='cp344-cases3-grid3late-v1-Linux-X64-49324187496-1-s1'
+          owners={t:n for n,t in (l.split() for l in audit.read_text().splitlines() if l.strip())}
+          assert len(owners)==len(audit.read_text().splitlines())
+          oldowners=dict(owners);oldroot=root.read_text()
+          pat=r'^#print axioms (\S+)[ \t]*$';imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          original=json.loads(Path('lean-ci-evidence/final-original-inventory.json').read_text())
+          origset=set(original['module_targets']);rootset=set(original['root_targets'])
+          before={p.stem:h(p) for p in d.glob('*.lean')}
+          old='PathGridFiniteEvenCases3';late=old+'Late';spec='PathEvenSpectrum';bridge=spec+'GridBridge'
+          gap='PathUAM.EvenSpectrum.gap_moments_of_positive_moments';q='PathUAM.GridPathReadout.FiniteEven.q140_grid'
+          assert owners[q]==old and owners[gap]==spec
+          assert set(meta['evidence'])=={spec,bridge,'PathGridEvenTransport','PathGridFiniteEven',late}
+          for n,item in meta['evidence'].items():
+              p=e/'source'/(n+'.lean');raw=e/'audit'/(n+'.raw.txt');m=json.loads((e/'audit'/(n+'.manifest.json')).read_text())
+              assert h(p)==item['source_sha256']==m['identity']['source']
+              assert h(raw)==item['audit_sha256']==m['files']['audit.txt']
+              assert m['identity']['module']==n and m['exit']==0
+              assert m['identity']['targets']==item['targets']
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',p.read_text(),re.M)
+              txt=raw.read_text();xs=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",txt,re.S)
+              no=re.findall(r"'([^']+)' does not depend on any axioms",txt)
+              assert sorted([t for t,_ in xs]+no)==sorted(item['targets'])
+              assert all({v.strip() for v in ax.split(',') if v.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in xs)
+              assert 'sorryAx' not in txt
+          assert meta['evidence'][late]['targets']==[q] and meta['evidence'][bridge]['targets']==[gap]
+          owners[q]=late;owners[gap]=bridge
+          assert {n for n in owners if owners[n]!=oldowners[n]}=={q,gap}
+          assert {n for n,v in oldowners.items() if v==old}=={q}
+          for n,item in meta['evidence'].items():
+              assert set(item['targets'])=={t for t,m in owners.items() if m==n},(n,item['targets'])
+              (d/(n+'.lean')).write_bytes((e/'source'/(n+'.lean')).read_bytes())
+          (d/(old+'.lean')).unlink()
+          changed=[]
+          for p in d.glob('*.lean'):
+              t=p.read_text();anchor='import PathUAM.'+old+'\n'
+              if anchor in t:
+                  assert t.count(anchor)==1
+                  p.write_text(t.replace(anchor,'import PathUAM.'+late+'\n',1));changed.append(p.stem)
+          assert changed==['PathGridFiniteEvenDispatch'],changed
+          anchor='import PathUAM.'+old+'\n';assert oldroot.count(anchor)==1
+          r=oldroot.replace(anchor,'import PathUAM.'+late+'\n',1)
+          pos=list(re.finditer(imp,r,re.M))[-1].end()
+          r=r[:pos]+'\nimport PathUAM.'+bridge+r[pos:]
+          sources={p.stem:p for p in d.glob('*.lean')}
+          assert set(owners)==set(oldowners) and origset<=set(owners)
+          for n,p in sources.items():
+              wanted={t for t,m in owners.items() if m==n}
+              resolved=[]
+              for t in re.findall(pat,p.read_text(),re.M):
+                  a=[x for x in wanted if x==t or x.endswith('.'+t)]
+                  assert len(a)==1,(n,t,a)
+                  resolved+=a
+              assert Counter(resolved)==Counter(wanted),(n,sorted(wanted-set(resolved)))
+          rt=re.findall(pat,r,re.M)
+          assert len(rt)==len(set(rt)) and rootset<=set(rt)
+          assert set(rt)-set(owners)==set(original['root_extra_targets'])
+          assert set(re.findall(imp,r,re.M))==set(sources)==set(owners.values())
+          deps={n:set(re.findall(imp,p.read_text(),re.M)) for n,p in sources.items()}
+          todo=set(deps);done=set()
           while todo:
-              n=todo.pop()
-              if n in seen: continue
-              assert n not in banned,('unfinished dependency',n)
-              p=d/(n+'.lean')
-              assert p.is_file(),n
-              seen.add(n)
-              todo.extend(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(encoding='utf-8-sig'),re.M))
-          print('CP389 independent prerequisite closure',len(seen),'units; no unfinished grid readout in closure')
+              ready={n for n in todo if deps[n]<=done}
+              assert ready,('missing/cyclic imports',sorted(todo))
+              todo-=ready;done|=ready
+          after={n:h(p) for n,p in sources.items()}
+          assert {n for n in before if n in after and before[n]!=after[n]}<=set(meta['evidence'])|set(changed)
+          root.write_text(r);audit.write_text(''.join(m+' '+n+'\n' for n,m in sorted(owners.items())))
+          Path('lean-ci-evidence/cp401-integrated.json').write_text(json.dumps({'source_hashes':after,'evidence':meta['evidence'],'original_targets':len(origset),'original_root_targets':len(rootset),'diagnostic_targets':sorted(set(owners)-origset)},indent=2,sort_keys=True)+'\n')
+          print('CP401 q140 and bridge exact source integration; all original names and root targets retained')
           PY
 
-      - name: CP389 prerequisite development slice 1
-        id: warm1
+      - name: Restore exact unified prerequisite checkpoint
+        id: prereq
+        uses: actions/cache/restore@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp394-unified-prereq-v1-Linux-X64-49315976138-1-s2
+
+      - name: Merge exact q140 closure with unified cache; verify manifests and critical identities
+        env:
+          HIT: ${{ steps.prereq.outputs.cache-hit }}
+          MATCHED: ${{ steps.prereq.outputs.cache-matched-key }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$HIT" = true
+          test "$MATCHED" = cp394-unified-prereq-v1-Linux-X64-49315976138-1-s2
+          e=lean-ci/cp401/export
+          tar --zstd -tf "$e/cache.tar.zst" > "$e/members.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          e=Path('lean-ci/cp401/export')
+          keys=e.joinpath('entries.txt').read_text().splitlines()
+          assert len(keys)==len(set(keys))==568 and all(re.fullmatch(r'[0-9a-f]{64}',k) for k in keys)
+          for line in e.joinpath('members.txt').read_text().splitlines():
+              parts=line.rstrip('/').split('/')
+              assert parts[0] in keys and len(parts) in (1,2) and all(x not in ('','.','..') for x in parts)
+          PY
+          mkdir lean-ci/cp401/qcache
+          tar --zstd --no-same-owner --no-same-permissions -xf "$e/cache.tar.zst" -C lean-ci/cp401/qcache
+          python3 - <<'PY' | tee lean-ci-evidence/cp401-cache.log
+          import hashlib,json,re,shutil
+          from pathlib import Path
+          e=Path('lean-ci/cp401/export');a=Path('lean-ci/cp401/qcache');w=Path('lean-ci/workspace');c=w/'.dev-cache'
+          def key(x): return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+          def h(p):
+              x=hashlib.sha256()
+              with p.open('rb') as f:
+                  for b in iter(lambda:f.read(1048576),b''):x.update(b)
+              return x.hexdigest()
+          external=json.loads((e/'identity.json').read_text())['external']
+          added=0;identical=0;conflicts=0
+          for k in e.joinpath('entries.txt').read_text().splitlines():
+              p=a/k;m=json.loads((p/'manifest.json').read_text());assert key(m['identity'])==k and m['exit']==0 and m['identity']['external']==external
+              assert set(x.name for x in p.iterdir())==set(m['files'])|{'manifest.json'}
+              assert all((p/f).is_file() and not (p/f).is_symlink() and h(p/f)==v for f,v in m['files'].items())
+              dest=c/k
+              if dest.exists():
+                  old=json.loads((dest/'manifest.json').read_text())
+                  assert old['identity']==m['identity']
+                  if old['files']==m['files']:
+                      identical+=1;continue
+                  # Keep exact q140 artifact version for its transitive identities.
+                  shutil.rmtree(dest);conflicts+=1
+              else:added+=1
+              shutil.copytree(p,dest)
+          print('CP401 cache union added',added,'identical',identical,'q140 artifact identity conflicts',conflicts)
+          d=w/'PathUAM';sources={p.stem:p for p in d.glob('*.lean')}
+          deps={n:set(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(encoding='utf-8-sig'),re.M)) for n,p in sources.items()}
+          names={n:[] for n in sources}
+          for l in (w/'audit-targets.txt').read_text().splitlines():
+              if l.strip():
+                  n,t=l.split();names[n].append(t)
+          target='PathEvenFiniteGapQ140Pair';selected=set();todo=[target]
+          while todo:
+              n=todo.pop()
+              if n in selected:continue
+              selected.add(n);todo.extend(deps[n])
+          passed={};miss=[];todo=set(selected)
+          while todo:
+              ready=sorted(n for n in todo if not deps[n]&todo);assert ready
+              for n in ready:
+                  todo.remove(n)
+                  if not deps[n]<=passed.keys():continue
+                  i={'module':n,'source':h(sources[n]),'external':external,'targets':sorted(names[n]),'dependencies':{k:passed[k] for k in sorted(deps[n])}}
+                  k=key(i);p=c/k/'manifest.json'
+                  if not p.is_file():miss.append((n,k));continue
+                  m=json.loads(p.read_text());assert m['identity']==i and m['exit']==0
+                  passed[n]=[k,key({f:v for f,v in m['files'].items() if f!='audit.txt'})]
+          print('CP401 q140 cache preflight',len(passed),'/',len(selected),'first missing',miss[:20])
+          assert target in passed, 'Stop before repeating expensive q140 Base; exact unified dependency identity still differs'
+          PY
+
+      - name: CP401 final classification development slice 1
+        id: final1
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathClassification 2>&1 | tee -a ../../lean-ci-evidence/cp401-final.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
           exit "$rc"
 
-      - name: Save exact unified prerequisite checkpoint 1
-        if: always() && steps.warm1.outputs.code != ''
+      - name: Save exact final classification checkpoint 1
+        if: always() && steps.final1.outputs.code != ''
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp394-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
+          key: cp401-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
 
-      - name: CP389 prerequisite development slice 2
-        id: warm2
-        if: steps.warm1.outputs.code == '75'
+      - name: CP401 final classification development slice 2
+        id: final2
+        if: steps.final1.outputs.code == '75'
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathClassification 2>&1 | tee -a ../../lean-ci-evidence/cp401-final.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
           exit "$rc"
 
-      - name: Save exact unified prerequisite checkpoint 2
-        if: always() && steps.warm2.outputs.code != ''
+      - name: Save exact final classification checkpoint 2
+        if: always() && steps.final2.outputs.code != ''
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp394-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
+          key: cp401-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
 
-      - name: CP389 prerequisite development slice 3
-        id: warm3
-        if: steps.warm2.outputs.code == '75'
+      - name: CP401 final classification development slice 3
+        id: final3
+        if: steps.final2.outputs.code == '75'
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathClassification 2>&1 | tee -a ../../lean-ci-evidence/cp401-final.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
           exit "$rc"
 
-      - name: Save exact unified prerequisite checkpoint 3
-        if: always() && steps.warm3.outputs.code != ''
+      - name: Save exact final classification checkpoint 3
+        if: always() && steps.final3.outputs.code != ''
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp394-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
+          key: cp401-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
 
-      - name: CP389 prerequisite development slice 4
-        id: warm4
-        if: steps.warm3.outputs.code == '75'
+      - name: CP401 final classification development slice 4
+        id: final4
+        if: steps.final3.outputs.code == '75'
         working-directory: lean-ci/workspace
         shell: bash
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathSmallEvenReadout PathEvenFreeCoverage PathOddGridClassification 2>&1 | tee -a ../../lean-ci-evidence/cp389-prerequisites.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 1200 --targets PathClassification 2>&1 | tee -a ../../lean-ci-evidence/cp401-final.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
           exit "$rc"
 
-      - name: Save exact unified prerequisite checkpoint 4
-        if: always() && steps.warm4.outputs.code != ''
+      - name: Save exact final classification checkpoint 4
+        if: always() && steps.final4.outputs.code != ''
         uses: actions/cache/save@v4
         continue-on-error: true
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp394-unified-prereq-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
+          key: cp401-final-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
+      - name: Distinguish unfinished development from final classification success
+        if: always() && steps.final4.outputs.code == '75'
+        run: exit 1
 
-      - name: CP389 distinguish incomplete prerequisites from full development success
-        if: always() && steps.warm4.outputs.code == '75'
-        shell: bash
-        run: |
-          echo 'Prerequisite slice budget exhausted; use exact saved checkpoint, no complete certification claimed'
-          exit 1
+      - name: Upload CP401 final source and audit evidence
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pathuam-cp401-final-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            lean-ci-evidence/cp401-*
+            lean-ci/workspace/PathUAM/PathClassification.lean
+            lean-ci/workspace/PathUAM/PathGridFiniteEvenDispatch.lean
+            lean-ci/workspace/PathUAM/PathEvenDispatch.lean
+            lean-ci/workspace/audit/PathClassification.*
+            lean-ci/workspace/audit/PathGridFiniteEvenDispatch.*
+            lean-ci/workspace/audit/PathEvenDispatch.*
+            lean-ci/workspace/audit/status.json
+            lean-ci/workspace/audit-targets.txt
+            lean-ci/workspace/PathUAM.lean
+          if-no-files-found: warn
 
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
