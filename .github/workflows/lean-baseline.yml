@@ -1952,7 +1952,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-grid-cases2-${{ runner.os }}-${{ runner.arch }}-49268539640-1-s6
+          key: cp314-dev-v2-grid-cases2-${{ runner.os }}-${{ runner.arch }}-49275452255-1-s6
 
       - name: Require exact cache hit
         shell: bash
@@ -2135,7 +2135,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 240 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2157,7 +2157,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 240 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2179,7 +2179,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 240 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2201,7 +2201,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 240 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2223,7 +2223,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 240 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2245,7 +2245,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 240 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 1200 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
