@@ -1,4 +1,4 @@
-name: Lean Cases1 aggregate q40 q50 q56 with q70 already audited
+name: Lean prescribed grid Cases1 with frozen sector proofs
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q70b0
             sectors: "70:0 70:1"
-            targets: "PathEvenFiniteGapCases1"
+            targets: "PathGridFiniteEvenCases1"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1650,7 +1650,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-49224342714-1-s1
+            cp341-q70-dev-v1-${{ runner.os }}-${{ runner.arch }}-49248701469-1-s2
 
       - name: Report q70 initial or resumed development state
         shell: bash
@@ -1662,6 +1662,24 @@ jobs:
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
           test "$count" -ge 329
+
+      - name: Read grid result from certified finite sectors
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('lean-ci/workspace/PathUAM/PathGridFiniteEvenCases1.lean')
+          s=p.read_text()
+          h='namespace PathUAM.GridPathReadout.FiniteEven'
+          assert s.count(h)==1
+          t=s.replace(h,h+'\nattribute [local irreducible] PathUAM.EvenSectorFourier.finiteGap\nset_option maxHeartbeats 3000000\nset_option maxRecDepth 8192')
+          pat=r'(?m)^    · exact (PathUAM.EvenFiniteInteger.Certificates.q(\d+)_b[01]\.positive_gap)$'
+          t,n=re.subn(pat,r'    · simp only [PathUAM.EvenFiniteInteger.Certificates.q\2.R]\n      exact \1',t)
+          assert n==8
+          assert re.findall(r'^#print axioms .*',s,re.M)==re.findall(r'^#print axioms .*',t,re.M)
+          p.write_text(t)
+          PY
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1956,5 +1974,7 @@ jobs:
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
             lean-ci/workspace/audit/*.raw.txt
+            lean-ci/workspace/PathUAM/PathGrid*.lean
+            lean-ci/workspace/audit/PathGrid*.*
             lean-ci/workspace/audit/status.json
           if-no-files-found: warn
