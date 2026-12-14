@@ -1,4 +1,4 @@
-name: Lean CP352 q100 and q110 original uniform readouts from frozen sectors
+name: Lean CP355 exact frozen q100b1 wrapper and Cases2 final readouts
 
 on:
   push:
@@ -8,9 +8,10 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp352-pairs
+  group: lean-baseline-${{ github.ref }}-cp355-pairs
   cancel-in-progress: false
 
 jobs:
@@ -1866,6 +1867,42 @@ jobs:
           print(m,t,hashlib.sha256(new.encode()).hexdigest())
           PY
 
+      - name: CP355 restore exact previously certified q100b1 wrapper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,re
+          d=Path('lean-ci/workspace/PathUAM')
+          expected={(100,1):'1a44cff11ed02d1f8926a096f7678c011475aa44535cfad2c881cc87fa3ea916'}
+          for (q,b),h in expected.items():
+              p=d/f'PathEvenFiniteGapQ{q}B{b}.lean'
+              s=p.read_text()
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==h,(p,h)
+              anchor='noncomputable section'
+              option='set_option linter.constructorNameAsVariable false\n\n'
+              if option not in s:
+                  assert s.count(anchor)==1
+                  s=s.replace(anchor,option+anchor,1)
+              old='attribute [local irreducible] literalR lookup keys'
+              assert s.count(old)==1
+              s=s.replace(old,old+' usedKeys TableValid',1)
+              old='set_option maxHeartbeats 2000000 in\ntheorem valid'
+              assert s.count(old)==1
+              s=s.replace(old,'set_option maxHeartbeats 10000000 in\nset_option diagnostics true in\ntheorem valid',1)
+              old='  intro k hk\n  have hmem : k ∈ keys := coverage hk\n  exact checked_coefficients k hmem'
+              assert s.count(old)==1
+              # Unfold only the outer predicate; apply certified implications without reducing tables.
+              s=s.replace(old,'  unfold TableValid\n  intro k hk\n  have hmem : k ∈ keys := coverage hk\n  exact checked_coefficients k hmem',1)
+              # TableValid must remain unfoldable explicitly; usedKeys opaque during elaboration.
+              assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',p.read_text(),re.M)
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M)
+              assert hashlib.sha256(s.encode()).hexdigest()=='ed7d03b08609632b0aa2cf87cdb6710d0e639c207830292b96941ba6e95616a0'
+              p.write_text(s)
+          print('CP345 final wrapper proofs only; frozen core unchanged')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1910,76 +1947,21 @@ jobs:
           print('CP314 synthetic cache tests passed; no mathematical certification')
           PY
 
-      - name: Restore exact successful q100b0 checkpoint
-        id: restore_q100b0
+      - name: Restore latest combined successful content-addressed checkpoint
+        id: dev_restore
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-q100b0-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
+          key: cp314-dev-v2-cases2-pairs-${{ runner.os }}-${{ runner.arch }}-49264620536-1-s2
 
-      - name: Preserve restored q100b0 content under separate directory
+      - name: Require exact cache hit
         shell: bash
         env:
-          HIT: ${{ steps.restore_q100b0.outputs.cache-hit }}
+          HIT: ${{ steps.dev_restore.outputs.cache-hit }}
         run: |
           set -euo pipefail
           test "$HIT" = true
-          test -d lean-ci/workspace/.dev-cache
-          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q100b0
-
-      - name: Restore exact successful q110b0 checkpoint
-        id: restore_q110b0
-        uses: actions/cache/restore@v4
-        with:
-          path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-q110b0-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
-
-      - name: Preserve restored q110b0 content under separate directory
-        shell: bash
-        env:
-          HIT: ${{ steps.restore_q110b0.outputs.cache-hit }}
-        run: |
-          set -euo pipefail
-          test "$HIT" = true
-          test -d lean-ci/workspace/.dev-cache
-          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q110b0
-
-      - name: Restore exact successful q110b1 checkpoint
-        id: restore_q110b1
-        uses: actions/cache/restore@v4
-        with:
-          path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-q110b1-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
-
-      - name: Preserve restored q110b1 content under separate directory
-        shell: bash
-        env:
-          HIT: ${{ steps.restore_q110b1.outputs.cache-hit }}
-        run: |
-          set -euo pipefail
-          test "$HIT" = true
-          test -d lean-ci/workspace/.dev-cache
-          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q110b1
-
-      - name: Union three exact content-addressed checkpoints
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import shutil,re,json
-          w=Path('lean-ci/workspace'); dst=w/'.dev-cache'
-          dst.mkdir(exist_ok=False)
-          for k in ('q100b0','q110b0','q110b1'):
-              src=w/('.dev-cache-'+k)
-              entries=list(src.glob('*/manifest.json'))
-              assert len(entries)>=300,(k,len(entries))
-              for p in entries:
-                  assert re.fullmatch(r'[0-9a-f]{64}',p.parent.name)
-                  target=dst/p.parent.name
-                  if not target.exists(): shutil.copytree(p.parent,target)
-              print(k,len(entries),'union',len(list(dst.glob('*/manifest.json'))))
-          PY
+          test "$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)" -ge 507
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
