@@ -1,4 +1,4 @@
-name: Lean CP332 q20 q28 explicit aggregate relation reduction
+name: Lean prescribed grid Cases0 with frozen sector proofs
 
 on:
   push:
@@ -1665,7 +1665,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-49150958027-1-s1
+            cp322-cases0-dev-v2-${{ runner.os }}-${{ runner.arch }}-49153911002-1-s1
 
       - name: Report persisted development checkpoint selection
         shell: bash
@@ -1682,6 +1682,24 @@ jobs:
           printf 'DEV manifests restored: %s\n' "$count"
           test "$count" -ge 290
 
+      - name: Read grid result from certified finite sectors
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path('lean-ci/workspace/PathUAM/PathGridFiniteEvenCases0.lean')
+          s=p.read_text()
+          h='namespace PathUAM.GridPathReadout.FiniteEven'
+          assert s.count(h)==1
+          t=s.replace(h,h+'\nattribute [local irreducible] PathUAM.EvenSectorFourier.finiteGap\nset_option maxHeartbeats 3000000\nset_option maxRecDepth 8192')
+          pat=r'(?m)^    · exact (PathUAM.EvenFiniteInteger.Certificates.q(\d+)_b[01]\.positive_gap)$'
+          t,n=re.subn(pat,r'    · simp only [PathUAM.EvenFiniteInteger.Certificates.q\2.R]\n      exact \1',t)
+          assert n==4
+          assert re.findall(r'^#print axioms .*',s,re.M)==re.findall(r'^#print axioms .*',t,re.M)
+          p.write_text(t)
+          PY
+
       - name: Development slice 1 (not certification)
         id: dev_slice_1
         working-directory: lean-ci/workspace
@@ -1689,7 +1707,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 420 --jobs 1 --timeout 7200 --targets PathGridFiniteEvenCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1711,7 +1729,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 420 --jobs 1 --timeout 7200 --targets PathGridFiniteEvenCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1733,7 +1751,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 420 --jobs 1 --timeout 7200 --targets PathGridFiniteEvenCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1755,7 +1773,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 420 --jobs 1 --timeout 7200 --targets PathGridFiniteEvenCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1777,7 +1795,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 420 --jobs 1 --timeout 7200 --targets PathGridFiniteEvenCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1799,7 +1817,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 7200 --targets PathEvenFiniteGapCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 420 --jobs 1 --timeout 7200 --targets PathGridFiniteEvenCases0 2>&1 | tee -a ../../lean-ci-evidence/cp322-cases0-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1989,6 +2007,8 @@ jobs:
             lean-ci-evidence/checkpoint126-origin-count.log
             lean-ci/workspace/audit/*.log
             lean-ci/workspace/audit/*.raw.txt
+            lean-ci/workspace/PathUAM/PathGrid*.lean
+            lean-ci/workspace/audit/PathGrid*.*
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/final-original-inventory.json
             lean-ci-evidence/final-source-hashes.json
