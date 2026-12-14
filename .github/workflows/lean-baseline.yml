@@ -1,4 +1,4 @@
-name: Lean CP337 q39 repair geometry documentation syntax
+name: Lean CP338 q39 detach documentation from scoped options
 
 on:
   push:
@@ -1912,7 +1912,10 @@ jobs:
           assert doc>=0 and prefix[doc:].rstrip().endswith('-/')
           attr='attribute [local irreducible] extras vec\n'
           assert new.startswith(attr)
-          t=prefix[:doc]+attr+prefix[doc:]+new[len(attr):]+s[b:]
+          # Lean doc comments must precede a declaration, not a scoped command.
+          ordinary=prefix[doc:].replace('/-- No outside triple','/- No outside triple',1)
+          assert ordinary!=prefix[doc:] and ordinary.rstrip().endswith('-/')
+          t=prefix[:doc]+attr+ordinary+new[len(attr):]+s[b:]
           assert re.findall(r'^#print axioms (\S+)',t,re.M)==re.findall(r'^#print axioms (\S+)',s,re.M)
           assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
           p.write_text(t)
@@ -1970,7 +1973,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49206088981-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49207763936-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
