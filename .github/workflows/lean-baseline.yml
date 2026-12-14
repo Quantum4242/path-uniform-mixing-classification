@@ -1,4 +1,4 @@
-name: Lean CP401 integrate exact q140 and final classification
+name: CP402 diagnose exact unified dependency roots before final classification
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp401-final
+  group: lean-baseline-${{ github.ref }}-cp402-root-diagnosis
   cancel-in-progress: false
 
 jobs:
@@ -4069,6 +4069,35 @@ jobs:
           print('CP401 q140 and bridge exact source integration; all original names and root targets retained')
           PY
 
+      - name: Obtain pinned exact q140 closure source identities for root diagnosis
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Quantum4242/path-uniform-mixing-classification
+          run=49327280495
+          mkdir -p lean-ci/cp402
+          for i in $(seq 1 90); do
+            gh api "repos/$repo/actions/runs/$run" > lean-ci/cp402/run.json
+            jq -e '.head_sha=="179ece520056e3798ddfb96ead18e24a75fca68e"' lean-ci/cp402/run.json
+            if [ "$(jq -r .status lean-ci/cp402/run.json)" = completed ]; then
+              jq -e '.conclusion=="success"' lean-ci/cp402/run.json
+              break
+            fi
+            sleep 10
+          done
+          jq -e '.status=="completed" and .conclusion=="success"' lean-ci/cp402/run.json
+          gh api "repos/$repo/actions/runs/$run/artifacts" > lean-ci/cp402/artifacts.json
+          id=$(jq -er '[.artifacts[]|select(.name=="pathuam-cp402-q140-closure-sources-49327280495" and .expired==false)]|if length==1 then .[0].id else error("missing exact source ledger") end' lean-ci/cp402/artifacts.json)
+          digest=$(jq -er --argjson id "$id" '.artifacts[]|select(.id==$id)|.digest|sub("^sha256:";"")' lean-ci/cp402/artifacts.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$repo/actions/artifacts/$id/zip" > lean-ci/cp402/sources.zip
+          echo "$digest  lean-ci/cp402/sources.zip" | sha256sum --check --strict
+          unzip -q lean-ci/cp402/sources.zip -d lean-ci/cp402/export
+          (cd lean-ci/cp402/export && sha256sum --check --strict SHA256SUMS)
+          echo "CP402 pinned source ledger $id $digest" | tee lean-ci-evidence/cp402-source-artifact.log
+
       - name: Restore exact unified prerequisite checkpoint
         id: prereq
         uses: actions/cache/restore@v4
@@ -4149,7 +4178,39 @@ jobs:
                   m=json.loads(p.read_text());assert m['identity']==i and m['exit']==0
                   passed[n]=[k,key({f:v for f,v in m['files'].items() if f!='audit.txt'})]
           print('CP401 q140 cache preflight',len(passed),'/',len(selected),'first missing',miss[:20])
-          assert target in passed, 'Stop before repeating expensive q140 Base; exact unified dependency identity still differs'
+          if target not in passed:
+              import difflib
+              export=Path('lean-ci/cp402/export')
+              frozen=json.loads((export/'closure-identities.json').read_text())
+              assert len(frozen)==568
+              # All selected source bytes and expected cache keys were independently frozen.
+              for n,v in frozen.items():
+                  assert key(v['identity'])==v['key']
+                  assert h(export/'closure'/(n+'.lean'))==v['identity']['source']
+              print('CP402 frozen source/target/import delta across q140 closure:')
+              for n in sorted(selected):
+                  if n not in frozen:
+                      print('NOT IN FOCUSED CLOSURE',n);continue
+                  f=frozen[n]['identity']
+                  changes=[]
+                  if h(sources[n])!=f['source']:changes.append('source')
+                  if sorted(names[n])!=f['targets']:changes.append('audit targets')
+                  if deps[n]!=set(f['dependencies']):changes.append('imports')
+                  if changes:print(n,','.join(changes))
+              for n,k in miss:
+                  if n not in frozen:continue
+                  f=frozen[n]['identity']
+                  i={'module':n,'source':h(sources[n]),'external':external,'targets':sorted(names[n]),'dependencies':{j:passed[j] for j in sorted(deps[n])}}
+                  print('CP402 ROOT',n,'differing fields',[j for j in i if i[j]!=f.get(j)])
+                  print('unified',json.dumps(i,sort_keys=True))
+                  print('focused',json.dumps(f,sort_keys=True))
+                  if i['source']!=f['source']:
+                      diff=list(difflib.unified_diff(sources[n].read_text().splitlines(),(export/'closure'/(n+'.lean')).read_text().splitlines(),fromfile='unified/'+n,tofile='frozen/'+n,n=3))
+                      print('\n'.join(diff[:500]))
+                  if i['targets']!=f['targets']:
+                      print('unified only targets',sorted(set(i['targets'])-set(f['targets'])))
+                      print('focused only targets',sorted(set(f['targets'])-set(i['targets'])))
+              assert target in passed, 'CP402 root identities diagnosed; no expensive repeated q140 compilation'
           PY
 
       - name: CP401 final classification development slice 1
@@ -4249,6 +4310,7 @@ jobs:
           name: pathuam-cp401-final-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/cp401-*
+            lean-ci-evidence/cp402-*
             lean-ci/workspace/PathUAM/PathClassification.lean
             lean-ci/workspace/PathUAM/PathGridFiniteEvenDispatch.lean
             lean-ci/workspace/PathUAM/PathEvenDispatch.lean
