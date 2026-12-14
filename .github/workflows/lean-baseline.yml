@@ -2692,6 +2692,178 @@ jobs:
           print('CP349:',len(matched),'exact certified source modules integrated;',len(delta),'distinct original candidate incremental audit names; no fresh certification')
           PY
 
+      - name: Download CP351 q70 certified finite sources
+        uses: actions/download-artifact@v4
+        with:
+          name: pathuam-shared-recovery-q70b0-49214291193-1
+          run-id: 49214291193
+          github-token: ${{ github.token }}
+          path: lean-ci/cp351-q70
+
+      - name: Download CP351 q112 certified finite sources
+        uses: actions/download-artifact@v4
+        with:
+          name: pathuam-cp344-cases3-q112b0-49260587443-1
+          run-id: 49260587443
+          github-token: ${{ github.token }}
+          path: lean-ci/cp351-q112
+
+      - name: CP351 reproduce exact Cases3 reconstruction split
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import Counter
+          import re
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          name='PathEvenFiniteCases3'; p=d/(name+'.lean'); s=p.read_text()
+          pat=r'^#print axioms (\S+)[ \t]*$'
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          blocks=list(re.finditer(r'^namespace (q\d+_b[01])\n[\s\S]*?^end \1[ \t]*\n',s,re.M))
+          assert [m[1] for m in blocks]==['q112_b0','q112_b1','q130_b0','q130_b1','q140_b0','q140_b1']
+          assert all(not s[x.end():y.start()].strip() for x,y in zip(blocks,blocks[1:]))
+          ns='PathUAM.EvenFinitePrune.Concrete'
+          header=s[:blocks[0].start()]; assert 'namespace '+ns+'\n' in header
+          a=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          ts=re.findall(pat,s,re.M); assert len(ts)==42
+          assert Counter(ts)==Counter(t for n,t in a if n==name)
+          r=root.read_text(); oldtargets=re.findall(pat,r,re.M)
+          owners={}; mapping={}
+          for i,m in enumerate(blocks):
+              mod=name if i==0 else name+m[1][0].upper()+m[1][1:].replace('_b','B')
+              mapping[m[1]]=mod
+              targets=[t for t in ts if t.startswith(ns+'.'+m[1]+'.')]
+              assert len(targets)==7
+              src=header+m[0]+'\nend '+ns+'\n'+''.join('#print axioms '+t+'\n' for t in targets)
+              assert m[0] in src
+              if i: assert not (d/(mod+'.lean')).exists()
+              (d/(mod+'.lean')).write_text(src)
+              owners.update({t:mod for t in targets})
+          assert set(owners)==set(ts)
+          allmods=list(mapping.values())
+          for f in d.glob('*.lean'):
+              if f.stem in allmods: continue
+              text=f.read_text()
+              anchor='import PathUAM.'+name+'\n'
+              if anchor not in text: continue
+              assert text.count(anchor)==1
+              hit=re.fullmatch(r'PathEvenFiniteGapQ(\d+)B([01])',f.stem)
+              selected=[mapping['q'+hit[1]+'_b'+hit[2]]] if hit and 'q'+hit[1]+'_b'+hit[2] in mapping else allmods
+              text=text.replace(anchor,''.join('import PathUAM.'+n+'\n' for n in selected),1)
+              f.write_text(text)
+          pos=list(re.finditer(imp,r,re.M))[-1].end()
+          r=r[:pos]+''.join('\nimport PathUAM.'+n for n in allmods[1:])+r[pos:]
+          aa=[(owners.get(t,n),t) for n,t in a]
+          assert Counter(t for n,t in aa)==Counter(t for n,t in a)
+          assert re.findall(pat,r,re.M)==oldtargets
+          assert {n for n,t in aa}==set(re.findall(imp,r,re.M))=={f.stem for f in d.glob('*.lean')}
+          root.write_text(r);audit.write_text(''.join(n+' '+t+'\n' for n,t in aa))
+          print('CP301 Cases3: 6 independent reconstruction units; exact 42 original declarations retained; narrow sector imports')
+          PY
+
+      - name: CP351 integrate completed sectors and exact aggregate proofs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp351-integration.log
+          from pathlib import Path
+          from collections import Counter
+          import hashlib,json,re
+          w=Path('lean-ci/workspace');d=w/'PathUAM';root=w/'PathUAM.lean';audit=w/'audit-targets.txt'
+          oldroot=root.read_text();rows=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          owners={t:n for n,t in rows}
+          pat=r'^#print axioms (\S+)[ \t]*$';imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          orig=json.loads(Path('lean-ci-evidence/final-original-inventory.json').read_text())
+          origset=set(orig['module_targets']);rootset=set(orig['root_targets'])
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          before={p.stem:h(p) for p in d.glob('*.lean')}
+          oldnames=set(owners);oldmods=set(before)
+          matched={};delta={}
+          def transfer(p,movable):
+              a=p.parent.parent/'audit'
+              st=json.loads((a/'status.json').read_text())[p.stem]
+              assert st['status']=='passed',(p.stem,st)
+              raw=a/(p.stem+'.raw.txt');txt=raw.read_text()
+              xs=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",txt,re.S)
+              names={n for n,_ in xs}
+              assert len(names)==len(xs)==st['audited'] and names,p.stem
+              assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in xs)
+              assert 'sorryAx' not in txt
+              s=p.read_text()
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',s,re.M),p.stem
+              assert set(re.findall(pat,s,re.M))==names,p.stem
+              for n in names:
+                  prior=owners.get(n)
+                  assert prior is None or prior==p.stem or prior in movable,(p.stem,n,prior)
+                  owners[n]=p.stem
+              (d/p.name).write_bytes(p.read_bytes())
+              matched[p.stem]={'source_sha256':h(p),'raw_sha256':h(raw),'names':sorted(names)}
+          ns='PathUAM.EvenFiniteInteger.Certificates.'
+          for q,b in ((70,0),(70,1),(112,0)):
+              stem=f'PathEvenFiniteGapQ{q}B{b}'
+              base=Path('lean-ci/cp351-'+('q70' if q==70 else 'q112'))
+              files=sorted(base.rglob(stem+'*.lean'))
+              assert files and {stem,stem+'Base',stem+'Coeff',stem+'Cover',stem+'Pos'}<={p.stem for p in files}
+              for p in files:transfer(p,{stem})
+              wanted={ns+f'q{q}_b{b}.'+x for x in ('target_checked','checked_coefficients','coverage','positive_integer','valid','positive_gap')}
+              got={n for p in files for n in matched[p.stem]['names']} & origset
+              assert wanted==got,(q,b,got)
+              if q==112:
+                  for n in sorted(wanted-{ns+'q112_b0.target_checked',ns+'q112_b0.checked_coefficients'}):
+                      delta[n]=matched[owners[n]]
+          for q,owner,expected in [(70,'PathEvenFiniteGapCases1','a2913b3b217db3e24c7d70a188a944b8560c9fc216de8067180b4babe6c1fbf6'),(98,'PathEvenFiniteGapCases2','b4269b16299a400c3c2fdac7a8b423f021f26ca7d1df80382901bc720f98a9f5')]:
+              p=d/(owner+'.lean');s=p.read_text()
+              m=f'PathEvenFiniteGapQ{q}Pair';t=ns+f'q{q}.uniform';pr='#print axioms '+t
+              block,=re.findall(rf'^namespace q{q}\n[\s\S]*?^end q{q}[ \t]*\n',s,re.M)
+              proof,n=re.subn(rf'(?m)^    · exact (q{q}_b[01]\.positive_gap)$',r'    · simp only [R]\n      exact \1',block)
+              assert n==2 and s.count(pr)==1 and owners[t]==owner
+              imports=''.join('import PathUAM.'+f'PathEvenFiniteGapQ{q}B{b}'+'\n' for b in (0,1))
+              new=imports+'\nnoncomputable section\nopen scoped BigOperators\nnamespace '+ns.rstrip('.')+'\nopen EvenSectorFourier EvenGlobalCover EvenParity\nattribute [local irreducible] finiteGap\n\n'+proof+'\nend '+ns.rstrip('.')+'\n'+pr+'\n'
+              assert hashlib.sha256(new.encode()).hexdigest()==expected,(q,hashlib.sha256(new.encode()).hexdigest())
+              pos=s.index('import PathUAM.')
+              p.write_text(s[:pos]+'import PathUAM.'+m+'\n'+s[pos:].replace(block,'').replace(pr,''))
+              (d/(m+'.lean')).write_text(new);owners[t]=m
+              matched[m]={'source_sha256':expected,'names':[t]}
+          p,=Path('lean-ci/cp349-cases1').rglob('PathEvenFiniteGapCases1.lean')
+          transfer(p,{'PathEvenFiniteGapCases1'})
+          assert set(matched[p.stem]['names'])=={ns+f'q{q}.uniform' for q in (40,50,56)}
+          sources={p.stem:p for p in d.glob('*.lean')}
+          extra=set(owners)-oldnames
+          assert oldnames<=set(owners) and origset<=set(owners)
+          for n,p in sources.items():
+              wanted={t for t,m in owners.items() if m==n}
+              resolved=[]
+              for t in re.findall(pat,p.read_text(),re.M):
+                  a=[x for x in wanted if x==t or x.endswith('.'+t)]
+                  assert len(a)==1,(n,t,a)
+                  resolved+=a
+              assert Counter(resolved)==Counter(wanted),(n,sorted(wanted-set(resolved)))
+          newmods=set(sources)-oldmods
+          at=list(re.finditer(imp,oldroot,re.M))[-1].end()
+          r=oldroot[:at]+''.join('\nimport PathUAM.'+n for n in sorted(newmods))+oldroot[at:]
+          r=r.rstrip()+'\n'+''.join('#print axioms '+n+'\n' for n in sorted(extra))
+          assert set(re.findall(imp,r,re.M))==set(sources)==set(owners.values())
+          rt=re.findall(pat,r,re.M)
+          assert len(rt)==len(set(rt)) and set(rt)-set(owners)==set(orig['root_extra_targets'])
+          assert rootset<=set(rt) and set(rt)-rootset==set(owners)-origset
+          deps={n:set(re.findall(imp,p.read_text(),re.M)) for n,p in sources.items()}
+          todo=set(deps);done=set()
+          while todo:
+              ready={n for n in todo if deps[n]<=done}
+              assert ready,('missing/cyclic imports',sorted(todo))
+              todo-=ready;done|=ready
+          after={n:h(p) for n,p in sources.items()}
+          changed={n for n in before if before[n]!=after[n]}
+          assert changed<=set(matched)|{'PathEvenFiniteGapCases2'},sorted(changed)
+          assert all(before[n]==after[n] for n in before if 'TripleQ39' in n)
+          assert len(delta)==4
+          root.write_text(r);audit.write_text(''.join(m+' '+n+'\n' for n,m in sorted(owners.items())))
+          out=Path('lean-ci-evidence')
+          (out/'cp351-source-integration.json').write_text(json.dumps({'matched':matched,'delta':delta,'source_hashes':after,'diagnostic_targets':sorted(set(owners)-origset)},indent=2,sort_keys=True)+'\n')
+          print('CP351 source-only integration:',len(matched),'certified modules;',len(delta),'new original named obligations; original 8552/8579 retained')
+          PY
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -2873,6 +3045,8 @@ jobs:
             lean-ci-evidence/cp346-certified-source-projection.json
             lean-ci-evidence/cp346-integration.log
             lean-ci-evidence/cp349-integration.log
+            lean-ci-evidence/cp351-integration.log
+            lean-ci-evidence/cp351-source-integration.json
             lean-ci-evidence/cp349-declaration-delta.json
             lean-ci-evidence/cp349-source-integration.json
             lean-ci-evidence/cp344-q39-integration.log
