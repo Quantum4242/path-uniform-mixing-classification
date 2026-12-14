@@ -1,4 +1,4 @@
-name: Lean q110 linear Cover and q100b0 plus q110 readouts
+name: Lean CP351 independent q100 and q110 symbolic coverage readouts
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}
+  group: lean-baseline-${{ github.ref }}-cp351-independent
   cancel-in-progress: false
 
 jobs:
@@ -20,9 +20,18 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: q80
+          - group: q100b0
+            pair: "100:0"
             sectors: "80:0 80:1 98:0 100:1 98:1 100:0 110:0 110:1"
-            targets: "PathEvenFiniteGapQ100B0 PathEvenFiniteGapQ110Pair"
+            targets: "PathEvenFiniteGapQ100B0"
+          - group: q110b0
+            pair: "110:0"
+            sectors: "80:0 80:1 98:0 100:1 98:1 100:0 110:0 110:1"
+            targets: "PathEvenFiniteGapQ110B0"
+          - group: q110b1
+            pair: "110:1"
+            sectors: "80:0 80:1 98:0 100:1 98:1 100:0 110:0 110:1"
+            targets: "PathEvenFiniteGapQ110B1"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1765,6 +1774,63 @@ jobs:
           print(m,t,hashlib.sha256(new.encode()).hexdigest())
           PY
 
+      - name: CP351 replay certified q112 symbolic readout on remaining shared sectors
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          q,b=map(int,'${{ matrix.pair }}'.split(':'))
+          p=Path(f'lean-ci/workspace/PathUAM/PathEvenFiniteGapQ{q}B{b}Cover.lean')
+          s=p.read_text()
+          start=s.rindex('set_option maxRecDepth',0,s.index('theorem coverage :'))
+          end=s.index(f'\nend q{q}_b{b}',start)
+          old=s[start:end]
+          assert 'have hr := cp336_all c hcl' in old
+          assert 'theorem coverage : usedKeys literalR ⊆ keys := by' in old
+          n=int(re.search(r'abbrev cp336Row \(c : Fin (\d+)', (p.with_name(p.stem+'Rows00.lean')).read_text())[1])
+          helper='''private theorem cp350_coverage_symbolic {n : ℕ}
+              (R : Finset (Fin n → ℤ)) (K : Finset Key)
+              (hrow : ∀ c ∈ R,
+                (OddMoments.weight ((0 : Fin n → ℤ)-c)≤8 →
+                  key ((0 : Fin n → ℤ)-c)∈K) ∧
+                ∀ x : EvenCorrection.Mark n,
+                  OddMoments.weight (EvenMarks.code x-c)≤8 →
+                  key (EvenMarks.code x-c)∈K) : usedKeys R ⊆ K := by
+            intro k hk
+            unfold usedKeys at hk
+            obtain ⟨⟨v,c⟩,hp,rfl⟩ := Finset.mem_image.mp hk
+            obtain ⟨hp,hw⟩ := Finset.mem_filter.mp hp
+            obtain ⟨hv,hc⟩ := Finset.mem_product.mp hp
+            have hr := hrow c hc
+            unfold markVectors at hv
+            rcases Finset.mem_insert.mp hv with rfl | hv
+            · exact hr.1 hw
+            · obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hv
+              exact hr.2 x hw
+
+          private theorem cp350_list_mem (c : Fin 28 → ℤ) (hc : c ∈ literalR) :
+              c ∈ literalList := by
+            change c ∈ (literalList : Multiset (Fin 28 → ℤ)) at hc
+            simpa only [Multiset.mem_coe] using hc
+
+          attribute [local irreducible] literalR keys
+          set_option maxRecDepth 10000 in
+          set_option maxHeartbeats 3000000 in
+          theorem coverage : usedKeys literalR ⊆ keys := by
+            apply cp350_coverage_symbolic literalR keys
+            intro c hc
+            exact cp336_all c (cp350_list_mem c hc)
+
+          '''
+          helper=helper.replace('Fin 28',f'Fin {n}')
+          t=s[:start]+helper+s[end:]
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          assert t.count('theorem coverage :')==1
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+          p.write_text(t)
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1814,7 +1880,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
+          key: cp314-dev-v2-${{ matrix.group }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
             cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49247544140-1-s1
             cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s5
@@ -1845,7 +1911,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1857,7 +1923,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
+          key: cp314-dev-v2-${{ matrix.group }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s1
 
       - name: Development slice 2 (not certification)
         id: dev_slice_2
@@ -1867,7 +1933,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1879,7 +1945,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
+          key: cp314-dev-v2-${{ matrix.group }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s2
 
       - name: Development slice 3 (not certification)
         id: dev_slice_3
@@ -1889,7 +1955,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1901,7 +1967,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
+          key: cp314-dev-v2-${{ matrix.group }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s3
 
       - name: Development slice 4 (not certification)
         id: dev_slice_4
@@ -1911,7 +1977,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1923,7 +1989,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
+          key: cp314-dev-v2-${{ matrix.group }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s4
 
       - name: Development slice 5 (not certification)
         id: dev_slice_5
@@ -1933,7 +1999,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1945,7 +2011,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s5
+          key: cp314-dev-v2-${{ matrix.group }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s5
 
       - name: Development slice 6 (not certification)
         id: dev_slice_6
@@ -1955,7 +2021,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 900 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 600 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp314-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1967,7 +2033,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s6
+          key: cp314-dev-v2-${{ matrix.group }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-s6
 
       - name: Report slice exhaustion without claiming success
         if: steps.dev_slice_6.outputs.code == '75'
