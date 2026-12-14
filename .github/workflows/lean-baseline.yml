@@ -24,7 +24,7 @@ jobs:
             cache_base: q130
             sectors: "112:0 112:1 130:0 130:1"
             targets: "PathGridFiniteEvenCases3Early"
-            units: 367
+            units: 375
             slice: 240
     runs-on: ubuntu-latest
     timeout-minutes: 300
@@ -1382,7 +1382,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==${{ matrix.units }} and len(audit)==8394
+          assert len(names)==${{ matrix.units }} and len(audit)==8394,(len(names),len(audit))
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
