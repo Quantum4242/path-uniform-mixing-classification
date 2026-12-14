@@ -1,4 +1,4 @@
-name: Lean q100b0 and q110 resume after runner shutdown with CP345 readouts
+name: Lean q110 linear Cover and q100b0 plus q110 readouts
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q80
             sectors: "80:0 80:1 98:0 100:1 98:1 100:0 110:0 110:1"
-            targets: "PathEvenFiniteGapQ100B0 PathEvenFiniteGapQ110B0 PathEvenFiniteGapQ110B1"
+            targets: "PathEvenFiniteGapQ100B0 PathEvenFiniteGapQ110Pair"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1686,6 +1686,85 @@ jobs:
           print('CP345 final wrapper proofs only; frozen core unchanged')
           PY
 
+      - name: Reduce q110 Cover and isolate original uniform
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          def chain(size,n):
+              body=f'''private theorem prependRow {{x : Fin {n} → ℤ}} {{xs : List (Fin {n} → ℤ)}}
+              (hx : cp336Row x) (hs : ∀ y ∈ xs, cp336Row y) :
+              ∀ y ∈ x :: xs, cp336Row y := by
+            intro y h
+            rcases List.mem_cons.mp h with rfl | h
+            · exact hx
+            · exact hs y h
+
+          private theorem emptyRows : ∀ y ∈ ([] : List (Fin {n} → ℤ)), cp336Row y := by
+            intro y h
+            cases h
+
+          set_option maxRecDepth 10000 in
+          set_option maxHeartbeats 2000000 in
+          private theorem cp336_all : ∀ c ∈ literalList, cp336Row c := by
+          '''
+              prev='emptyRows'
+              for i in reversed(range(size)):
+                  body+=f'  have tail{i} := prependRow cp336_row_{i} {prev}\n'
+                  prev=f'tail{i}'
+              return body+'  exact tail0\n\n'
+          def fastcover(p):
+              s=p.read_text()
+              a=s.rindex('set_option maxRecDepth',0,s.index('private theorem cp336_all'))
+              b=s.rindex('set_option maxRecDepth',0,s.index('theorem coverage :'))
+              ids=list(map(int,re.findall(r'exact cp336_row_(\d+)',s[a:b])))
+              assert len(ids)>0 and ids==list(range(len(ids)))
+              n=int(re.search(r'cp336_all \(c : Fin (\d+)',s)[1])
+              p.write_text(s[:a]+chain(len(ids),n)+s[b:])
+
+
+          for b in (0,1):
+              fastcover(Path(f'lean-ci/workspace/PathUAM/PathEvenFiniteGapQ110B{b}Cover.lean'))
+          from pathlib import Path
+          import re,hashlib
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'
+          q=110
+          owner='PathEvenFiniteGapCases2'
+          m=f'PathEvenFiniteGapQ{q}Pair'
+          p=d/(owner+'.lean')
+          s=p.read_text()
+          ns='PathUAM.EvenFiniteInteger.Certificates'
+          t=f'{ns}.q{q}.uniform'
+          block,=re.findall(rf'^namespace q{q}\n[\s\S]*?^end q{q}[ \t]*\n',s,re.M)
+          assert all(f'q{q}_b{b}.positive_gap' in block for b in [0,1])
+          pr='#print axioms '+t
+          assert s.count(pr)==1
+          deps=[f'PathEvenFiniteGapQ{q}B{b}' for b in [0,1]]
+          imp=''.join('import PathUAM.'+n+'\n' for n in deps)
+          proof,n=re.subn(r'(?m)^    · exact (q110_b[01]\.positive_gap)$',r'    · simp only [R]\n      exact \1',block)
+          assert n==2
+          new=imp+'\nnoncomputable section\nopen scoped BigOperators\nnamespace '+ns+'\nopen EvenSectorFourier EvenGlobalCover EvenParity\nattribute [local irreducible] finiteGap\n\n'+proof+'\nend '+ns+'\n'+pr+'\n'
+          assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',new)
+          assert not (d/(m+'.lean')).exists()
+          root=w/'PathUAM.lean'
+          audit=w/'audit-targets.txt'
+          r=root.read_text(encoding='utf-8-sig')
+          a=audit.read_text(encoding='utf-8-sig')
+          assert r.count(pr)==1
+          lines=[l for l in a.splitlines() if l.split()==[owner,t]]
+          assert len(lines)==1
+          add='import PathUAM.'+m+'\n'
+          def addimport(x):
+              i=x.index('import PathUAM.')
+              return x[:i]+add+x[i:]
+          p.write_text(addimport(s.replace(block,'').replace(pr,'')))
+          (d/(m+'.lean')).write_text(new)
+          root.write_text(addimport(r))
+          audit.write_text(a.replace(lines[0],m+' '+t))
+          print(m,t,hashlib.sha256(new.encode()).hexdigest())
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1737,7 +1816,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49216572191-1-s5
+            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49247544140-1-s1
             cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s5
             cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s4
             cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s3
@@ -1757,7 +1836,7 @@ jobs:
           test -d lean-ci/workspace/.dev-cache
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 376
+          test "$count" -ge 381
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
