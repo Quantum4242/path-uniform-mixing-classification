@@ -1,4 +1,4 @@
-name: CP401 freeze exact q140 Grid and export verified development cache
+name: CP402 export exact q140 dependency sources and identity ledger
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp401-grid-freeze
+  group: lean-baseline-${{ github.ref }}-cp402-dependency-source
   cancel-in-progress: false
 
 jobs:
@@ -2320,7 +2320,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p cp401-export/source cp401-export/audit
+          mkdir -p cp401-export/source cp401-export/audit cp401-export/closure
           python3 - <<'PY'
           import hashlib,json,re,shutil
           from pathlib import Path
@@ -2344,7 +2344,7 @@ jobs:
               if n in selected: continue
               selected.add(n);todo.extend(deps[n])
           assert len(selected)==568,len(selected)
-          passed={};entries=[];wanted={'PathEvenSpectrum','PathEvenSpectrumGridBridge','PathGridEvenTransport','PathGridFiniteEven','PathGridFiniteEvenCases3Late'};evidence={}
+          passed={};entries=[];identities={};wanted={'PathEvenSpectrum','PathEvenSpectrumGridBridge','PathGridEvenTransport','PathGridFiniteEven','PathGridFiniteEvenCases3Late'};evidence={}
           todo=set(selected)
           while todo:
               ready=sorted(n for n in todo if not deps[n]&todo)
@@ -2360,6 +2360,8 @@ jobs:
                       p=e/f
                       assert '/' not in f and p.is_file() and not p.is_symlink() and h(p)==digest,(n,f)
                   passed[n]=[k,key({f:v for f,v in files.items() if f!='audit.txt'})];entries.append(k)
+                  shutil.copyfile(sources[n],out/'closure'/sources[n].name)
+                  identities[n]={'key':k,'identity':i,'output':passed[n][1]}
                   if n in wanted:
                       txt=(e/'audit.txt').read_text()
                       xs=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",txt,re.S)
@@ -2373,16 +2375,16 @@ jobs:
                       evidence[n]={'source_sha256':i['source'],'audit_sha256':files['audit.txt'],'targets':sorted(targets[n]),'key':k}
           assert set(evidence)==wanted and len(entries)==len(set(entries))==568
           assert evidence['PathGridFiniteEvenCases3Late']['targets']==['PathUAM.GridPathReadout.FiniteEven.q140_grid']
+          (out/'closure-identities.json').write_text(json.dumps(identities,indent=2,sort_keys=True)+'\n')
           (out/'entries.txt').write_text('\n'.join(sorted(entries))+'\n')
           (out/'identity.json').write_text(json.dumps({'mode':'development-cache-transfer-only','key':'cp344-cases3-grid3late-v1-Linux-X64-49324187496-1-s1','external':external,'entries':len(entries),'source_run':49324187496,'evidence':evidence},indent=2,sort_keys=True)+'\n')
           print('CP401 exact closure',len(entries),'of 568; q140 source and standard-axiom evidence frozen; no Lean invocation')
           PY
-          tar --zstd -cf cp401-export/cache.tar.zst -C lean-ci/workspace/.dev-cache -T cp401-export/entries.txt
-          (cd cp401-export && sha256sum cache.tar.zst identity.json entries.txt source/* audit/* > SHA256SUMS)
+          (cd cp401-export && sha256sum identity.json entries.txt closure-identities.json source/* audit/* closure/* > SHA256SUMS)
       - name: Upload exact q140 source and compatible cache transfer
         uses: actions/upload-artifact@v4
         with:
-          name: pathuam-cp401-q140-frozen-${{ github.run_id }}
+          name: pathuam-cp402-q140-closure-sources-${{ github.run_id }}
           path: cp401-export/
           compression-level: 0
           retention-days: 7
