@@ -1,4 +1,4 @@
-name: Lean CP385 resume late grid with certified b1 factoring
+name: Lean CP392 resume last Grid with short persisted slices
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp385-grid3late
+  group: lean-baseline-${{ github.ref }}-cp392-grid3late
   cancel-in-progress: false
 
 jobs:
@@ -2089,6 +2089,40 @@ jobs:
           test "$(find lean-ci/workspace/.dev-cache -name manifest.json | wc -l)" -ge 552
           echo "CP385 exact late grid cache restored; CP314 independently checks every entry"
 
+      - name: Restore completed Early Grid cache as additional exact candidates
+        id: early_final
+        uses: actions/cache/restore@v4
+        with:
+          path: lean-ci/workspace/.early-final-cache
+          key: cp344-cases3-grid3early-v1-${{ runner.os }}-${{ runner.arch }}-49282409607-1-s6
+
+      - name: Merge available exact Early cache entries without replacing saved Late entries
+        shell: bash
+        env:
+          HIT: ${{ steps.early_final.outputs.cache-hit }}
+          MATCHED: ${{ steps.early_final.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          if [ "$HIT" = true ]; then
+            test "$MATCHED" = cp344-cases3-grid3early-v1-Linux-X64-49282409607-1-s6
+            python3 - <<'PY'
+          from pathlib import Path
+          import re,shutil
+          d=Path('lean-ci/workspace/.dev-cache')
+          e=Path('lean-ci/workspace/.early-final-cache')
+          added=0
+          for p in sorted(e.glob('*/manifest.json')):
+              assert re.fullmatch(r'[0-9a-f]{64}',p.parent.name)
+              dst=d/p.parent.name
+              if dst.exists(): continue
+              shutil.copytree(p.parent,dst)
+              added+=1
+          print('CP392 merged additional Early cache candidates',added,'; CP314 validates before use')
+          PY
+          else
+            echo 'Early cache unavailable; continue from exact saved Late checkpoint'
+          fi
+
       - name: Restore archived grid dependency chain without touching finite sector proofs
         shell: bash
         run: |
@@ -2223,7 +2257,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2245,7 +2279,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2267,7 +2301,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 90 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2289,7 +2323,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 300 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2311,7 +2345,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 300 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2333,7 +2367,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 300 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2355,7 +2389,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 300 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2377,7 +2411,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 300 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2399,7 +2433,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 300 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2421,7 +2455,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 600 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 300 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
