@@ -1,4 +1,4 @@
-name: Lean CP351 independent q100 and q110 symbolic coverage readouts
+name: Lean CP352 q100 and q110 original uniform readouts from frozen sectors
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp351-independent
+  group: lean-baseline-${{ github.ref }}-cp352-pairs
   cancel-in-progress: false
 
 jobs:
@@ -20,18 +20,9 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: q100b0
-            pair: "100:0"
+          - group: cases2-pairs
             sectors: "80:0 80:1 98:0 100:1 98:1 100:0 110:0 110:1"
-            targets: "PathEvenFiniteGapQ100B0"
-          - group: q110b0
-            pair: "110:0"
-            sectors: "80:0 80:1 98:0 100:1 98:1 100:0 110:0 110:1"
-            targets: "PathEvenFiniteGapQ110B0"
-          - group: q110b1
-            pair: "110:1"
-            sectors: "80:0 80:1 98:0 100:1 98:1 100:0 110:0 110:1"
-            targets: "PathEvenFiniteGapQ110B1"
+            targets: "PathEvenFiniteGapQ100Pair PathEvenFiniteGapQ110Pair"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1780,55 +1771,99 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          q,b=map(int,'${{ matrix.pair }}'.split(':'))
-          p=Path(f'lean-ci/workspace/PathUAM/PathEvenFiniteGapQ{q}B{b}Cover.lean')
+          for q,b in ((100,0),(110,0),(110,1)):
+              p=Path(f'lean-ci/workspace/PathUAM/PathEvenFiniteGapQ{q}B{b}Cover.lean')
+              s=p.read_text()
+              start=s.rindex('set_option maxRecDepth',0,s.index('theorem coverage :'))
+              end=s.index(f'\nend q{q}_b{b}',start)
+              old=s[start:end]
+              assert 'have hr := cp336_all c hcl' in old
+              assert 'theorem coverage : usedKeys literalR ⊆ keys := by' in old
+              n=int(re.search(r'abbrev cp336Row \(c : Fin (\d+)', (p.with_name(p.stem+'Rows00.lean')).read_text())[1])
+              helper='''private theorem cp350_coverage_symbolic {n : ℕ}
+                  (R : Finset (Fin n → ℤ)) (K : Finset Key)
+                  (hrow : ∀ c ∈ R,
+                    (OddMoments.weight ((0 : Fin n → ℤ)-c)≤8 →
+                      key ((0 : Fin n → ℤ)-c)∈K) ∧
+                    ∀ x : EvenCorrection.Mark n,
+                      OddMoments.weight (EvenMarks.code x-c)≤8 →
+                      key (EvenMarks.code x-c)∈K) : usedKeys R ⊆ K := by
+                intro k hk
+                unfold usedKeys at hk
+                obtain ⟨⟨v,c⟩,hp,rfl⟩ := Finset.mem_image.mp hk
+                obtain ⟨hp,hw⟩ := Finset.mem_filter.mp hp
+                obtain ⟨hv,hc⟩ := Finset.mem_product.mp hp
+                have hr := hrow c hc
+                unfold markVectors at hv
+                rcases Finset.mem_insert.mp hv with rfl | hv
+                · exact hr.1 hw
+                · obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hv
+                  exact hr.2 x hw
+
+              private theorem cp350_list_mem (c : Fin 28 → ℤ) (hc : c ∈ literalR) :
+                  c ∈ literalList := by
+                change c ∈ (literalList : Multiset (Fin 28 → ℤ)) at hc
+                simpa only [Multiset.mem_coe] using hc
+
+              attribute [local irreducible] literalR keys
+              set_option maxRecDepth 10000 in
+              set_option maxHeartbeats 3000000 in
+              theorem coverage : usedKeys literalR ⊆ keys := by
+                apply cp350_coverage_symbolic literalR keys
+                intro c hc
+                exact cp336_all c (cp350_list_mem c hc)
+
+              '''
+              helper=helper.replace('Fin 28',f'Fin {n}')
+              t=s[:start]+helper+s[end:]
+              assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+              assert t.count('theorem coverage :')==1
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+              p.write_text(t)
+          PY
+
+      - name: CP352 isolate q100 original uniform with frozen sector wrappers
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'
+          q=100
+          owner='PathEvenFiniteGapCases2'
+          m=f'PathEvenFiniteGapQ{q}Pair'
+          p=d/(owner+'.lean')
           s=p.read_text()
-          start=s.rindex('set_option maxRecDepth',0,s.index('theorem coverage :'))
-          end=s.index(f'\nend q{q}_b{b}',start)
-          old=s[start:end]
-          assert 'have hr := cp336_all c hcl' in old
-          assert 'theorem coverage : usedKeys literalR ⊆ keys := by' in old
-          n=int(re.search(r'abbrev cp336Row \(c : Fin (\d+)', (p.with_name(p.stem+'Rows00.lean')).read_text())[1])
-          helper='''private theorem cp350_coverage_symbolic {n : ℕ}
-              (R : Finset (Fin n → ℤ)) (K : Finset Key)
-              (hrow : ∀ c ∈ R,
-                (OddMoments.weight ((0 : Fin n → ℤ)-c)≤8 →
-                  key ((0 : Fin n → ℤ)-c)∈K) ∧
-                ∀ x : EvenCorrection.Mark n,
-                  OddMoments.weight (EvenMarks.code x-c)≤8 →
-                  key (EvenMarks.code x-c)∈K) : usedKeys R ⊆ K := by
-            intro k hk
-            unfold usedKeys at hk
-            obtain ⟨⟨v,c⟩,hp,rfl⟩ := Finset.mem_image.mp hk
-            obtain ⟨hp,hw⟩ := Finset.mem_filter.mp hp
-            obtain ⟨hv,hc⟩ := Finset.mem_product.mp hp
-            have hr := hrow c hc
-            unfold markVectors at hv
-            rcases Finset.mem_insert.mp hv with rfl | hv
-            · exact hr.1 hw
-            · obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hv
-              exact hr.2 x hw
-
-          private theorem cp350_list_mem (c : Fin 28 → ℤ) (hc : c ∈ literalR) :
-              c ∈ literalList := by
-            change c ∈ (literalList : Multiset (Fin 28 → ℤ)) at hc
-            simpa only [Multiset.mem_coe] using hc
-
-          attribute [local irreducible] literalR keys
-          set_option maxRecDepth 10000 in
-          set_option maxHeartbeats 3000000 in
-          theorem coverage : usedKeys literalR ⊆ keys := by
-            apply cp350_coverage_symbolic literalR keys
-            intro c hc
-            exact cp336_all c (cp350_list_mem c hc)
-
-          '''
-          helper=helper.replace('Fin 28',f'Fin {n}')
-          t=s[:start]+helper+s[end:]
-          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
-          assert t.count('theorem coverage :')==1
-          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
-          p.write_text(t)
+          ns='PathUAM.EvenFiniteInteger.Certificates'
+          t=f'{ns}.q{q}.uniform'
+          block,=re.findall(rf'^namespace q{q}\n[\s\S]*?^end q{q}[ \t]*\n',s,re.M)
+          assert all(f'q{q}_b{b}.positive_gap' in block for b in [0,1])
+          pr='#print axioms '+t
+          assert s.count(pr)==1
+          deps=[f'PathEvenFiniteGapQ{q}B{b}' for b in [0,1]]
+          imp=''.join('import PathUAM.'+n+'\n' for n in deps)
+          proof,n=re.subn(r'(?m)^    · exact (q100_b[01]\.positive_gap)$',r'    · simp only [R]\n      exact \1',block)
+          assert n==2
+          new=imp+'\nnoncomputable section\nopen scoped BigOperators\nnamespace '+ns+'\nopen EvenSectorFourier EvenGlobalCover EvenParity\nattribute [local irreducible] finiteGap\n\n'+proof+'\nend '+ns+'\n'+pr+'\n'
+          assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',new)
+          assert not (d/(m+'.lean')).exists()
+          root=w/'PathUAM.lean'
+          audit=w/'audit-targets.txt'
+          r=root.read_text(encoding='utf-8-sig')
+          a=audit.read_text(encoding='utf-8-sig')
+          assert r.count(pr)==1
+          lines=[l for l in a.splitlines() if l.split()==[owner,t]]
+          assert len(lines)==1
+          add='import PathUAM.'+m+'\n'
+          def addimport(x):
+              i=x.index('import PathUAM.')
+              return x[:i]+add+x[i:]
+          p.write_text(addimport(s.replace(block,'').replace(pr,'')))
+          (d/(m+'.lean')).write_text(new)
+          root.write_text(addimport(r))
+          audit.write_text(a.replace(lines[0],m+' '+t))
+          print(m,t,hashlib.sha256(new.encode()).hexdigest())
           PY
 
       - name: Checkout isolated development verifier
@@ -1875,34 +1910,46 @@ jobs:
           print('CP314 synthetic cache tests passed; no mathematical certification')
           PY
 
-      - name: Restore prior development checkpoint
-        id: dev_restore
+      - name: Restore exact successful q100b0 checkpoint
+        id: restore_q100b0
         uses: actions/cache/restore@v4
         with:
-          path: lean-ci/workspace/.dev-cache
-          key: cp314-dev-v2-${{ matrix.group }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
-          restore-keys: |
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49247544140-1-s1
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s5
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s4
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s3
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s2
-            cp314-dev-v2-${{ runner.os }}-${{ runner.arch }}-49212857982-1-s1
+          path: lean-ci/workspace/.dev-cache-q100b0
+          key: cp314-dev-v2-q100b0-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
 
-      - name: Report persisted development checkpoint selection
+      - name: Restore exact successful q110b0 checkpoint
+        id: restore_q110b0
+        uses: actions/cache/restore@v4
+        with:
+          path: lean-ci/workspace/.dev-cache-q110b0
+          key: cp314-dev-v2-q110b0-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
+
+      - name: Restore exact successful q110b1 checkpoint
+        id: restore_q110b1
+        uses: actions/cache/restore@v4
+        with:
+          path: lean-ci/workspace/.dev-cache-q110b1
+          key: cp314-dev-v2-q110b1-${{ runner.os }}-${{ runner.arch }}-49262580086-1-s1
+
+      - name: Union three exact content-addressed checkpoints
         shell: bash
-        env:
-          MATCHED_KEY: ${{ steps.dev_restore.outputs.cache-matched-key }}
         run: |
-          printf 'DEV restored cache key: %s\n' "$MATCHED_KEY"
-          if [ -z "$MATCHED_KEY" ]; then
-            echo '::error::No persisted q80 checkpoint matched; stop rather than silently rebuild frozen dependencies.'
-            exit 1
-          fi
-          test -d lean-ci/workspace/.dev-cache
-          count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
-          printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 381
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil,re,json
+          w=Path('lean-ci/workspace'); dst=w/'.dev-cache'
+          dst.mkdir(exist_ok=False)
+          for k in ('q100b0','q110b0','q110b1'):
+              src=w/('.dev-cache-'+k)
+              entries=list(src.glob('*/manifest.json'))
+              assert len(entries)>=300,(k,len(entries))
+              for p in entries:
+                  assert re.fullmatch(r'[0-9a-f]{64}',p.parent.name)
+                  target=dst/p.parent.name
+                  if not target.exists(): shutil.copytree(p.parent,target)
+              print(k,len(entries),'union',len(list(dst.glob('*/manifest.json'))))
+          PY
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -2058,6 +2105,8 @@ jobs:
             lean-ci-evidence/cp334-cover-blocks.log
             lean-ci-evidence/cp337-finite-batch.log
             lean-ci-evidence/cp343-finite-batch.log
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ100Pair.lean
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ110Pair.lean
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ100B0*.lean
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ110B*.lean
             lean-ci/workspace/audit/PathEvenFiniteGapQ100B0*.*
