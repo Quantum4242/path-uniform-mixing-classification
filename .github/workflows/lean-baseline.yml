@@ -1,4 +1,4 @@
-name: Lean CP392 resume last Grid with short persisted slices
+name: Lean CP398 diagnose and recover exact q140 dependency cache
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp392-grid3late
+  group: lean-baseline-${{ github.ref }}-cp398-grid3late
   cancel-in-progress: false
 
 jobs:
@@ -2075,7 +2075,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp344-cases3-grid3late-v1-${{ runner.os }}-${{ runner.arch }}-49297432967-1-s2
+          key: cp344-cases3-grid3late-v1-${{ runner.os }}-${{ runner.arch }}-49314441282-1-s1
 
       - name: Require exact late grid checkpoint
         shell: bash
@@ -2085,31 +2085,31 @@ jobs:
         run: |
           set -euo pipefail
           test "$HIT" = true
-          test "$MATCHED_KEY" = 'cp344-cases3-grid3late-v1-Linux-X64-49297432967-1-s2'
+          test "$MATCHED_KEY" = 'cp344-cases3-grid3late-v1-Linux-X64-49314441282-1-s1'
           test "$(find lean-ci/workspace/.dev-cache -name manifest.json | wc -l)" -ge 552
           echo "CP385 exact late grid cache restored; CP314 independently checks every entry"
 
-      - name: Restore completed Early Grid cache as additional exact candidates
-        id: early_final
+      - name: Restore completed q140 pair cache as additional exact candidates
+        id: pair_final
         uses: actions/cache/restore@v4
         with:
-          path: lean-ci/workspace/.early-final-cache
-          key: cp344-cases3-grid3early-v1-${{ runner.os }}-${{ runner.arch }}-49282409607-1-s6
+          path: lean-ci/workspace/.pair-final-cache
+          key: cp344-cases3-q140-pair-v1-${{ runner.os }}-${{ runner.arch }}-49294738709-1-s2
 
-      - name: Merge available exact Early cache entries without replacing saved Late entries
+      - name: Merge available exact q140 pair cache entries without replacing saved Late entries
         shell: bash
         env:
-          HIT: ${{ steps.early_final.outputs.cache-hit }}
-          MATCHED: ${{ steps.early_final.outputs.cache-matched-key }}
+          HIT: ${{ steps.pair_final.outputs.cache-hit }}
+          MATCHED: ${{ steps.pair_final.outputs.cache-matched-key }}
         run: |
           set -euo pipefail
           if [ "$HIT" = true ]; then
-            test "$MATCHED" = cp344-cases3-grid3early-v1-Linux-X64-49282409607-1-s6
+            test "$MATCHED" = cp344-cases3-q140-pair-v1-Linux-X64-49294738709-1-s2
             python3 - <<'PY'
           from pathlib import Path
           import re,shutil
           d=Path('lean-ci/workspace/.dev-cache')
-          e=Path('lean-ci/workspace/.early-final-cache')
+          e=Path('lean-ci/workspace/.pair-final-cache')
           added=0
           for p in sorted(e.glob('*/manifest.json')):
               assert re.fullmatch(r'[0-9a-f]{64}',p.parent.name)
@@ -2117,10 +2117,10 @@ jobs:
               if dst.exists(): continue
               shutil.copytree(p.parent,dst)
               added+=1
-          print('CP392 merged additional Early cache candidates',added,'; CP314 validates before use')
+          print('CP392 merged additional q140 pair cache candidates',added,'; CP314 validates before use')
           PY
           else
-            echo 'Early cache unavailable; continue from exact saved Late checkpoint'
+            echo 'q140 pair cache unavailable; continue from exact saved Late checkpoint'
           fi
 
       - name: Restore archived grid dependency chain without touching finite sector proofs
@@ -2172,6 +2172,11 @@ jobs:
             script=$(echo "$item" | cut -d/ -f2)
             python3 "lean-ci/archive215/lean-archive/checkpoint-$cpnum/$script.py" lean-ci/workspace
           done
+
+      - name: CP398 preserve exact pre-grid spectral source
+        shell: bash
+        run: |
+          cp lean-ci/workspace/PathUAM/PathEvenSpectrum.lean lean-ci-evidence/cp398-spectrum-before.lean
 
       - name: Replay CP256 spectral interface and CP273 explicit cast from passed Cases0
         shell: bash
@@ -2248,6 +2253,101 @@ jobs:
           assert n==2
           assert re.findall(r'^#print axioms .*',s,re.M)==re.findall(r'^#print axioms .*',t,re.M)
           p.write_text(t)
+          PY
+
+      - name: CP398 diagnose exact dependency identity and isolate spectral bridge if needed
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee ../../lean-ci-evidence/cp398-cache-diagnosis.log
+          import hashlib,json,re,runpy
+          from pathlib import Path
+          v=runpy.run_path('../cp314/lean-archive/checkpoint-314/verify_dev314.py')
+          d=Path('PathUAM');c=Path('.dev-cache')
+          sources={p.stem:p for p in d.glob('*.lean')}
+          deps={n:set(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(encoding='utf-8-sig'),re.M)) for n,p in sources.items()}
+          names={n:[] for n in sources}
+          for line in Path('audit-targets.txt').read_text().splitlines():
+              if line.strip():
+                  n,t=line.split();names[n].append(t)
+          entries={}
+          for p in c.glob('*/manifest.json'):
+              m=json.loads(p.read_text());i=m['identity']
+              if m['exit']==0 and v['key'](i)==p.parent.name:
+                  entries.setdefault(i['module'],[]).append((p,m))
+          external='c0ab405475444cc0ae5385e531e807482bca4e803acff36844fa65d698dff32c'
+          target='PathEvenFiniteGapQ140Pair'
+          selected=set();todo=[target]
+          while todo:
+              n=todo.pop()
+              if n in selected:continue
+              selected.add(n);todo.extend(deps[n])
+          old=Path('../../lean-ci-evidence/cp398-spectrum-before.lean')
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          bridge='PathUAM.EvenSpectrum.gap_moments_of_positive_moments'
+          def probe(pre):
+              passed={};miss=[];todo=set(selected)
+              while todo:
+                  ready=sorted(n for n in todo if not deps[n]&todo)
+                  assert ready
+                  for n in ready:
+                      todo.remove(n)
+                      if not deps[n]<=passed.keys():continue
+                      src=h(old) if pre and n=='PathEvenSpectrum' else h(sources[n])
+                      ts=sorted(t for t in names[n] if not(pre and n=='PathEvenSpectrum' and t==bridge))
+                      identity={'module':n,'source':src,'external':external,'targets':ts,'dependencies':{k:passed[k] for k in sorted(deps[n])}}
+                      key=v['key'](identity)
+                      p=c/key/'manifest.json'
+                      if not p.is_file():
+                          variants=entries.get(n,[])
+                          reasons=[sorted(k for k in identity if m['identity'].get(k)!=identity[k]) for _,m in variants]
+                          miss.append((n,key,reasons));continue
+                      m=json.loads(p.read_text())
+                      assert m['identity']==identity and m['exit']==0
+                      aid=v['key']({n:x for n,x in m['files'].items() if n!='audit.txt'})
+                      passed[n]=[key,aid]
+              print('CP398', 'before spectral change' if pre else 'after spectral change',len(passed),'/',len(selected),'first missing identities',miss[:15],flush=True)
+              return passed,miss
+          before,mb=probe(True);after,ma=probe(False)
+          base='PathEvenFiniteGapQ140B1Base'
+          print('CP398 q140 pair matching before/after:',target in before,target in after,flush=True)
+          if base in after:
+              print('CP398 exact post-grid Base cache identity found; no source adaptation')
+          elif base in before:
+              # Preserve the exact pre-grid source and move only the already-proved
+              # gap statement to a dependent module. No finite proof changes.
+              p=sources['PathEvenSpectrum'];orig=old.read_text();modified=p.read_text()
+              start=modified.index('theorem gap_moments_of_positive_moments ')
+              stop=modified.index('theorem uniform_of_positive_moments ',start)
+              block=modified[start:stop].strip()+'\n'
+              assert block.count('theorem gap_moments_of_positive_moments ')==1
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',block,re.M)
+              priv=re.findall(r'(?m)^\s*private\s+(?:(?:noncomputable|protected)\s+)*(?:def|theorem|lemma|abbrev)\s+(\w+)',orig)
+              used=[x for x in priv if re.search(r'\b'+re.escape(x)+r'\b',block)]
+              assert not used,('spectral gap uses private helpers',used)
+              m='PathEvenSpectrumGridBridge';dst=d/(m+'.lean');assert not dst.exists()
+              header='import PathUAM.PathEvenSpectrum\n\nnoncomputable section\n'
+              # Copy open declarations from the original namespace preamble.
+              ns='namespace PathUAM.EvenSpectrum'
+              assert orig.count(ns)==1
+              prefix=orig[orig.index(ns):orig.index('theorem uniform_of_positive_moments ')]
+              opens=list(dict.fromkeys(re.findall(r'^open [^\n]+',prefix,re.M)))
+              scopes=list(dict.fromkeys(re.findall(r'^open scoped [^\n]+',orig,re.M)))
+              header+='\n'.join(dict.fromkeys(scopes+opens))+'\n'+ns+'\n'
+              dst.write_text(header+block+'\nend PathUAM.EvenSpectrum\n#print axioms '+bridge+'\n')
+              p.write_bytes(old.read_bytes())
+              transport=d/'PathGridEvenTransport.lean';t=transport.read_text()
+              transport.write_text('import PathUAM.'+m+'\n'+t)
+              audit=Path('audit-targets.txt');a=audit.read_text()
+              assert a.count('PathEvenSpectrum '+bridge)==1
+              audit.write_text(a.replace('PathEvenSpectrum '+bridge,m+' '+bridge,1))
+              root=Path('PathUAM.lean');r=root.read_text()
+              i=r.index('import PathUAM.')
+              root.write_text(r[:i]+'import PathUAM.'+m+'\n'+r[i:])
+              print('CP398 isolated spectral bridge to preserve pre-grid cache identity; new candidate needs Lean audit',flush=True)
+          else:
+              raise SystemExit('Exact B1Base identity unavailable in either dependency variant; stop before repeating known 1200s timeout')
           PY
 
       - name: Development slice 1 (not certification)
@@ -2493,6 +2593,7 @@ jobs:
             lean-ci/workspace/audit/PathEvenFiniteGapQ140B*.*
             lean-ci/workspace/audit/status.json
             lean-ci-evidence/cp344-cases3.log
+            lean-ci-evidence/cp398-cache-diagnosis.log
             lean-ci-evidence/cp344-development.log
             lean-ci-evidence/cp347-q140-base.log
           if-no-files-found: warn
