@@ -3615,10 +3615,10 @@ jobs:
             unzip -q "lean-ci/cp380/$id.zip" -d "lean-ci/cp380/$id"
           done <<'EOF'
           16752784288 ca503b46d377309aadb4c3c8a85dc9696e4e17c0108461e4824a9793ab518177
-          16755216465 c8830051812f11bfb39577a43fdc8ce30e67904a5f8b0c446c50aaa2160bc19c
+          16754962137 834d86333e727b0c263b3810f26f59aa66a2675bb58eb68f51986982ac22c99d
           EOF
 
-      - name: CP380 integrate completed q140b0 and q140 uniform without touching earlier sources
+      - name: CP381 integrate q140b0 and hash-identical certified q140 uniform
         shell: bash
         run: |
           set -euo pipefail
@@ -3671,8 +3671,17 @@ jobs:
               for n in wanted:delta[n]=matched[owners[n]]
           # Move only the certified original q140 uniform, not recompiled sector wrappers.
           stem='PathEvenFiniteGapQ140Pair';owner='PathEvenFiniteGapCases3';t=ns+'q140.uniform'
-          p,=Path('lean-ci/cp380/16755216465').rglob(stem+'.lean')
-          a=p.parent.parent/'audit';st=json.loads((a/'status.json').read_text())[stem]
+          # Source upload omitted the Pair glob; reconstruct exactly as in certified CP379.
+          target=d/(owner+'.lean');src=target.read_text()
+          original,=re.findall(r'^namespace q140\n[\s\S]*?^end q140[ \t]*\n',src,re.M)
+          proof,n=re.subn(r'(?m)^    · exact (q140_b[01]\.positive_gap)$',r'    · simp only [R]\n      exact \1',original)
+          assert n==2
+          deps=['PathEvenFiniteGapQ140B0','PathEvenFiniteGapQ140B1']
+          pair=''.join('import PathUAM.'+x+'\n' for x in deps)+'\nnoncomputable section\nopen scoped BigOperators\nnamespace '+ns.rstrip('.')+'\nopen EvenSectorFourier EvenGlobalCover EvenParity\nattribute [local irreducible] finiteGap\n\n'+proof+'\nend '+ns.rstrip('.')+'\n#print axioms '+t+'\n'
+          assert hashlib.sha256(pair.encode()).hexdigest()=='4674def4e940dfe9fea0e5fdc68ef7cb1eed987e3123a24176d5699f1fd4448d'
+          p=Path('lean-ci/cp380')/(stem+'.lean');p.write_text(pair)
+          raw,=Path('lean-ci/cp380/16754962137').rglob(stem+'.raw.txt')
+          a=raw.parent;st=json.loads((a/'status.json').read_text())[stem]
           assert st['status']=='passed' and st['audited']==1
           raw=a/(stem+'.raw.txt');txt=raw.read_text()
           xs=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",txt,re.S)
