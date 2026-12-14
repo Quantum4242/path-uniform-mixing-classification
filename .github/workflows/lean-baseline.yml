@@ -1,4 +1,4 @@
-name: Lean CP356 q140b1 final symbolic Cover from saved 381 of 384 units
+name: Lean CP356 q130 original uniform from both frozen sectors
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp356-q140b1
+  group: lean-baseline-${{ github.ref }}-cp356-q130-pair
   cancel-in-progress: false
 
 jobs:
@@ -20,11 +20,12 @@ jobs:
       max-parallel: 5
       matrix:
         include:
-          - group: q140b1
-            pair: "140:1"
-            sectors: "140:1"
-            targets: "PathEvenFiniteGapQ140B1"
-            units: 363
+          - group: q130-pair
+            cache_base: q130
+            sectors: "130:0 130:1"
+            targets: "PathEvenFiniteGapQ130Pair"
+            units: 367
+            slice: 75
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1484,7 +1485,7 @@ jobs:
           PY
 
       - name: Codex repair actual q130 literal list elaboration before block verification
-        if: matrix.group == 'q130'
+        if: matrix.cache_base == 'q130'
         shell: bash
         env:
           CP_GROUP: ${{ matrix.group }}
@@ -1634,55 +1635,99 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
-          q,b=map(int,'${{ matrix.pair }}'.split(':'))
-          p=Path(f'lean-ci/workspace/PathUAM/PathEvenFiniteGapQ{q}B{b}Cover.lean')
+          for q,b in ((130,0),(130,1)):
+              p=Path(f'lean-ci/workspace/PathUAM/PathEvenFiniteGapQ{q}B{b}Cover.lean')
+              s=p.read_text()
+              start=s.rindex('set_option maxRecDepth',0,s.index('theorem coverage :'))
+              end=s.index(f'\nend q{q}_b{b}',start)
+              old=s[start:end]
+              assert 'have hr := cp336_all c hcl' in old
+              assert 'theorem coverage : usedKeys literalR ⊆ keys := by' in old
+              n=int(re.search(r'abbrev cp336Row \(c : Fin (\d+)', (p.with_name(p.stem+'Rows00.lean')).read_text())[1])
+              helper='''private theorem cp350_coverage_symbolic {n : ℕ}
+                  (R : Finset (Fin n → ℤ)) (K : Finset Key)
+                  (hrow : ∀ c ∈ R,
+                    (OddMoments.weight ((0 : Fin n → ℤ)-c)≤8 →
+                      key ((0 : Fin n → ℤ)-c)∈K) ∧
+                    ∀ x : EvenCorrection.Mark n,
+                      OddMoments.weight (EvenMarks.code x-c)≤8 →
+                      key (EvenMarks.code x-c)∈K) : usedKeys R ⊆ K := by
+                intro k hk
+                unfold usedKeys at hk
+                obtain ⟨⟨v,c⟩,hp,rfl⟩ := Finset.mem_image.mp hk
+                obtain ⟨hp,hw⟩ := Finset.mem_filter.mp hp
+                obtain ⟨hv,hc⟩ := Finset.mem_product.mp hp
+                have hr := hrow c hc
+                unfold markVectors at hv
+                rcases Finset.mem_insert.mp hv with rfl | hv
+                · exact hr.1 hw
+                · obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hv
+                  exact hr.2 x hw
+
+              private theorem cp350_list_mem (c : Fin 28 → ℤ) (hc : c ∈ literalR) :
+                  c ∈ literalList := by
+                change c ∈ (literalList : Multiset (Fin 28 → ℤ)) at hc
+                simpa only [Multiset.mem_coe] using hc
+
+              attribute [local irreducible] literalR keys
+              set_option maxRecDepth 10000 in
+              set_option maxHeartbeats 3000000 in
+              theorem coverage : usedKeys literalR ⊆ keys := by
+                apply cp350_coverage_symbolic literalR keys
+                intro c hc
+                exact cp336_all c (cp350_list_mem c hc)
+
+              '''
+              helper=helper.replace('Fin 28',f'Fin {n}')
+              t=s[:start]+helper+s[end:]
+              assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+              assert t.count('theorem coverage :')==1
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+              p.write_text(t)
+          PY
+
+      - name: CP354 isolate q130 original uniform with frozen sector wrappers
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'
+          q=130
+          owner='PathEvenFiniteGapCases3'
+          m=f'PathEvenFiniteGapQ{q}Pair'
+          p=d/(owner+'.lean')
           s=p.read_text()
-          start=s.rindex('set_option maxRecDepth',0,s.index('theorem coverage :'))
-          end=s.index(f'\nend q{q}_b{b}',start)
-          old=s[start:end]
-          assert 'have hr := cp336_all c hcl' in old
-          assert 'theorem coverage : usedKeys literalR ⊆ keys := by' in old
-          n=int(re.search(r'abbrev cp336Row \(c : Fin (\d+)', (p.with_name(p.stem+'Rows00.lean')).read_text())[1])
-          helper='''private theorem cp350_coverage_symbolic {n : ℕ}
-              (R : Finset (Fin n → ℤ)) (K : Finset Key)
-              (hrow : ∀ c ∈ R,
-                (OddMoments.weight ((0 : Fin n → ℤ)-c)≤8 →
-                  key ((0 : Fin n → ℤ)-c)∈K) ∧
-                ∀ x : EvenCorrection.Mark n,
-                  OddMoments.weight (EvenMarks.code x-c)≤8 →
-                  key (EvenMarks.code x-c)∈K) : usedKeys R ⊆ K := by
-            intro k hk
-            unfold usedKeys at hk
-            obtain ⟨⟨v,c⟩,hp,rfl⟩ := Finset.mem_image.mp hk
-            obtain ⟨hp,hw⟩ := Finset.mem_filter.mp hp
-            obtain ⟨hv,hc⟩ := Finset.mem_product.mp hp
-            have hr := hrow c hc
-            unfold markVectors at hv
-            rcases Finset.mem_insert.mp hv with rfl | hv
-            · exact hr.1 hw
-            · obtain ⟨x,_,rfl⟩ := Finset.mem_image.mp hv
-              exact hr.2 x hw
-
-          private theorem cp350_list_mem (c : Fin 28 → ℤ) (hc : c ∈ literalR) :
-              c ∈ literalList := by
-            change c ∈ (literalList : Multiset (Fin 28 → ℤ)) at hc
-            simpa only [Multiset.mem_coe] using hc
-
-          attribute [local irreducible] literalR keys
-          set_option maxRecDepth 10000 in
-          set_option maxHeartbeats 3000000 in
-          theorem coverage : usedKeys literalR ⊆ keys := by
-            apply cp350_coverage_symbolic literalR keys
-            intro c hc
-            exact cp336_all c (cp350_list_mem c hc)
-
-          '''
-          helper=helper.replace('Fin 28',f'Fin {n}')
-          t=s[:start]+helper+s[end:]
-          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
-          assert t.count('theorem coverage :')==1
-          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
-          p.write_text(t)
+          ns='PathUAM.EvenFiniteInteger.Certificates'
+          t=f'{ns}.q{q}.uniform'
+          block,=re.findall(rf'^namespace q{q}\n[\s\S]*?^end q{q}[ \t]*\n',s,re.M)
+          assert all(f'q{q}_b{b}.positive_gap' in block for b in [0,1])
+          pr='#print axioms '+t
+          assert s.count(pr)==1
+          deps=[f'PathEvenFiniteGapQ{q}B{b}' for b in [0,1]]
+          imp=''.join('import PathUAM.'+n+'\n' for n in deps)
+          proof,n=re.subn(r'(?m)^    · exact (q130_b[01]\.positive_gap)$',r'    · simp only [R]\n      exact \1',block)
+          assert n==2
+          new=imp+'\nnoncomputable section\nopen scoped BigOperators\nnamespace '+ns+'\nopen EvenSectorFourier EvenGlobalCover EvenParity\nattribute [local irreducible] finiteGap\n\n'+proof+'\nend '+ns+'\n'+pr+'\n'
+          assert not re.search(r'\b(?:sorry|admit|native_decide|axiom)\b',new)
+          assert not (d/(m+'.lean')).exists()
+          root=w/'PathUAM.lean'
+          audit=w/'audit-targets.txt'
+          r=root.read_text(encoding='utf-8-sig')
+          a=audit.read_text(encoding='utf-8-sig')
+          assert r.count(pr)==1
+          lines=[l for l in a.splitlines() if l.split()==[owner,t]]
+          assert len(lines)==1
+          add='import PathUAM.'+m+'\n'
+          def addimport(x):
+              i=x.index('import PathUAM.')
+              return x[:i]+add+x[i:]
+          p.write_text(addimport(s.replace(block,'').replace(pr,'')))
+          (d/(m+'.lean')).write_text(new)
+          root.write_text(addimport(r))
+          audit.write_text(a.replace(lines[0],m+' '+t))
+          print(m,t,hashlib.sha256(new.encode()).hexdigest())
           PY
 
       - name: Checkout isolated development verifier
@@ -1729,32 +1774,56 @@ jobs:
           print('CP314 synthetic cache tests passed; no mathematical certification')
           PY
 
-      - name: Restore own Cases3 development checkpoint if present
-        id: dev_restore
+      - name: Restore exact successful q130b0 checkpoint
+        id: restore_q130b0
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
-          restore-keys: |
-            cp344-cases3-q140b1-v1-${{ runner.os }}-${{ runner.arch }}-49251160290-1-s6
-            cp344-cases3-${{ matrix.group }}-v1-${{ runner.os }}-${{ runner.arch }}-
+          key: cp344-cases3-q130b0-v1-${{ runner.os }}-${{ runner.arch }}-49265595742-1-s1
 
-      - name: Report persisted or first Cases3 checkpoint
+      - name: Preserve restored q130b0 checkpoint
         shell: bash
         env:
-          MATCHED_KEY: ${{ steps.dev_restore.outputs.cache-matched-key }}
+          HIT: ${{ steps.restore_q130b0.outputs.cache-hit }}
         run: |
-          mkdir -p lean-ci/workspace/.dev-cache
-          printf 'Cases3 matched checkpoint: %s\n' "$MATCHED_KEY"
-          count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
-          printf 'DEV manifests restored: %s\n' "$count"
-          case "${{ matrix.group }}" in
-            q112) min=281 ;;
-            q130) min=310 ;;
-            q140b0) min=274 ;;
-            q140b1) min=358 ;;
-          esac
-          test "$count" -ge "$min"
+          set -euo pipefail
+          test "$HIT" = true
+          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q130b0
+
+      - name: Restore exact successful q130b1 checkpoint
+        id: restore_q130b1
+        uses: actions/cache/restore@v4
+        with:
+          path: lean-ci/workspace/.dev-cache
+          key: cp344-cases3-q130b1-v1-${{ runner.os }}-${{ runner.arch }}-49264759262-1-s4
+
+      - name: Preserve restored q130b1 checkpoint
+        shell: bash
+        env:
+          HIT: ${{ steps.restore_q130b1.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          test "$HIT" = true
+          mv lean-ci/workspace/.dev-cache lean-ci/workspace/.dev-cache-q130b1
+
+      - name: Union exact q130 content-addressed checkpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil,re
+          w=Path('lean-ci/workspace'); dst=w/'.dev-cache'
+          dst.mkdir(exist_ok=False)
+          for k in ('q130b0','q130b1'):
+              src=w/('.dev-cache-'+k)
+              entries=list(src.glob('*/manifest.json'))
+              assert len(entries)>=336,(k,len(entries))
+              for p in entries:
+                  assert re.fullmatch(r'[0-9a-f]{64}',p.parent.name)
+                  if not (dst/p.parent.name).exists(): shutil.copytree(p.parent,dst/p.parent.name)
+              print(k,len(entries),'union',len(list(dst.glob('*/manifest.json'))))
+          PY
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -1763,7 +1832,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1785,7 +1854,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1807,7 +1876,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1829,7 +1898,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1851,7 +1920,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1873,7 +1942,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1895,7 +1964,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1917,7 +1986,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1939,7 +2008,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1961,7 +2030,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 75 --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds ${{ matrix.slice }} --jobs 1 --timeout 1200 --targets ${{ matrix.targets }} 2>&1 | tee -a ../../lean-ci-evidence/cp344-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -1987,6 +2056,8 @@ jobs:
         with:
           name: pathuam-cp344-cases3-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ130Pair.lean
+            lean-ci/workspace/audit/PathEvenFiniteGapQ130Pair.*
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ112B*.lean
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ130B*.lean
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ140B*.lean
