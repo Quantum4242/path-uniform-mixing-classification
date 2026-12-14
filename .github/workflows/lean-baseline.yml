@@ -2247,6 +2247,38 @@ jobs:
           set_option maxRecDepth 8192 in
           theorem triple_grid_q33 ''')
           p.write_bytes(s.encode())
+          a=s.rindex('set_option maxRecDepth',0,s.index('theorem triple_grid_q9'))
+          s=s[:a]+'''attribute [local irreducible] trialCoeff LargePrimeGap.freeTrialCoeff pathTarget
+          private theorem read_grid_budget (b m : ℕ) (hm : m=3*b+1)
+              (ha : ¬5∣2*(3*b+1)+1) (hb : ¬7∣2*(3*b+1)+1)
+              (T : ℝ) (ht : 0<T)
+              (hg : 2*∑ x : Target m, |T*pathTarget m x-trialCoeff m (OddMoments.code x)| < T-trialCoeff m 0)
+              (t0 δ : ℝ) (hδ : IsAlgebraic ℤ δ) (hd : δ≠0) :
+              UniformGridMixing (2*m) (m^2+1) t0 δ := by
+            subst m
+            exact triple_grid_of_trial_budget b ha hb T ht hg t0 δ hδ hd
+
+          set_option linter.constructorNameAsVariable false in
+          '''+s[a:]
+          a=s.index('  apply triple_grid_of_trial_budget 1 ')
+          b=s.index('  exact hgap',a)
+          s=s[:a]+'''  refine read_grid_budget 1 4 rfl (by decide) (by decide) T hT ?_ t0 δ hδ hd
+            simp only [htarget,hzero]
+          '''+s[b:]
+          a=s.rindex('set_option maxRecDepth',0,s.index('theorem triple_grid_q39'))
+          s=s[:a]+'''attribute [local irreducible] normalizer mass ordinaryError differenceError baseError
+          set_option linter.constructorNameAsVariable false in
+          '''+s[a:]
+          a=s.index('  obtain ⟨hU,hW⟩',s.index('theorem triple_grid_q39'))
+          b=s.index('attribute [local irreducible] Correction.numerator',a)
+          s=s[:a]+'''  refine triple_grid_of_trial_budget 6 h5 h7 (normalizer 6) (normalizer_pos 6 (by decide)) ?_ t0 δ hδ hd
+            rw [error_decomposition,physical_mass 6 (by decide) h5 h7]
+            linarith only [TripleQ39.cp341_difference_bound, TripleQ39.cp341_slack, TripleQ39.ordinary_bound]
+
+          '''+s[b:]
+          s=s.replace('expectation moment trial pathTarget','expectation moment trial')
+          assert re.findall(r'^#print axioms .*',s,re.M)==re.findall(r'^#print axioms .*',p.read_text(),re.M)
+          p.write_bytes(s.encode())
           PY
 
       - name: Checkout isolated development verifier
@@ -2300,7 +2332,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49224412733-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49248002580-1-s5
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -2312,7 +2344,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 148
+          test "$count" -ge 360
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
