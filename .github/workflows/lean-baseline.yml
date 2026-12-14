@@ -2586,7 +2586,7 @@ jobs:
       - name: Download pinned CP349 shared proof evidence
         uses: actions/download-artifact@v4
         with:
-          name: pathuam-shared-recovery-q80-49218235236-1
+          name: pathuam-q80-cover-diagnostic-49218235236-1
           run-id: 49218235236
           github-token: ${{ github.token }}
           path: lean-ci/cp349-shared
