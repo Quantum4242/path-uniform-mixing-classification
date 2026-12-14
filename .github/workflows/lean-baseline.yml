@@ -1,4 +1,4 @@
-name: Lean CP376 split q140b0 first-coordinate relation search
+name: Lean CP378 split central q140b0 Search10 second coordinate
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp376-q140b0-relation
+  group: lean-baseline-${{ github.ref }}-cp378-q140b0-central
   cancel-in-progress: false
 
 jobs:
@@ -1810,6 +1810,88 @@ jobs:
           print('CP376 exact partition: 21 branch checks, relation equality; original wrapper audit names unchanged')
           PY
 
+      - name: CP378 split only central Search10 on second coordinate
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'
+          stem='PathEvenFiniteGapQ140B0'
+          m=stem+'Search10'
+          p=d/(m+'.lean')
+          s=p.read_text()
+          ns='PathUAM.EvenFiniteInteger.Certificates.q140_b0'
+          A='PathUAM.EvenFinitePrune.Concrete.q140_b0.A'
+          opts='set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\n'
+          a=s.index(opts+'theorem branch10 :')
+          b=s.index('\nend q140_b0',a)
+          assert 'theorem branch10 : firstBranch (0) = freeRows10 := by decide +kernel' in s[a:b]
+          rows=[list(map(int,x.split(','))) for x in re.findall(r'!\[([-0-9,]+)\]',s[:a])]
+          assert rows and all(len(x)==11 and x[0]==0 and -10<=x[1]<=10 for x in rows)
+          assert rows==sorted(rows)
+          head='noncomputable section\nnamespace PathUAM.EvenFiniteInteger.Certificates\nnamespace q140_b0\nopen PathUAM.EvenFinitePrune\n\n'
+          foot='\nend q140_b0\nend PathUAM.EvenFiniteInteger.Certificates\n'
+          common=stem+'Search10Common'
+          new={}
+          targets=[]
+          def imp(ms):
+              return ''.join('import PathUAM.'+x+'\n' for x in ms)+'\n'
+          def emit(mod,ds,body,name):
+              target=ns+'.'+name
+              new[mod]=imp(ds)+head+body.rstrip()+'\n'+foot+'#print axioms '+target+'\n'
+              targets.append((mod,target))
+              assert not (d/(mod+'.lean')).exists()
+          emit(common,[stem+'SearchCommon'],f'''def secondBranch10 (t : ℤ) : List (Fin 10 → ℤ) :=
+            (searchFree 9 (fun i j => {A} i j.succ.succ)
+              (fun i => ((0 : ℤ) + {A} i 0 * (0 : ℤ)) + {A} i (0 : Fin 10).succ * t)
+              ((10 - (0 : ℤ).natAbs) - t.natAbs)).map (Fin.cons t)
+          ''','secondBranch10')
+          subs=[]
+          for j in range(21):
+              mod=stem+f'Search10Sub{j:02d}'
+              subs.append(mod)
+              vs=[x[1:] for x in rows if x[1]==j-10]
+              v=',\n  '.join('!['+','.join(map(str,x))+']' for x in vs)
+              body=opts+f'def secondRows10_{j} : List (Fin 10 → ℤ) := [{v}]\n\n'
+              body+=opts+f'theorem secondCheck10_{j} : secondBranch10 ({j-10}) = secondRows10_{j} := by decide +kernel\n'
+              emit(mod,[common],body,f'secondCheck10_{j}')
+          choices=','.join(map(str,range(-10,11)))
+          checks=', '.join('secondCheck10_'+str(j) for j in range(21))
+          body=opts+f'''private theorem second_search10 :
+              searchFree 10 (fun i j => {A} i j.succ)
+                (fun i => (0 : ℤ) + {A} i 0 * (0 : ℤ)) (10 - (0 : ℤ).natAbs) =
+                (choices (10 - (0 : ℤ).natAbs)).flatMap secondBranch10 := by
+            rw [searchFree, if_pos (by decide +kernel :
+              lower (fun i j => {A} i j.succ)
+                (fun i => (0 : ℤ) + {A} i 0 * (0 : ℤ)) (10 - (0 : ℤ).natAbs) ≤ 10 - (0 : ℤ).natAbs)] <;> rfl
+          
+          '''+opts+f'''theorem branch10 : firstBranch (0) = freeRows10 := by
+            unfold firstBranch
+            rw [second_search10, show choices (10 - (0 : ℤ).natAbs) = [{choices}] by decide +kernel]
+            simp only [List.flatMap_cons, List.flatMap_nil, {checks}]
+            decide +kernel
+          
+          '''
+          t=imp(subs)+s[:a]+body+s[b:]
+          assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+          assert len(new)==22
+          audit=w/'audit-targets.txt'
+          root=w/'PathUAM.lean'
+          lines=audit.read_text(encoding='utf-8-sig').splitlines()
+          rt=root.read_text(encoding='utf-8-sig')
+          assert all(x not in {l.split()[-1] for l in lines if l.strip()} and '#print axioms '+x not in rt for _,x in targets)
+          for mod,v in new.items():
+              assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',v,re.M)
+              (d/(mod+'.lean')).write_text(v)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',t,re.M)
+          p.write_text(t)
+          audit.write_text('\n'.join(lines+[mod+' '+x for mod,x in targets])+'\n')
+          root.write_text(imp(list(new))+rt.rstrip()+'\n'+''.join('#print axioms '+x+'\n' for _,x in targets))
+          print('CP378 split only timed-out Search10 into 21 second-coordinate checks; all other sources unchanged')
+          PY
+
       - name: Checkout isolated development verifier
         uses: actions/checkout@v4
         with:
@@ -1859,7 +1941,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: lean-ci/workspace/.dev-cache
-          key: cp344-cases3-q140b0-v1-${{ runner.os }}-${{ runner.arch }}-49286153182-1-s1
+          key: cp344-cases3-q140b0-v1-${{ runner.os }}-${{ runner.arch }}-49288902088-1-s2
 
       - name: Report persisted or first Cases3 checkpoint
         shell: bash
@@ -1869,7 +1951,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$HIT" = true
-          test "$MATCHED_KEY" = 'cp344-cases3-q140b0-v1-Linux-X64-49286153182-1-s1'
+          test "$MATCHED_KEY" = 'cp344-cases3-q140b0-v1-Linux-X64-49288902088-1-s2'
           mkdir -p lean-ci/workspace/.dev-cache
           printf 'Cases3 matched checkpoint: %s\n' "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
@@ -1877,7 +1959,7 @@ jobs:
           case "${{ matrix.group }}" in
             q112) min=281 ;;
             q130) min=310 ;;
-            q140b0) min=393 ;;
+            q140b0) min=400 ;;
             q140b1) min=358 ;;
           esac
           test "$count" -ge "$min"
