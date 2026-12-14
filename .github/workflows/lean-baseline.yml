@@ -1,4 +1,4 @@
-name: Lean CP334 q98b1 direct seven-relation coverage
+name: Lean CP335 q98b1 narrow reconstruction and blocked Pos
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         include:
           - group: q98b1
             sectors: "98:1"
-            targets: "PathEvenFiniteGapQ98B1Cover"
+            targets: "PathEvenFiniteGapQ98B1Cover PathEvenFiniteGapQ98B1Pos"
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
@@ -1290,6 +1290,55 @@ jobs:
         run: |
           set -euo pipefail
           python3 lean-ci/archive215/lean-archive/checkpoint-278/split278finite.py lean-ci/workspace | tee lean-ci-evidence/checkpoint278-split.log
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import Counter
+          import re
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          name='PathEvenFiniteCases2'; p=d/(name+'.lean'); s=p.read_text()
+          pat=r'^#print axioms (\S+)[ \t]*$'
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          blocks=list(re.finditer(r'^namespace (q\d+_b[01])\n[\s\S]*?^end \1[ \t]*\n',s,re.M))
+          assert len(blocks)==8 and {m[1] for m in blocks}=={f'q{q}_b{b}' for q in (80,98,100,110) for b in (0,1)}
+          assert all(not s[x.end():y.start()].strip() for x,y in zip(blocks,blocks[1:]))
+          ns='PathUAM.EvenFinitePrune.Concrete'
+          header=s[:blocks[0].start()]; assert 'namespace '+ns+'\n' in header
+          a=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          ts=re.findall(pat,s,re.M); assert len(ts)==56
+          assert Counter(ts)==Counter(t for n,t in a if n==name)
+          r=root.read_text(); oldtargets=re.findall(pat,r,re.M)
+          owners={}; mapping={}
+          for i,m in enumerate(blocks):
+              mod=name if i==0 else name+m[1][0].upper()+m[1][1:].replace('_b','B')
+              mapping[m[1]]=mod
+              targets=[t for t in ts if t.startswith(ns+'.'+m[1]+'.')]
+              assert len(targets)==7
+              src=header+m[0]+'\nend '+ns+'\n'+''.join('#print axioms '+t+'\n' for t in targets)
+              assert m[0] in src
+              if i: assert not (d/(mod+'.lean')).exists()
+              (d/(mod+'.lean')).write_text(src)
+              owners.update({t:mod for t in targets})
+          assert set(owners)==set(ts)
+          allmods=list(mapping.values())
+          for f in d.glob('*.lean'):
+              if f.stem in allmods: continue
+              text=f.read_text()
+              anchor='import PathUAM.'+name+'\n'
+              if anchor not in text: continue
+              assert text.count(anchor)==1
+              hit=re.fullmatch(r'PathEvenFiniteGapQ(\d+)B([01])',f.stem)
+              selected=[mapping['q'+hit[1]+'_b'+hit[2]]] if hit and 'q'+hit[1]+'_b'+hit[2] in mapping else allmods
+              text=text.replace(anchor,''.join('import PathUAM.'+n+'\n' for n in selected),1)
+              f.write_text(text)
+          pos=list(re.finditer(imp,r,re.M))[-1].end()
+          r=r[:pos]+''.join('\nimport PathUAM.'+n for n in allmods[1:])+r[pos:]
+          aa=[(owners.get(t,n),t) for n,t in a]
+          assert Counter(t for n,t in aa)==Counter(t for n,t in a)
+          assert re.findall(pat,r,re.M)==oldtargets
+          assert {n for n,t in aa}==set(re.findall(imp,r,re.M))=={f.stem for f in d.glob('*.lean')}
+          root.write_text(r);audit.write_text(''.join(n+' '+t+'\n' for n,t in aa))
+          print('CP310 Cases2: 8 independent reconstruction units; exact 56 original declarations retained; narrow sector imports')
+          PY
           python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-298.5/{split2985general,dag2985general}.py
           for pair in ${{ matrix.sectors }}; do
             q="${pair%:*}"
@@ -1413,6 +1462,26 @@ jobs:
           print('CP334 candidate',sector,len(mods),'coverage row modules;',len(extra),'diagnostic names; feasible pairs',feasible)
           PY
 
+      - name: Checkout pinned CP334 Pos block generator and data
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 2e2089b57839b53161b13f622a0a932657aacf10
+          path: lean-ci/cp334
+          sparse-checkout: |
+            lean-archive/checkpoint-334
+            lean-archive/checkpoint-331/repair331q80b1.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP335 instantiate verified Pos block pattern for q98b1
+        shell: bash
+        run: |
+          set -euo pipefail
+          script=lean-ci/cp334/lean-archive/checkpoint-334/generate334pos.py
+          python3 -m py_compile "$script"
+          python3 "$script" lean-ci/workspace lean-ci/cp334/lean-archive 98 1 | tee lean-ci-evidence/cp335-q98-pos.log
+
       - name: CP278 audit isolated finite sectors
         working-directory: lean-ci/workspace
         shell: bash
@@ -1444,7 +1513,7 @@ jobs:
           assert len({t for n,t in audit})==len(audit)
           assert sum(n.startswith('PathEvenLocalRows') for n,t in audit)==6473
           assert {'PathEvenActualSectorDensity','PathEvenGlobalBudget','PathEvenCanonicalSector','PathEvenPhysicalSectorDensity','PathEvenSectorFourier'}<=names
-          assert len(names)==360 and len(audit)==8401
+          assert len(names)==380 and len(audit)==8415
           deps={n:imports(d/(n+'.lean')) for n in names}
           assert all(ds<=names for ds in deps.values())
           pending=set(names);done=set()
@@ -1465,6 +1534,8 @@ jobs:
             lean-ci/workspace/PathUAM/PathEvenFiniteGapQ98B1Cover*.lean
             lean-ci/workspace/audit/PathEvenFiniteGapQ98B1Cover*.*
             lean-ci-evidence/cp334-q98-cover.log
+            lean-ci-evidence/cp335-q98-pos.log
+            lean-ci/workspace/PathUAM/PathEvenFiniteGapQ98B1Pos*.lean
           if-no-files-found: warn
 
       - name: Upload checkpoint-126 candidate evidence
