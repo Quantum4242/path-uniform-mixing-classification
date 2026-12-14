@@ -1723,8 +1723,15 @@ jobs:
           assert 'gap_moments_of_positive_moments' not in s
           env=dict(p=p,s=s,a=rows,r=r,pat=pat,re=re,oldname='PathEvenSpectrum')
           exec(compile(a[start:stop],'CP256-exact-spectral-replay','exec'),env)
-          audit.write_text('\n'.join(env['a'])+'\n')
-          root.write_text(env['r'])
+          target=env['target']
+          assert target=='PathUAM.EvenSpectrum.gap_moments_of_positive_moments'
+          assert target not in '\n'.join(rows)
+          # The archived transform writes the result after the extracted slice.
+          p.write_text(env['t'])
+          rows.append('PathEvenSpectrum '+target)
+          audit.write_text('\n'.join(rows)+'\n')
+          root.write_text(r.rstrip()+'\n#print axioms '+target+'\n')
+          assert p.read_text()==env['t']
           PY
           python3 lean-ci/archive215/lean-archive/checkpoint-273/repair273.py lean-ci/workspace even
 
