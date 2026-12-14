@@ -1,4 +1,4 @@
-name: Lean CP344 integrate frozen q39 with ten certified finite sectors
+name: Lean CP346 integrate certified q80 and q98/q100 cores into final baseline
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: lean-baseline-${{ github.ref }}
@@ -2185,6 +2186,379 @@ jobs:
           print('CP344 exact forty q39 source hashes matched; other prior source files unchanged; 470 units; 8552/8579 original targets retained plus 122 q39 diagnostic targets; no Lean certification')
           PY
 
+      - name: Preserve previous unified source baseline for comparison
+        shell: bash
+        run: |
+          cp -a lean-ci/workspace/PathUAM lean-ci/cp346-prior-source
+
+      - name: Download exact completed shared-lane source and audit artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: pathuam-q80-cover-diagnostic-49212857982-1
+          run-id: 49212857982
+          github-token: ${{ github.token }}
+          path: lean-ci/cp346-evidence
+
+      - name: CP346 extend previously split baseline with exact Cases2 reconstruction units
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'CP278 split already applied by CP317; do not repeat'
+          python3 - <<'PY'
+          from pathlib import Path
+          from collections import Counter
+          import re
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'; root=w/'PathUAM.lean'; audit=w/'audit-targets.txt'
+          name='PathEvenFiniteCases2'; p=d/(name+'.lean'); s=p.read_text()
+          pat=r'^#print axioms (\S+)[ \t]*$'
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          blocks=list(re.finditer(r'^namespace (q\d+_b[01])\n[\s\S]*?^end \1[ \t]*\n',s,re.M))
+          assert len(blocks)==8 and {m[1] for m in blocks}=={f'q{q}_b{b}' for q in (80,98,100,110) for b in (0,1)}
+          assert all(not s[x.end():y.start()].strip() for x,y in zip(blocks,blocks[1:]))
+          ns='PathUAM.EvenFinitePrune.Concrete'
+          header=s[:blocks[0].start()]; assert 'namespace '+ns+'\n' in header
+          a=[tuple(l.split()) for l in audit.read_text().splitlines() if l.strip()]
+          ts=re.findall(pat,s,re.M); assert len(ts)==56
+          assert Counter(ts)==Counter(t for n,t in a if n==name)
+          r=root.read_text(); oldtargets=re.findall(pat,r,re.M)
+          owners={}; mapping={}
+          for i,m in enumerate(blocks):
+              mod=name if i==0 else name+m[1][0].upper()+m[1][1:].replace('_b','B')
+              mapping[m[1]]=mod
+              targets=[t for t in ts if t.startswith(ns+'.'+m[1]+'.')]
+              assert len(targets)==7
+              src=header+m[0]+'\nend '+ns+'\n'+''.join('#print axioms '+t+'\n' for t in targets)
+              assert m[0] in src
+              if i: assert not (d/(mod+'.lean')).exists()
+              (d/(mod+'.lean')).write_text(src)
+              owners.update({t:mod for t in targets})
+          assert set(owners)==set(ts)
+          allmods=list(mapping.values())
+          for f in d.glob('*.lean'):
+              if f.stem in allmods: continue
+              text=f.read_text()
+              anchor='import PathUAM.'+name+'\n'
+              if anchor not in text: continue
+              assert text.count(anchor)==1
+              hit=re.fullmatch(r'PathEvenFiniteGapQ(\d+)B([01])',f.stem)
+              selected=[mapping['q'+hit[1]+'_b'+hit[2]]] if hit and 'q'+hit[1]+'_b'+hit[2] in mapping else allmods
+              text=text.replace(anchor,''.join('import PathUAM.'+n+'\n' for n in selected),1)
+              f.write_text(text)
+          pos=list(re.finditer(imp,r,re.M))[-1].end()
+          r=r[:pos]+''.join('\nimport PathUAM.'+n for n in allmods[1:])+r[pos:]
+          aa=[(owners.get(t,n),t) for n,t in a]
+          assert Counter(t for n,t in aa)==Counter(t for n,t in a)
+          assert re.findall(pat,r,re.M)==oldtargets
+          assert {n for n,t in aa}==set(re.findall(imp,r,re.M))=={f.stem for f in d.glob('*.lean')}
+          root.write_text(r);audit.write_text(''.join(n+' '+t+'\n' for n,t in aa))
+          print('CP310 Cases2: 8 independent reconstruction units; exact 56 original declarations retained; narrow sector imports')
+          PY
+          python3 -m py_compile lean-ci/archive215/lean-archive/checkpoint-298.5/{split2985general,dag2985general}.py
+          for pair in 80:0 80:1 98:0 100:1 98:1; do
+            q="${pair%:*}"
+            b="${pair#*:}"
+            python3 lean-ci/archive215/lean-archive/checkpoint-298.5/split2985general.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint292-obligations.log
+            python3 lean-ci/archive215/lean-archive/checkpoint-298.5/dag2985general.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint297-pruned-dag.log
+            python3 lean-ci/archive215/lean-archive/checkpoint-298.19/repair29819shared.py lean-ci/workspace "$q" "$b" | tee -a lean-ci-evidence/checkpoint29813-wrapper.log
+          done
+
+      - name: CP330 decompose q80b0 positivity into resumable exact row blocks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp330-pos-blocks.log
+          from pathlib import Path
+          import re,hashlib
+          from collections import Counter
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'
+          root=w/'PathUAM.lean'
+          audit=w/'audit-targets.txt'
+          stem='PathEvenFiniteGapQ80B0Pos'
+          ns='PathUAM.EvenFiniteInteger.Certificates.q80_b0'
+          p=d/(stem+'.lean')
+          base=d/'PathEvenFiniteGapQ80B0Base.lean'
+          old="set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem positive_integer : 0<fastGap false 79 (-629804687440) literalR lookup := by\n  decide +kernel"
+          common="def cp330MarkRow : EvenCorrection.Mark 20 → Fin 20\n  | .inl i => i\n  | .inr (.inl i) => i\n  | .inr (.inr (p,_)) => p.val.1\n\ndef cp330BlockIndex (x : EvenCorrection.Mark 20) : Fin 10 :=\n  ⟨(cp330MarkRow x).val / 2, by\n    have h := (cp330MarkRow x).isLt\n    omega⟩\n\ndef cp330BlockError (i : Fin 10) : ℤ :=\n  ∑ x : EvenCorrection.Mark 20, if cp330BlockIndex x=i then\n    |targetInteger false (-629804687440) x-fastMoment literalR lookup (EvenMarks.code x)| else 0\n\ntheorem cp330_sum_blocks : (∑ i : Fin 10,cp330BlockError i) =\n    ∑ x : EvenCorrection.Mark 20,\n      |targetInteger false (-629804687440) x-fastMoment literalR lookup (EvenMarks.code x)| := by\n  unfold cp330BlockError\n  rw [Finset.sum_comm]\n  apply Finset.sum_congr rfl\n  intro x _\n  rw [Finset.sum_eq_single (cp330BlockIndex x)]\n  · simp\n  · intro i _ hi\n    simp [Ne.symm hi]\n  · simp\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_mass_checked : fastMoment literalR lookup 0 = 38877844249800 := by\n  decide +kernel"
+          blocks=["set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_0 : cp330BlockError 0 = 145354881248 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_1 : cp330BlockError 1 = 140152311008 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_2 : cp330BlockError 2 = 129584590208 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_3 : cp330BlockError 3 = 124382019968 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_4 : cp330BlockError 4 = 113814299168 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_5 : cp330BlockError 5 = 108611728928 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_6 : cp330BlockError 6 = 98044008128 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_7 : cp330BlockError 7 = 92841437888 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_8 : cp330BlockError 8 = 82273717088 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp330_error_9 : cp330BlockError 9 = 77071146848 := by\n  decide +kernel"]
+          final="private def cp330BlockTable : Fin 10 → ℤ := ![145354881248,140152311008,129584590208,124382019968,113814299168,108611728928,98044008128,92841437888,82273717088,77071146848]\n\nprivate theorem cp330_block_table (i : Fin 10) : cp330BlockError i=cp330BlockTable i := by\n  fin_cases i\n  · exact cp330_error_0\n  · exact cp330_error_1\n  · exact cp330_error_2\n  · exact cp330_error_3\n  · exact cp330_error_4\n  · exact cp330_error_5\n  · exact cp330_error_6\n  · exact cp330_error_7\n  · exact cp330_error_8\n  · exact cp330_error_9\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem positive_integer : 0<fastGap false 79 (-629804687440) literalR lookup := by\n  unfold fastGap\n  rw [cp330_mass_checked,←cp330_sum_blocks]\n  simp_rw [cp330_block_table]\n  have h : (∑ i : Fin 10,cp330BlockTable i)=1112130140480 := by decide +kernel\n  rw [h]\n  decide +kernel"
+          s=p.read_text()
+          assert s.count(old)==1
+          assert s.count('namespace q80_b0\n')==1
+          assert 'import PathUAM.PathEvenFiniteGapQ80B0Base\n' in s
+          pat=r'^#print axioms (\S+)[ \t]*$'
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          assert re.findall(pat,s,re.M)==[ns+'.positive_integer']
+          head,tail=s.split(old)
+          assert tail.strip().startswith('end q80_b0')
+          assert re.findall(pat,tail,re.M)==[ns+'.positive_integer']
+          def add_imports(t,mods):
+              i=list(re.finditer(imp,t,re.M))[-1].end()
+              return t[:i]+''.join('\nimport PathUAM.'+x for x in mods)+t[i:]
+          def module(h,body,names):
+              return h+body+'\n\nend q80_b0\nend PathUAM.EvenFiniteInteger.Certificates\n'+''.join('#print axioms '+ns+'.'+x+'\n' for x in names)
+          cn=stem+'Blocks'
+          bn=[stem+'Block'+str(i).zfill(2) for i in range(10)]
+          new={cn:module(head,common,['cp330_sum_blocks','cp330_mass_checked'])}
+          for i,n in enumerate(bn):
+              new[n]=module(add_imports(head,[cn]),blocks[i],['cp330_error_'+str(i)])
+          updated=add_imports(head,[cn]+bn)+final+tail
+          assert re.findall(pat,updated,re.M)==re.findall(pat,s,re.M)
+          original_rows=[tuple(x.split()) for x in audit.read_text().splitlines() if x.strip()]
+          original_root=root.read_text()
+          extra=[(n,t) for n,source in new.items() for t in re.findall(pat,source,re.M)]
+          assert len(extra)==12 and len(new)==11
+          assert len(set(t for _,t in original_rows+extra))==len(original_rows)+len(extra)
+          assert not any((d/(n+'.lean')).exists() for n in new)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,x,re.M) for x in [updated,*new.values()])
+          old_base=hashlib.sha256(base.read_bytes()).hexdigest()
+          for n,source in new.items():
+              (d/(n+'.lean')).write_text(source)
+          p.write_text(updated)
+          root.write_text(add_imports(original_root,list(new))+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra))
+          audit.write_text(''.join(n+' '+t+'\n' for n,t in original_rows+extra))
+          assert hashlib.sha256(base.read_bytes()).hexdigest()==old_base
+          assert set(re.findall(imp,root.read_text(),re.M))=={q.stem for q in d.glob('*.lean')}=={n for n,t in original_rows+extra}
+          assert Counter(re.findall(pat,root.read_text(),re.M))==Counter(re.findall(pat,original_root,re.M))+Counter(t for _,t in extra)
+          print('CP330 q80b0 Pos: 10 disjoint two-row blocks, 11 diagnostic modules, 12 diagnostic audit names; original positive_integer unchanged')
+          print('CP330 Pos sha256',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+
+      - name: CP332 decompose independent q80b1 positivity using verified b0 pattern
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp332-b1-pos-blocks.log
+          from pathlib import Path
+          import re,hashlib
+          from collections import Counter
+          import sys
+          w=Path('lean-ci/workspace')
+          d=w/'PathUAM'
+          root=w/'PathUAM.lean'
+          audit=w/'audit-targets.txt'
+          stem='PathEvenFiniteGapQ80B1Pos'
+          ns='PathUAM.EvenFiniteInteger.Certificates.q80_b1'
+          p=d/(stem+'.lean')
+          base=d/'PathEvenFiniteGapQ80B1Base.lean'
+          old="set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem positive_integer : 0<fastGap true 79 (-524322671488) literalR lookup := by\n  decide +kernel"
+          common="def cp331MarkRow : EvenCorrection.Mark 19 → Fin 19\n  | .inl i => i\n  | .inr (.inl i) => i\n  | .inr (.inr (p,_)) => p.val.1\n\ndef cp331BlockIndex (x : EvenCorrection.Mark 19) : Fin 10 :=\n  ⟨(cp331MarkRow x).val / 2, by\n    have h := (cp331MarkRow x).isLt\n    omega⟩\n\ndef cp331BlockError (i : Fin 10) : ℤ :=\n  ∑ x : EvenCorrection.Mark 19, if cp331BlockIndex x=i then\n    |targetInteger true (-524322671488) x-fastMoment literalR lookup (EvenMarks.code x)| else 0\n\ntheorem cp331_sum_blocks : (∑ i : Fin 10,cp331BlockError i) =\n    ∑ x : EvenCorrection.Mark 19,\n      |targetInteger true (-524322671488) x-fastMoment literalR lookup (EvenMarks.code x)| := by\n  unfold cp331BlockError\n  rw [Finset.sum_comm]\n  apply Finset.sum_congr rfl\n  intro x _\n  rw [Finset.sum_eq_single (cp331BlockIndex x)]\n  · simp\n  · intro i _ hi\n    simp [Ne.symm hi]\n  · simp\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_mass_checked : fastMoment literalR lookup 0 = 31394612919768 := by\n  decide +kernel"
+          blocks=["set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_0 : cp331BlockError 0 = 453748388068 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_1 : cp331BlockError 1 = 288338624796 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_2 : cp331BlockError 2 = 358826326708 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_3 : cp331BlockError 3 = 227767658436 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_4 : cp331BlockError 4 = 263904265348 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_5 : cp331BlockError 5 = 167196692076 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_6 : cp331BlockError 6 = 168982203988 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_7 : cp331BlockError 7 = 106625725716 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_8 : cp331BlockError 8 = 74060142628 := by\n  decide +kernel","set_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem cp331_error_9 : cp331BlockError 9 = 32581332434 := by\n  decide +kernel"]
+          final="private def cp331BlockTable : Fin 10 → ℤ := ![453748388068,288338624796,358826326708,227767658436,263904265348,167196692076,168982203988,106625725716,74060142628,32581332434]\n\nprivate theorem cp331_block_table (i : Fin 10) : cp331BlockError i=cp331BlockTable i := by\n  fin_cases i\n  · exact cp331_error_0\n  · exact cp331_error_1\n  · exact cp331_error_2\n  · exact cp331_error_3\n  · exact cp331_error_4\n  · exact cp331_error_5\n  · exact cp331_error_6\n  · exact cp331_error_7\n  · exact cp331_error_8\n  · exact cp331_error_9\n\nset_option maxRecDepth 100000 in\nset_option maxHeartbeats 0 in\ntheorem positive_integer : 0<fastGap true 79 (-524322671488) literalR lookup := by\n  unfold fastGap\n  rw [cp331_mass_checked,←cp331_sum_blocks]\n  simp_rw [cp331_block_table]\n  have h : (∑ i : Fin 10,cp331BlockTable i)=2142031360198 := by decide +kernel\n  rw [h]\n  decide +kernel"
+          s=p.read_text()
+          assert s.count(old)==1
+          assert s.count('namespace q80_b1\n')==1
+          assert 'import PathUAM.PathEvenFiniteGapQ80B1Base\n' in s
+          pat=r'^#print axioms (\S+)[ \t]*$'
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'
+          assert re.findall(pat,s,re.M)==[ns+'.positive_integer']
+          head,tail=s.split(old)
+          assert tail.strip().startswith('end q80_b1')
+          assert re.findall(pat,tail,re.M)==[ns+'.positive_integer']
+          def add_imports(t,mods):
+              i=list(re.finditer(imp,t,re.M))[-1].end()
+              return t[:i]+''.join('\nimport PathUAM.'+x for x in mods)+t[i:]
+          def module(h,body,names):
+              return h+body+'\n\nend q80_b1\nend PathUAM.EvenFiniteInteger.Certificates\n'+''.join('#print axioms '+ns+'.'+x+'\n' for x in names)
+          cn=stem+'Blocks'
+          bn=[stem+'Block'+str(i).zfill(2) for i in range(10)]
+          new={cn:module(head,common,['cp331_sum_blocks','cp331_mass_checked'])}
+          for i,n in enumerate(bn):
+              new[n]=module(add_imports(head,[cn]),blocks[i],['cp331_error_'+str(i)])
+          updated=add_imports(head,[cn]+bn)+final+tail
+          assert re.findall(pat,updated,re.M)==re.findall(pat,s,re.M)
+          original_rows=[tuple(x.split()) for x in audit.read_text().splitlines() if x.strip()]
+          original_root=root.read_text()
+          extra=[(n,t) for n,source in new.items() for t in re.findall(pat,source,re.M)]
+          assert len(extra)==12 and len(new)==11
+          assert len(set(t for _,t in original_rows+extra))==len(original_rows)+len(extra)
+          assert not any((d/(n+'.lean')).exists() for n in new)
+          guard=r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s'
+          assert all(not re.search(guard,x,re.M) for x in [updated,*new.values()])
+          old_base=hashlib.sha256(base.read_bytes()).hexdigest()
+          for n,source in new.items():
+              (d/(n+'.lean')).write_text(source)
+          p.write_text(updated)
+          root.write_text(add_imports(original_root,list(new))+'\n'+''.join('#print axioms '+t+'\n' for _,t in extra))
+          audit.write_text(''.join(n+' '+t+'\n' for n,t in original_rows+extra))
+          assert hashlib.sha256(base.read_bytes()).hexdigest()==old_base
+          assert set(re.findall(imp,root.read_text(),re.M))=={q.stem for q in d.glob('*.lean')}=={n for n,t in original_rows+extra}
+          assert Counter(re.findall(pat,root.read_text(),re.M))==Counter(re.findall(pat,original_root,re.M))+Counter(t for _,t in extra)
+          print('CP331 q80b1 Pos: 10 disjoint two-row blocks, 11 diagnostic modules, 12 diagnostic audit names; original positive_integer unchanged')
+          print('CP331 Pos sha256',hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+
+      - name: Checkout CP333 exact direct coverage candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 5d90974ca4ee6b4ea1b3cab103854750f1216656
+          path: lean-ci/cp333
+          sparse-checkout: lean-archive/checkpoint-333/repair333q80cover.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP334 split both outstanding q80 Cover certificates
+        shell: bash
+        run: |
+          set -euo pipefail
+          script=lean-ci/cp333/lean-archive/checkpoint-333/repair333q80cover.py
+          python3 -m py_compile "$script"
+          for b in 0 1; do
+            python3 "$script" lean-ci/workspace lean-ci/archive215/lean-archive "$b" | tee -a lean-ci-evidence/cp334-cover-blocks.log
+          done
+
+      - name: CP337 repair observed wrapper naming-linter timeout without changing proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,hashlib
+          d=Path('lean-ci/workspace/PathUAM')
+          for b in (0,1):
+              p=d/f'PathEvenFiniteGapQ80B{b}.lean'
+              s=p.read_text()
+              anchor='noncomputable section'
+              assert s.count(anchor)==1
+              option='set_option linter.constructorNameAsVariable false\n\n'
+              assert option not in s
+              t=s.replace(anchor,option+anchor,1)
+              assert t.replace(option,'',1)==s
+              assert re.findall(r'^#print axioms (\S+)',s,re.M)==re.findall(r'^#print axioms (\S+)',t,re.M)
+              p.write_text(t)
+              print('CP337 unchanged wrapper proof',p.stem,hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+
+      - name: Checkout pinned CP336 coverage and CP334 positivity generators
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: c3e64e15934db53331c6b5a1cda8a2e93f57f925
+          path: lean-ci/cp336
+          sparse-checkout: |
+            lean-archive/checkpoint-223/finite-reconstruction.json
+            lean-archive/checkpoint-229/exact-gap-moments.json
+            lean-archive/checkpoint-331/repair331q80b1.py
+            lean-archive/checkpoint-333/repair333q80cover.py
+            lean-archive/checkpoint-334
+            lean-archive/checkpoint-336
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP337 instantiate only unfinished q98b0 and q100b1 Cover and Pos
+        shell: bash
+        run: |
+          set -euo pipefail
+          a=lean-ci/cp336/lean-archive
+          python3 -m py_compile "$a/checkpoint-336/generate336cover.py" "$a/checkpoint-334/generate334pos.py"
+          for pair in 98:0 100:1; do
+            q="${pair%:*}"
+            b="${pair#*:}"
+            python3 "$a/checkpoint-336/generate336cover.py" lean-ci/workspace "$a" "$q" "$b" | tee -a lean-ci-evidence/cp337-finite-batch.log
+            python3 "$a/checkpoint-334/generate334pos.py" lean-ci/workspace "$a" "$q" "$b" | tee -a lean-ci-evidence/cp337-finite-batch.log
+          done
+
+      - name: Checkout exact CP338 frozen replay and aggregate candidate
+        uses: actions/checkout@v4
+        with:
+          repository: Quantum4242/path-uniform-mixing-classification
+          ref: 42db823114fe0774878647937f61b22c3bbce8ce
+          path: lean-ci/cp338
+          sparse-checkout: lean-archive/checkpoint-338
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: CP339 preserve exact certified q98b1 sources and isolate q80 aggregate
+        shell: bash
+        run: |
+          set -euo pipefail
+          a=lean-ci/cp336/lean-archive
+          b=lean-ci/cp338/lean-archive/checkpoint-338
+          python3 -m py_compile "$b/"*.py
+          python3 "$b/replay338q98b1cover.py" lean-ci/workspace "$a"
+          python3 "$a/checkpoint-334/generate334pos.py" lean-ci/workspace "$a" 98 1
+          python3 "$b/freeze338q98b1.py" lean-ci/workspace
+          python3 "$b/isolate338q80uniform.py" lean-ci/workspace
+          printf '%s  %s\n' c36cd097ab8e4fde9f40028bab24f61b208cb57289a8955537b312e66fd0d137 lean-ci/workspace/PathUAM/PathEvenFiniteGapQ80B0.lean e44f6a873f6c06f804030cdf77449f34debf60b3bd940a41804fe5ef74117bcd lean-ci/workspace/PathUAM/PathEvenFiniteGapQ80B1.lean | sha256sum --check --strict
+
+      - name: CP346 verify integrated certified core source identities and original projection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee lean-ci-evidence/cp346-integration.log
+          from pathlib import Path
+          from collections import Counter
+          import hashlib,json,re
+          w=Path('lean-ci/workspace'); d=w/'PathUAM'
+          prior=Path('lean-ci/cp346-prior-source')
+          art=Path('lean-ci/cp346-evidence/lean-ci/workspace')
+          status=json.loads((art/'audit/status.json').read_text())
+          assert len(status)==394 and sum(x['status']=='passed' for x in status.values())==393
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          expected={
+              'PathEvenFiniteGapCases2Q80':'6762239be7a70976ab11a0750af47502f6af7779c6f9e67e912fd76ccd35fa71',
+              'PathEvenFiniteGapQ80B0':'c36cd097ab8e4fde9f40028bab24f61b208cb57289a8955537b312e66fd0d137',
+              'PathEvenFiniteGapQ80B1':'e44f6a873f6c06f804030cdf77449f34debf60b3bd940a41804fe5ef74117bcd',
+              'PathEvenFiniteGapQ98B0Cover':'f37d52dece638eab3f2dfc3249171d31a8a31fc0d00987c6f58fefe168cd46aa',
+              'PathEvenFiniteGapQ98B0Pos':'abe43dc4326399e168886d0864911bf64dbe97a2bd718f059c97c5ffdc6a5a9f',
+              'PathEvenFiniteGapQ100B1Cover':'8bb7b905188c9cd7b5f10c1b261ffc4505fd0caa80b3119aabfc20416239ece0',
+              'PathEvenFiniteGapQ100B1Pos':'4005c1f3551baf88ad07f2ba894d54aaace6c7dc2456c2f93f32a1dc83aec2d8',
+              'PathEvenFiniteGapQ98B1Cover':'dcdf029748b0c21a195ad0f709e06c5c708871cfad4dd3707b5132093a912cae',
+              'PathEvenFiniteGapQ98B1Pos':'d8a1fc7aa1c10dbfc6f3567edb1c817a791b943f03d50cfdffc0551d0ddc5906'}
+          for n,v in expected.items():
+              assert status[n]['status']=='passed'
+              assert h(art/'PathUAM'/(n+'.lean'))==h(d/(n+'.lean'))==v,n
+          matched={}
+          for p in sorted((art/'PathUAM').glob('*.lean')):
+              if status.get(p.stem,{}).get('status')!='passed': continue
+              assert h(d/p.name)==h(p),('certified source differs',p.name)
+              matched[p.stem]=h(p)
+          assert len(matched)>=80,len(matched)
+          # No proof body in the previous baseline may change outside Cases2
+          # sector assembly. Other import-only changes are recorded explicitly.
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'; pat=r'^#print axioms (\S+)[ \t]*$'
+          changed=[]
+          for p in prior.glob('*.lean'):
+              if h(d/p.name)==h(p): continue
+              n=p.stem
+              if n.startswith(('PathEvenFiniteCases2','PathEvenFiniteGapCases2','PathEvenFiniteGapQ80','PathEvenFiniteGapQ98','PathEvenFiniteGapQ100','PathEvenFiniteGapQ110')):
+                  changed.append(n); continue
+              old=p.read_text(); new=(d/p.name).read_text()
+              assert 'TripleQ39' not in n,('frozen q39 changed',n)
+              assert re.sub(r'(?m)^import PathUAM\.PathEvenFiniteCases2\w*[ \t]*\n','',old)==re.sub(r'(?m)^import PathUAM\.PathEvenFiniteCases2\w*[ \t]*\n','',new),('unexpected prior body change',n)
+              changed.append(n)
+          original=json.loads(Path('lean-ci-evidence/final-original-inventory.json').read_text())
+          rows=[tuple(l.split()) for l in (w/'audit-targets.txt').read_text().splitlines() if l.strip()]
+          owners={t:n for n,t in rows}; sources={p.stem:p for p in d.glob('*.lean')}
+          root=(w/'PathUAM.lean').read_text(); rt=re.findall(pat,root,re.M); rn=re.findall(imp,root,re.M)
+          assert len(owners)==len(rows) and len(rt)==len(set(rt)) and len(rn)==len(set(rn))
+          assert set(rn)==set(sources)==set(owners.values())
+          orig=set(original['module_targets']); ort=set(original['root_targets'])
+          assert len(orig)==8552 and len(ort)==8579 and orig<=set(owners) and ort<=set(rt)
+          extra=set(owners)-orig
+          assert set(rt)-ort==extra and set(rt)-set(owners)==set(original['root_extra_targets'])
+          for n,p in sources.items():
+              ts=re.findall(pat,p.read_text(),re.M); wanted=[t for m,t in rows if m==n]
+              resolved=[]
+              for t in ts:
+                  matches=[x for x in wanted if x==t or x.endswith('.'+t)]
+                  assert len(matches)==1,(n,t,matches)
+                  resolved.append(matches[0])
+              assert Counter(resolved)==Counter(wanted),(n,ts,wanted)
+          deps={n:set(re.findall(imp,p.read_text(),re.M)) for n,p in sources.items()}
+          pending=set(sources);done=set()
+          while pending:
+              ready={n for n in pending if deps[n]<=done}
+              assert ready,('cycle or missing imports',sorted(pending))
+              pending-=ready;done|=ready
+          report={str(p.relative_to(w)):h(p) for p in sorted(sources.values())+[w/x for x in ('PathUAM.lean','audit-targets.txt','lean-toolchain','lake-manifest.json','lakefile.toml')]}
+          Path('lean-ci-evidence/cp346-integrated-source-hashes.json').write_text(json.dumps(report,indent=2)+'\n')
+          Path('lean-ci-evidence/cp346-certified-source-projection.json').write_text(json.dumps({'matched_actual_sources':matched,'changed_previous_modules':changed,'original_module_targets':sorted(orig),'original_root_targets':sorted(ort),'diagnostic_targets':sorted(extra),'actual_owners':owners},indent=2,sort_keys=True)+'\n')
+          print('CP346 source-only integration:',len(sources),'units;',len(matched),'exact source matches from successful shared-lane modules;',len(extra),'diagnostic names; original 8552/8579 preserved; no new Lean certification')
+          PY
+
       - name: Upload checkpoint-126 candidate evidence
         uses: actions/upload-artifact@v4
         if: always()
@@ -2362,6 +2736,9 @@ jobs:
             lean-ci-evidence/cp326-integrated-source-hashes.json
             lean-ci-evidence/cp344-integrated-source-hashes.json
             lean-ci-evidence/cp344-original-projection.json
+            lean-ci-evidence/cp346-integrated-source-hashes.json
+            lean-ci-evidence/cp346-certified-source-projection.json
+            lean-ci-evidence/cp346-integration.log
             lean-ci-evidence/cp344-q39-integration.log
             lean-ci-evidence/checkpoint238-repair.log
             lean-ci-evidence/checkpoint247-repair.log
