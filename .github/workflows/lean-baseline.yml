@@ -1,4 +1,4 @@
-name: CP413 gated all-fresh classification and independent ledger
+name: CP415 gated all-fresh classification and independent ledger
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp413-fresh
+  group: lean-baseline-${{ github.ref }}-cp415-fresh
   cancel-in-progress: false
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 130
     steps:
-      - name: Require actual successful CP413 final classification
+      - name: Require actual successful CP415 final classification
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -27,8 +27,8 @@ jobs:
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
           for i in $(seq 1 240); do
-            gh api "repos/$repo/actions/runs/49349216977" > run.json
-            jq -e '.head_sha=="56397525917f743f95459f3012121cec7c7c021a"' run.json > /dev/null
+            gh api "repos/$repo/actions/runs/49351684540" > run.json
+            jq -e '.head_sha=="8342fb7afca4e190d30e11e9e116843cbde49c2c"' run.json > /dev/null
             if [ "$(jq -r .status run.json)" = completed ]; then
               jq -e '.conclusion=="success"' run.json
               exit 0
@@ -4093,6 +4093,38 @@ jobs:
           print('CP401 q140 and bridge exact source integration; all original names and root targets retained')
           PY
 
+      - name: CP415 restore exact previously certified Cases0 aggregate source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,re
+          from collections import Counter
+          w=Path('lean-ci/workspace'); n='PathEvenFiniteGapCases0'
+          p,=Path('lean-ci/cp349-cases0').rglob(n+'.lean')
+          dest=w/'PathUAM'/p.name
+          h=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert h(p)=='e4c99250b00cc1de1702381ae4e8f170e3a25b92c152067ecf57acd0e1f543da'
+          status=json.loads((p.parent.parent/'audit/status.json').read_text())[n]
+          raw=(p.parent.parent/'audit'/(n+'.raw.txt')).read_text()
+          names=[t for m,t in (line.split() for line in (w/'audit-targets.txt').read_text().splitlines() if line.strip()) if m==n]
+          axioms=re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]",raw,re.S)
+          assert status['status']=='passed' and status['audited']==len(names)==2
+          assert Counter(t for t,a in axioms)==Counter(names)
+          assert all({v.strip() for v in a.split(',') if v.strip()}<={'propext','Classical.choice','Quot.sound'} for t,a in axioms)
+          assert not re.search(r'\b(?:sorry|admit|native_decide)\b|^\s*axiom\s',p.read_text(),re.M)
+          imp=r'^import PathUAM\.(\w+)[ \t]*$'; pat=r'^#print axioms (\S+)[ \t]*$'
+          assert re.findall(imp,p.read_text(),re.M)==re.findall(imp,dest.read_text(),re.M)
+          assert re.findall(pat,p.read_text(),re.M)==re.findall(pat,dest.read_text(),re.M)
+          manifest=Path('lean-ci-evidence/cp401-integrated.json')
+          m=json.loads(manifest.read_text()); assert m['source_hashes'][n]==h(dest)
+          old=h(dest); dest.write_bytes(p.read_bytes());m['source_hashes'][n]=h(dest)
+          manifest.write_text(json.dumps(m,indent=2,sort_keys=True)+'\n')
+          Path('lean-ci-evidence/cp415-cases0-repair.json').write_text(json.dumps({'module':n,'before':old,'after':h(dest),'source_run':49256107807,'source_artifact':16736186490,'names':sorted(names)},indent=2,sort_keys=True)+'\n')
+          print('CP415 exact Cases0 source restored',old,'->',h(dest))
+          PY
+
       - name: Verify exact successful unified source against upstream artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -4101,10 +4133,10 @@ jobs:
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
           mkdir -p lean-ci/cp402
-          gh api "repos/$repo/actions/runs/49349216977" > lean-ci/cp402/run.json
-          jq -e '.head_sha=="56397525917f743f95459f3012121cec7c7c021a" and .status=="completed" and .conclusion=="success"' lean-ci/cp402/run.json
-          gh api "repos/$repo/actions/runs/49349216977/artifacts" > lean-ci/cp402/artifacts.json
-          id=$(jq -er '[.artifacts[]|select(.name=="pathuam-cp401-final-49349216977-1" and .expired==false)]|if length==1 then .[0].id else error("missing exact final evidence") end' lean-ci/cp402/artifacts.json)
+          gh api "repos/$repo/actions/runs/49351684540" > lean-ci/cp402/run.json
+          jq -e '.head_sha=="8342fb7afca4e190d30e11e9e116843cbde49c2c" and .status=="completed" and .conclusion=="success"' lean-ci/cp402/run.json
+          gh api "repos/$repo/actions/runs/49351684540/artifacts" > lean-ci/cp402/artifacts.json
+          id=$(jq -er '[.artifacts[]|select(.name=="pathuam-cp401-final-49351684540-1" and .expired==false)]|if length==1 then .[0].id else error("missing exact final evidence") end' lean-ci/cp402/artifacts.json)
           digest=$(jq -er --argjson id "$id" '.artifacts[]|select(.id==$id)|.digest|sub("^sha256:";"")' lean-ci/cp402/artifacts.json)
           [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
           gh api "repos/$repo/actions/artifacts/$id/zip" > lean-ci/cp402/upstream.zip
