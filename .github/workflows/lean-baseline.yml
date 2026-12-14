@@ -1,4 +1,4 @@
-name: Lean CP341 q39 final mixing readout with isolated scalar budget
+name: Lean CP342 odd classification after complete certified q39
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - PathZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZTripleQ39
+          - PathOddClassification
     env:
       LEAN_NUM_THREADS: "1"
     steps:
@@ -2096,7 +2096,7 @@ jobs:
           path: lean-ci/workspace/.dev-cache
           key: cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}-restore
           restore-keys: |
-            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49213367005-1-s1
+            cp315-q39-dev-v1-${{ runner.os }}-${{ runner.arch }}-49214481444-1-s1
 
       - name: CP332 require exact previous successful cache before focused diagnosis
         shell: bash
@@ -2108,7 +2108,7 @@ jobs:
           test -n "$MATCHED_KEY"
           count=$(find lean-ci/workspace/.dev-cache -mindepth 2 -maxdepth 2 -name manifest.json -type f | wc -l)
           printf 'DEV manifests restored: %s\n' "$count"
-          test "$count" -ge 131
+          test "$count" -ge 134
 
       - name: Development slice 1 (not certification)
         id: dev_slice_1
@@ -2117,7 +2117,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 180 --jobs 1 --timeout 600 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2139,7 +2139,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 180 --jobs 1 --timeout 600 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2161,7 +2161,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 180 --jobs 1 --timeout 600 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2183,7 +2183,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 180 --jobs 1 --timeout 600 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2205,7 +2205,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 180 --jobs 1 --timeout 600 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2227,7 +2227,7 @@ jobs:
         run: |
           set +e
           set -uo pipefail
-          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 60 --jobs 1 --timeout 240 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
+          lake env python3 ../cp314/lean-archive/checkpoint-314/verify_dev314.py --cache-dir .dev-cache --slice-seconds 180 --jobs 1 --timeout 600 --targets ${{ matrix.target }} 2>&1 | tee -a ../../lean-ci-evidence/cp315-q39-development.log
           rc=${PIPESTATUS[0]}
           echo "code=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" -eq 75 ]; then exit 0; fi
@@ -2255,6 +2255,12 @@ jobs:
           path: |
             lean-ci/workspace/PathUAM/Path*TripleQ39*.lean
             lean-ci/workspace/audit/Path*TripleQ39*.*
+            lean-ci/workspace/PathUAM/Path*TripleQ33*.lean
+            lean-ci/workspace/PathUAM/Path*TripleQ9.lean
+            lean-ci/workspace/PathUAM/PathOddClassification.lean
+            lean-ci/workspace/audit/Path*TripleQ33*.*
+            lean-ci/workspace/audit/Path*TripleQ9.*
+            lean-ci/workspace/audit/PathOddClassification.*
             lean-ci-evidence/cp334-q39-split.log
             lean-ci-evidence/cp335-geometry.log
             lean-ci-evidence/cp336-geometry.log
