@@ -1,0 +1,56 @@
+{
+  "status": "Locally verified 26 CP461 unchanged shared modules; 22 affected Pilot downstream modules are disjoint from CP477 Cases and ready in five dependency waves",
+  "cp461": {
+    "artifact": 16855693937,
+    "run": 49492364315,
+    "sha256": "b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089",
+    "modules": 26,
+    "targets": 216,
+    "olean_bytes": 20654144
+  },
+  "prior_formal": {
+    "modules": 354,
+    "targets": 8173
+  },
+  "reusable": {
+    "modules": 380,
+    "targets": 8389
+  },
+  "waves": [
+    [
+      "PathEvenFiniteGapQ20B0Base",
+      "PathEvenFiniteGapQ20B1Base",
+      "PathEvenFiniteGapQ28B0Base",
+      "PathEvenFiniteGapQ28B1Base"
+    ],
+    [
+      "PathEvenFiniteGapQ20B0Coeff",
+      "PathEvenFiniteGapQ20B0Cover",
+      "PathEvenFiniteGapQ20B0Pos",
+      "PathEvenFiniteGapQ20B1Coeff",
+      "PathEvenFiniteGapQ20B1Cover",
+      "PathEvenFiniteGapQ20B1Pos",
+      "PathEvenFiniteGapQ28B0Coeff",
+      "PathEvenFiniteGapQ28B0Cover",
+      "PathEvenFiniteGapQ28B0Pos",
+      "PathEvenFiniteGapQ28B1Coeff",
+      "PathEvenFiniteGapQ28B1Cover",
+      "PathEvenFiniteGapQ28B1Pos"
+    ],
+    [
+      "PathEvenFiniteGapQ20B0",
+      "PathEvenFiniteGapQ20B1",
+      "PathEvenFiniteGapQ28B0",
+      "PathEvenFiniteGapQ28B1"
+    ],
+    [
+      "PathEvenFiniteGapCases0"
+    ],
+    [
+      "PathGridFiniteEvenCases0"
+    ]
+  ],
+  "targets": 28,
+  "remaining_unaffected": 39,
+  "policy": "Do not build unaffected old modules while original independent production is processing them. Recover compatible exact objects later; no new original production polling for this task."
+}

@@ -1,4 +1,4 @@
-name: CP477 formal Cases four-shard certification
+name: CP478 independent affected Pilot downstream certification
 on:
   push:
     branches:
@@ -7,17 +7,12 @@ permissions:
   contents: read
   actions: read
 jobs:
-  cases:
+  pilot-downstream:
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        shard: [0, 1, 2, 3]
     env:
       LEAN_NUM_THREADS: "1"
-      SHARD: ${{ matrix.shard }}
+      SHARD: "0"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,11 +23,11 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp477
+          mkdir -p /tmp/cp478
           fetch() {
             local id="$1" run="$2" name="$3" dest="$4" pin="$5"
-            gh api "repos/$repo/actions/artifacts/$id" > /tmp/cp477/artifact-$id.json
-            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' /tmp/cp477/artifact-$id.json >/dev/null
+            gh api "repos/$repo/actions/artifacts/$id" > /tmp/cp478/artifact-$id.json
+            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' /tmp/cp478/artifact-$id.json >/dev/null
             for i in 1 2 3 4 5; do
               if gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part" &&
                  echo "$pin  $dest.part" | sha256sum --check --strict; then
@@ -42,12 +37,14 @@ jobs:
             done
             return 1
           }
-          fetch 16864128774 49512190827 cp475-formal-source-candidate /tmp/cp477/source.zip 6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156
-          fetch 16865805727 49512190827 cp475-formal-integration-evidence /tmp/cp477/formal.zip 427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7
-          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp477/original.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16858788396 49463944926 cp421-fresh-49463944926-1-slice34 /tmp/cp477/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
-          python3 -m py_compile verification/optimization/cp477_cases.py
-          python3 verification/optimization/cp477_cases.py /tmp/cp477 formal-workspace /tmp/cp477/evidence restore "$SHARD"
+          fetch 16864128774 49512190827 cp475-formal-source-candidate /tmp/cp478/source.zip 6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156
+          fetch 16865805727 49512190827 cp475-formal-integration-evidence /tmp/cp478/formal.zip 427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7
+          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp478/original.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16858788396 49463944926 cp421-fresh-49463944926-1-slice34 /tmp/cp478/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
+          fetch 16855693937 49492364315 cp461-integration-evidence /tmp/cp478/shared.zip b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089
+          python3 -m py_compile verification/optimization/cp477_cases.py verification/optimization/cp478_pilot_downstream.py
+          python3 verification/optimization/cp477_cases.py /tmp/cp478 formal-workspace /tmp/cp478/evidence restore "$SHARD"
+          python3 verification/optimization/cp478_pilot_downstream.py /tmp/cp478 formal-workspace /tmp/cp478/evidence restore
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: formal-workspace
@@ -57,20 +54,20 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Compile assigned Cases only and preserve each accepted result
+      - name: Compile only disjoint affected Pilot downstream modules
         working-directory: formal-workspace
         run: |
           set -euo pipefail
-          lscpu > /tmp/cp477/evidence/cpu.txt
-          free -b > /tmp/cp477/evidence/memory.txt
-          lake env python3 ../verification/optimization/cp477_cases.py /tmp/cp477 . /tmp/cp477/evidence compile "$SHARD"
+          lscpu > /tmp/cp478/evidence/cpu.txt
+          free -b > /tmp/cp478/evidence/memory.txt
+          lake env python3 ../verification/optimization/cp478_pilot_downstream.py /tmp/cp478 . /tmp/cp478/evidence compile
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp477-formal-cases-shard-${{ matrix.shard }}
+          name: cp478-pilot-downstream-evidence
           path: |
-            /tmp/cp477/evidence/*.json
-            /tmp/cp477/evidence/*.log
-            /tmp/cp477/evidence/*.txt
-            /tmp/cp477/evidence/accepted/
+            /tmp/cp478/evidence/*.json
+            /tmp/cp478/evidence/*.log
+            /tmp/cp478/evidence/*.txt
+            /tmp/cp478/evidence/accepted/
           if-no-files-found: warn
