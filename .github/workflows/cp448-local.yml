@@ -1,4 +1,4 @@
-name: CP467 separate environment theorem type comparison
+name: CP468 controlled polynomial column certificate comparison
 on:
   push:
     branches:
@@ -7,20 +7,20 @@ permissions:
   contents: read
   actions: read
 jobs:
-  compare:
+  benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Restore pinned sources and certified read-only proof artifacts
+      - name: Verify fixed source and certified seed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp467
+          mkdir -p /tmp/cp468
           fetch() {
             local id="$1" dest="$2" pin="$3"
             for i in 1 2 3 4 5; do
@@ -32,73 +32,72 @@ jobs:
             done
             return 1
           }
-          python3 -m py_compile verification/optimization/cp467_types.py
-          fetch 16845725191 /tmp/cp467/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16855406749 /tmp/cp467/optimized.zip 743704ae5016416b9adb0e2b6534c7f16b8fcd353e3220fee6addaf6e271f8de
-          fetch 16858788396 /tmp/cp467/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
-          fetch 16855693937 /tmp/cp467/integration.zip b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089
-          unzip -q /tmp/cp467/source.zip -d /tmp/cp467/source
-          unzip -q /tmp/cp467/optimized.zip -d /tmp/cp467/optimized
-          mv "$(find /tmp/cp467/source -type d -name cp433-clean-source)" original-workspace
-          mv "$(find /tmp/cp467/optimized -type d -name cp459-optimized-source)" optimized-workspace
-          (cd original-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
-          (cd optimized-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
+          python3 -m py_compile verification/optimization/cp468_column.py verification/optimization/cp462_measure.py
+          fetch 16845725191 /tmp/cp468/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16858420224 /tmp/cp468/seed.zip 7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8
+          unzip -q /tmp/cp468/source.zip -d /tmp/cp468
+          mv /tmp/cp468/cp433-clean-source benchmark-workspace
+          (cd benchmark-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
           python3 - <<'PY'
           import sys
           from pathlib import Path
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
-          assert restore(Path('original-workspace'),Path('/tmp/cp467/seed.zip'),'340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe','49367255841-1')==972
+          assert restore(Path('benchmark-workspace'),Path('/tmp/cp468/seed.zip'),'7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8','49367255841-1')==966
+          assert Path('benchmark-workspace/fresh-certification/build/PathUAM/PathEvenFiniteCases3Q130B1.olean').is_file()
           PY
-          python3 verification/optimization/cp467_types.py original-workspace optimized-workspace /tmp/cp467/integration.zip /tmp/cp467/evidence
+          python3 verification/optimization/cp468_column.py benchmark-workspace /tmp/cp468/evidence
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
-          lake-package-directory: original-workspace
+          lake-package-directory: benchmark-workspace
           auto-config: "false"
           build: "false"
           test: "false"
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Read elaborated expected propositions and actual theorem types in separate processes
-        working-directory: original-workspace
+      - name: Measure matched column proofs including support verification
+        working-directory: benchmark-workspace
         run: |
           set -euo pipefail
-          lake env lean --version | tee /tmp/cp467/evidence/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp467/evidence/version.txt
-          cp /tmp/cp467/evidence/CP467Trusted.lean .
-          cp /tmp/cp467/evidence/CP467Actual.lean .
-          LEAN_PATH="$PWD/fresh-certification/build:${LEAN_PATH:-}" lake env lean -j1 CP467Trusted.lean > /tmp/cp467/evidence/trusted.log 2>&1
-          LEAN_PATH="/tmp/cp467/evidence/optimized-build:${LEAN_PATH:-}" lake env lean -j1 CP467Actual.lean > /tmp/cp467/evidence/actual.log 2>&1
+          export LEAN_PATH="$PWD/fresh-certification/build:${LEAN_PATH:-}"
+          lake env lean --version | tee /tmp/cp468/evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp468/evidence/version.txt
+          lscpu > /tmp/cp468/evidence/cpu.txt
+          free -b > /tmp/cp468/evidence/memory.txt
+          for mode in Sparse Dense; do
+            cp "/tmp/cp468/evidence/CP468$mode.lean" "CP468$mode.lean"
+            set +e
+            timeout 600s lake env python3 ../verification/optimization/cp462_measure.py "/tmp/cp468/evidence/$mode.metrics.json" -- lean -j1 -o "/tmp/cp468/evidence/CP468$mode.olean" "CP468$mode.lean" > "/tmp/cp468/evidence/$mode.log" 2>&1
+            status=$?
+            set -e
+            echo "$status" > "/tmp/cp468/evidence/$mode.exit"
+            cat "/tmp/cp468/evidence/$mode.log"
+            if [ "$status" != 0 ]; then break; fi
+          done
           python3 - <<'PY'
-          import json,hashlib
+          import hashlib,json,re
           from pathlib import Path
-          p=Path('/tmp/cp467/evidence')
-          targets=json.loads((p/'targets.json').read_text())
-          def read(n):
-              rows={}
-              for line in (p/n).read_text().splitlines():
-                  if line.startswith('CP467_TYPE '):
-                      _,name,value=line.split(' ',2)
-                      assert name not in rows and 'REJECT_' not in value
-                      rows[name]=json.loads(value)
-              assert set(rows)==set(targets)
-              return rows
-          a,b=read('trusted.log'),read('actual.log')
-          report={'mode':'separate environment structural type precheck, not external comparator',
-                  'targets':len(targets),'equal':sum(a[n]==b[n] for n in targets),
-                  'mismatches':[n for n in targets if a[n]!=b[n]]}
-          (p/'results.json').write_text(json.dumps(report,indent=2)+'\n')
-          print('CP467 TYPE COMPARISON',json.dumps(report))
-          assert not report['mismatches']
+          p=Path('/tmp/cp468/evidence')
+          results={}
+          for mode,names in [('Sparse',['cp468_support','cp468_column_sum','column_certificate']),('Dense',['column_certificate'])]:
+              exitfile=p/(mode+'.exit')
+              if not exitfile.is_file():continue
+              code=int(exitfile.read_text())
+              s=(p/(mode+'.log')).read_text()
+              a=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+              target={'PathUAM.EvenFinitePrune.Concrete.q130_b1.'+n for n in names}
+              o=p/('CP468'+mode+'.olean')
+              ok=code==0 and len(a)==len(target) and {n for n,_ in a}==target and all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in a) and o.is_file() and 'sorryAx' not in s
+              results[mode]={'accepted':ok,'exit':code,'audited':len(a)}
+              if ok:results[mode].update(olean_bytes=o.stat().st_size,olean_sha256=hashlib.sha256(o.read_bytes()).hexdigest(),metrics=json.loads((p/(mode+'.metrics.json')).read_text()))
+          (p/'results.json').write_text(json.dumps(results,indent=2))
+          print('CP468 BENCHMARK',json.dumps(results))
+          assert len(results)==2 and all(x['accepted'] for x in results.values())
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp467-type-comparison-evidence
-          path: |
-            /tmp/cp467/evidence/*.lean
-            /tmp/cp467/evidence/*.log
-            /tmp/cp467/evidence/*.json
-            /tmp/cp467/evidence/version.txt
+          name: cp468-column-evidence
+          path: /tmp/cp468/evidence/
           if-no-files-found: warn
