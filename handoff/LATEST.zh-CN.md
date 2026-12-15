@@ -1,11 +1,11 @@
-# PathUAM 最新交接 — CP451（2026-12-15）
+# PathUAM 最新交接 — CP452（2026-12-15）
  
 用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
 ## 原始认证
 - 8552原声明冻结；1209模块/9957模块审计目标/9984根目标；Lean 4.36.0 commit 611c117b。禁止 sorry/admit/自设公理/native_decide；仅允许 propext、Classical.choice、Quot.sound。
 - CP430 run 49463944926/job 152267676958，branch formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae。单worker，44切片。第1–20切片已持久化，第21运行中。slice20 artifact 16852245973 SHA256 11349c667a6e4d37ffdb6a98ca2ad8d222b1cfbb0805c5c03928701c1b910a52，lineage 49367255841-1。
-- CP450 实际恢复 slice19=846/1209 (69.98%)，较795新增51，剩余至多363。slice20已持久化，精确数待回收，不推算。CP425 679基线，CP417 前置分类通过 run 49354211306（非全新认证）。固定 verifier SHA256 13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9。
+- CP451 实际恢复 slice20=848/1209 (70.14%)，较846新增2，剩余至多361。CP425 679基线，CP417 前置分类通过 run 49354211306（非全新认证）。固定 verifier SHA256 13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9。
 - 主线不重启、不取消、不重复编译。独立 CP359 账本、七轮论文审查和发布均待结项。
  
 ## 已完成优化（不重复开发）
@@ -63,3 +63,8 @@
 - CP450 run 49483099352/job 152331182502 失败，artifact 16853205010 SHA256 fe75879bb32b4b2abb65845e8be419abae77993b1a7ea90660d8a706e4e775fd。日志实际恢复slice19=846/1209=69.98%，较795新增51；原生产slice20 artifact 16852245973 SHA256 11349c667a6e4d37ffdb6a98ca2ad8d222b1cfbb0805c5c03928701c1b910a52，slice21在运行。不推算slice20数量。CP450已消除终点eval错误，剩余5个tauto错误来自simp先改写word，使if_neg hp不匹配；termTotal_eq公理报告合格，CP449Step整体未通过，不冻结。已认证CP448Local及前置olean持续复用。
 - CP451 commit 33eda65ada78c16c724fbcd7c8116f751814bb14，branch optimization/cp448-local-semantics，候选源码三模块：CP449Step明确按checkMeta展开→rw if_neg hp→rw word等式；CP451Prune.Realized为实际Fin n整数向量见证（非零计数、r、支持界、weight一致），realized_zero/pruned_row复用已认证原始剪枝；CP451Restricted.congr_nonzero/sound_prefix_on/dag_on提供零权边可忽略的受限强归纳及817节点读出。工作流恢复slice20及CP450 artifact，仅审三个新/修复模块；每模块独立失败门控、审计精确命名与三标准公理、失败删除olean，继续审后续模块，避免重复验证旧算术。Actions [{"id":49483625111,"status":"in_progress","conclusion":null,"name":"CP451 independent pruning and restricted DAG semantics"}]。
 - 数学剩余：证明具体状态Realized见证（尤其weight一致）及非零合并边保持合法；随后连接pruned_row/nonpruned与dag_on，按原始367系数类型与原命题桥接。当前候选未认证，不宣称477剪枝节点已全部通过；数值367/367、局部算术817/817、结构817/817，端到端0/367、替换0/26。原生产不重启、不改冻结8552。下一轮CP452先回收三模块真实审核和slice20精确数量，再集中处理合法性传播与367读出；最终独立账本、七轮审核及官方独立验证保持不变。
+
+## CP452 回收三模块及合法性候选（2026-12-15）
+- CP451 run 49483625111/job 152332943782 成功，artifact 16852327096 SHA256 52592959c00fde9739bf5b6a8be3db99d23470766200f75dd9069045cff0ff29。实际恢复slice20=848/1209=70.14%。CP449Step两项、CP451Prune两项、CP451Restricted三项共7/7传递公理合格，全部冻结，后续不得重编。当前原生产：{"status":"in_progress","step":["Fresh kernel certification slice 22"],"latest":{"id":16852263100,"name":"cp421-fresh-49463944926-1-slice21","digest":"sha256:8da180bc19f8911467d08064a5f2c59f509f3f51573e1c23a44d71b45a85e5f4"}}；仅848为已核实模块下限，原生产不重启。
+- CP452 commit 91235dc6a29c2d8519026a9c360b2dce8dab154b，branch optimization/cp448-local-semantics。新候选：CP452Witness.extend/extend_le/base_sound：Fin.addCases补零及最小维数有限向量证书；CP452Base 26组新合法性检查和全读出；CP452Edges 26组非零边合法性检查、edge_legal和全读出；CP452Close.all_legal 用现成剪枝、非剪枝和受限归纳闭合817节点合法维数读出（仍显式保留具体metadata全局Supported前提，尚需消除）。新检查仅针对合法性，不重复旧算术/结构认证。工作流复用CP451固定摘要artifact并核查其日志，独立先审边，再审向量及具体证书，依赖具备才审闭合；仅候选，未认证。Actions [{"id":49484740264,"status":"in_progress","conclusion":null,"name":"CP452 dimension legality and nonzero edge certificates"}]。
+- CP453 优先回收各模块实际结果，冻结通过者，修真实错误；补齐具体metadata Supported无条件证明，接原367系数类型及原题语义；若边/向量证明未通过先解决实际阻塞。当前数值367/367，DAG算术817/817，结构817/817，端到端0/367，正式替换0/26。原始冻结8552、独立账本、七轮论文审查及Lean官方最终独立验收要求保持不变。
