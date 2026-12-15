@@ -1,11 +1,11 @@
-# PathUAM 最新交接 — CP446（2026-12-15）
+# PathUAM 最新交接 — CP447（2026-12-15）
  
 用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
 ## 原始认证
 - 8552原声明冻结；1209模块/9957模块审计目标/9984根目标；Lean 4.36.0 commit 611c117b。禁止 sorry/admit/自设公理/native_decide；仅允许 propext、Classical.choice、Quot.sound。
-- CP430 run 49463944926/job 152267676958，branch formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae。单worker，44切片。第1–10切片已持久化，第11运行中。slice10 artifact 16846304870 SHA256 a1fc9459c814709b4e1faa3f6fb614f7299438b8e37e4d7a7bb71389a76aa788，lineage 49367255841-1。
-- CP444 实际恢复 slice9=753/1209 (62.28%)，较上轮743新增10，剩456。slice10精确数待回收，不推算。CP425 679基线，CP417 前置分类通过 run 49354211306（非全新认证）。固定 verifier SHA256 13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9。
+- CP430 run 49463944926/job 152267676958，branch formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae。单worker，44切片。第1–11切片已持久化，第12运行中。slice11 artifact 16847719871 SHA256 70e24cdcb37f4693fccf7a3c14d7864a69d0e8ac8a10a0c378c1dd4ef179b798，lineage 49367255841-1。
+- CP446 实际恢复 slice10=765/1209 (63.28%)，较上轮753新增12，剩444。slice11精确数待CP447 RESTORED，不推算。CP425 679基线，CP417 前置分类通过 run 49354211306（非全新认证）。固定 verifier SHA256 13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9。
 - 主线不重启、不取消、不重复编译。独立 CP359 账本、七轮论文审查和发布均待结项。
  
 ## 已完成优化（不重复开发）
@@ -30,8 +30,11 @@
 ## CP445 已回收（部分通过）
 - commit 1ef39d4199a4897ce38136e8d498bb2054a88e1f，run 49473610899/job 152299745148/artifact 16848625723 SHA256 f022246e6d99e2564fade3706142d7e91bb55e73022342e5efecc7ad9b009627。实际恢复slice9=753。817个结构见证生成成功，477剪枝节点、2终点、1627未合并转移、904行/60508 bytes。四个 State 定理 bins_supported/same_sound/tail_supported/shifted_supported、三个 Rank 定理 semRhs_eval/semRhs_congr/checked_lower 的公理报告合格，但模块整体编译失败，未获得合格完整olean，不算整批认证。真实阻塞：j<i/e.1<i/i<m 比较记号解析、meta保留字；sound_prefix与26个结构分块未认证。旧脚本失败门控未立即退出，已修复。
  
-## CP446 当前两线
-- A 修复实际解析错误及失败门控，commit 1a94d4128a80511e8bb8dacdb154b0c023aade03，branch optimization/cp444-state-semantics，run 49473994158，配套算术 49473994058。仅改必要语法和workflow，不改已通过数学内容；等待实际审核。
-- B 独立合并及读出，commit 9450f5c42e988abe297ff206832e0d4af82b9790，branch optimization/cp446-merge-readout，run 49473929961/job 152300802136，配套算术 49473929815。CP446Merge.lean 六项候选：fold_bucket、total_by_bucket、bucket_affine、merge_sound、chunk_sound、arithmetic_all；复用已认证CP443算术olean和26个分块，不重复算术检查。恢复生产slice10 artifact 16846304870 SHA256 a1fc9459c814709b4e1faa3f6fb614f7299438b8e37e4d7a7bb71389a76aa788，恢复步骤通过，精确数量待 CP446 RESTORED 日志。
-- 原生产run 49463944926 第11切片运行，第10已持久化，精确下限753/1209=62.28%，剩余至多456。化简固定7里程碑仍4/7=57.14%，第5阶段内有实质部分成果，不能提前算完成。7项：符号递归、合法直方图/剪枝、局部算术、共享状态归一化、具体DAG语义递推及归纳、367系数、正式替换及性能。等权里程碑非时间/压缩率。
-- 下一轮先回收原生产和CP446两线真实结果；冻结通过的定理及有效olean，只处理真实错误。随后合并两条优化分支成果，证明结构见证推出语义递推、剪枝节点合法性，连接367个系数。独立账本、七轮论文审查保留。8552原始声明冻结，不扩题，简单归档仅更新本文件。
+## CP446 已回收（两线成果冻结）
+- A run 49473994158/job 152301019892/artifact 16848366675 SHA256 ba9c9ebc25ecfab4b092da2ebd679666de968d7b57c1ab39278076307d06c498：CP445State 四项标准公理通过，CP445Meta.checked_chunk0–25 全部仅 propext，817个结构节点通过；两模块成功编译，整体任务因Rank失败。Rank 实际错误 Bool.and_eq_true.mp 不可用、strong_induction_on 分支名应为 ind；semRhs_eval/congr 公理合格，checked_lower/sound_prefix 未通过。不得重复编译 State/Meta。
+- B run 49473929961/job 152300802136/artifact 16848271732 SHA256 d3ee1fcb67c2262399d800a9f132113e72e6108fa29b23e57f321f8f0a7d059b：六项 merge/readout 定理全部通过，恢复slice10=765。冻结CP446Merge.olean，不重复验证。
+ 
+## CP447 当前
+- commit 41f4df7e3f0a79814f4d039d63045ee67caeb376，branch optimization/cp444-state-semantics，run 49474664942，配套算术 run 49474665011。只纠正Rank真实报错，新增 CP447Connect 五项：total_semRhs、links_sound、merged_sound、meta_all、all_values（条件式全局读出）；复用CP446两线已认证State/Meta/Merge和前置olean，验证artifact SHA及公理报告，不重编817局部算术/结构。恢复生产slice11。尚未返回内核结果。
+- 原生产765/1209=63.28%，第11持久化、第12运行中。化简4/7=57.14%（固定等权里程碑，非压缩率），第5阶段结构与合并已证；还需把原递归实际局部等式接到已检查结构，包括terms求值、子状态support/合法性传递及477剪枝状态合法维数的零证明。all_values仍有局部语义假设，不得宣布第5阶段完成。
+- 下一轮先核查生产及CP447实际结果，冻结通过，修真实错误；集中闭合局部语义/合法性再连接367系数。不扩题，8552原始声明冻结，独立账本及七轮论文审查保留，每轮仅更新本文件。
