@@ -1,4 +1,4 @@
-name: CP460 repair source assembly and verify complete inventory
+name: CP460 isolated optimized integration
 on:
   push:
     branches:
@@ -7,20 +7,20 @@ permissions:
   contents: read
   actions: read
 jobs:
-  assemble:
+  integrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Assemble source-only candidate from fixed artifacts
+      - name: Verify source artifacts and restore original read-only seed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp459
+          mkdir -p /tmp/cp460
           fetch() {
             local id="$1" dest="$2" pin="$3"
             for i in 1 2 3 4 5; do
@@ -32,24 +32,44 @@ jobs:
             done
             return 1
           }
-          python3 -m py_compile verification/optimization/cp459_assemble.py
-          fetch 16845725191 /tmp/cp459/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16847287966 /tmp/cp459/dag.zip fe24247ccb75749dbdc527e2ebd4754830d14973b3b9f1a097316738dae96b07
-          fetch 16855135021 /tmp/cp459/evidence.zip 64fedabd36242c96ae201b99bea333fda40fdd782f0f70c526bfed9913474a24
-          python3 verification/optimization/cp459_assemble.py /tmp/cp459/source.zip /tmp/cp459/dag.zip /tmp/cp459/evidence.zip cp459-optimized-source 2>&1 | tee /tmp/cp459/assembly.log
-          (cd cp459-optimized-source && sha256sum --check --strict SHA256SUMS >/dev/null)
-      - uses: actions/upload-artifact@v4
-        if: success()
+          python3 -m py_compile verification/optimization/cp460_integrate.py
+          fetch 16845725191 /tmp/cp460/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16855235515 /tmp/cp460/checkpoint.zip 29aa5fa6518d1aabbecab4abb0ff8cbed17db87aad6c930c4837f29a4cdacd53
+          fetch 16855406749 /tmp/cp460/optimized.zip 743704ae5016416b9adb0e2b6534c7f16b8fcd353e3220fee6addaf6e271f8de
+          unzip -q /tmp/cp460/source.zip -d /tmp/cp460/source
+          unzip -q /tmp/cp460/optimized.zip -d /tmp/cp460/optimized
+          mv "$(find /tmp/cp460/source -type d -name cp433-clean-source)" original-workspace
+          mv "$(find /tmp/cp460/optimized -type d -name cp459-optimized-source)" optimized-workspace
+          (cd original-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
+          (cd optimized-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'verification/optimization')
+          from cp434 import restore
+          count=restore(Path('original-workspace'),Path('/tmp/cp460/checkpoint.zip'),'29aa5fa6518d1aabbecab4abb0ff8cbed17db87aad6c930c4837f29a4cdacd53','49367255841-1')
+          assert count==887
+          print('CP460 VERIFIED ORIGINAL SEED',count)
+          PY
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
-          name: cp460-optimized-source-candidate
+          lake-package-directory: optimized-workspace
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Certify new module identities and ready downstream integration only
+        working-directory: optimized-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp460_integrate.py ../original-workspace "$PWD" /tmp/cp460/integration 2>&1 | tee /tmp/cp460/integration.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp460-integration-evidence
           path: |
-            cp459-optimized-source/
-            /tmp/cp459/assembly.log
-          include-hidden-files: true
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: cp460-assembly-failure-log
-          path: /tmp/cp459/assembly.log
+            /tmp/cp460/integration/
+            /tmp/cp460/integration.log
           if-no-files-found: warn
