@@ -23,15 +23,26 @@ jobs:
           mkdir -p /tmp/cp456
           fetch() {
             local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
-            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp456/artifacts.json
-            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp456/artifacts.json)
-            [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
-            if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
-            gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
-            echo "$sha  $dest" | sha256sum --check --strict
+            local sha attempt
+            for attempt in 1 2 3 4 5; do
+              if gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp456/artifacts.json &&
+                 sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp456/artifacts.json) &&
+                 [[ "$sha" =~ ^[0-9a-f]{64}$ ]] &&
+                 { [[ -z "$pin" ]] || [[ "$sha" = "$pin" ]]; } &&
+                 gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part" &&
+                 echo "$sha  $dest.part" | sha256sum --check --strict; then
+                mv "$dest.part" "$dest"
+                return 0
+              fi
+              echo "artifact $id attempt $attempt failed, retrying verified download" >&2
+              rm -f "$dest.part"
+              sleep "$((attempt*3))"
+            done
+            echo "verified artifact $id download failed" >&2
+            return 1
           }
           fetch 49466506915 16845725191 /tmp/cp456/source.zip cp433-clean-frozen-source-candidate
-          fetch 49463944926 16852274313 /tmp/cp456/checkpoint.zip cp421-fresh-49463944926-1-slice22 b1eb0a605e4948c5c841e9331e83cd18ff9789bda09e553ee5f0e108ac4e40db
+          fetch 49463944926 16853133809 /tmp/cp456/checkpoint.zip cp421-fresh-49463944926-1-slice23 851e02a09d9dd17410dc34f4be857c40a35ba9bd446b55daa23cacf5fe41981e
           unzip -q /tmp/cp456/source.zip -d /tmp/cp456/source
           w=$(find /tmp/cp456/source -type d -name cp433-clean-source)
           test -n "$w"
@@ -43,7 +54,7 @@ jobs:
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
           w=Path('prototype-workspace')
-          count=restore(w,Path('/tmp/cp456/checkpoint.zip'),'b1eb0a605e4948c5c841e9331e83cd18ff9789bda09e553ee5f0e108ac4e40db','49367255841-1')
+          count=restore(w,Path('/tmp/cp456/checkpoint.zip'),'851e02a09d9dd17410dc34f4be857c40a35ba9bd446b55daa23cacf5fe41981e','49367255841-1')
           print('CP456 RESTORED',count,flush=True)
           assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
           PY
