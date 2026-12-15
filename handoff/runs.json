@@ -1,22 +1,22 @@
 {
-  "checkpoint": 438,
+  "checkpoint": 439,
   "production": {
     "branch": "formalization/final-fresh-cp402",
     "head": "b93346320ace596210d83d828cf9fb41a071fbae",
     "run": 49463944926,
     "job": 152267676958,
     "status": "in_progress",
-    "slices_saved": 5,
-    "current_slice": 6,
+    "slices_saved": 6,
+    "current_slice": 7,
     "latest_artifact": {
-      "id": 16845004310,
-      "sha256": "d6e161d0ea989ce186004e30bf51287f1e1e0c7a2b34440603d49009fee8250e",
+      "id": 16845529790,
+      "sha256": "b6b5c5c1b5bc5704393700b7afbb404189794cdf5abfa456dd12f76082ed7091",
       "count": null
     },
     "last_exact_count": {
-      "count": 692,
-      "slice": 2,
-      "run": 49466945367
+      "count": 728,
+      "slice": 5,
+      "run": 49469067519
     },
     "lineage": "49367255841-1",
     "total_modules": 1209,
@@ -65,13 +65,40 @@
       "cp": 437,
       "run": 49469067519,
       "job": 152284583520,
-      "status": "in_progress",
-      "head": "77f1199a6fe3021dff75c7f4587a08477fd9b75d"
+      "status": "success",
+      "head": "77f1199a6fe3021dff75c7f4587a08477fd9b75d",
+      "artifact": 16845572434,
+      "artifact_sha256": "8fe43ddb014aa78b7185919dc9a4e871995a5a8d39845105e27397982e2f2065",
+      "accepted": [
+        "eval_step",
+        "ranked_sound",
+        "sparse_sum",
+        "step_exact",
+        "zero_move",
+        "nonzero_move",
+        "move_to_zero"
+      ],
+      "restored_modules": 728
     },
     {
       "cp": 438,
       "head": "0a21bfd4c7c9328fcac8b8ce25f8af8fe672b170",
-      "status": "draft_not_compiled"
+      "status": "submitted_as_cp439"
+    },
+    {
+      "cp": 439,
+      "head": "8cc3d42117584606a4bf0682e41210075cd55a08",
+      "branch": "optimization/cp438-symbolic-equivalence",
+      "run": 49470067656,
+      "job": 152287900350,
+      "status": "in_progress",
+      "companion_arithmetic_run": 49470067598,
+      "targets": [
+        "transfer_compressed",
+        "eval_count",
+        "read_eval"
+      ],
+      "restores_artifact": 16845529790
     }
   ],
   "independent_ledger": "pending",
