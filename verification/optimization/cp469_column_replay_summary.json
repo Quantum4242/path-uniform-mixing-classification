@@ -1,0 +1,26 @@
+{
+  "status": "independent exact integer replay of original column statements, not Lean certification",
+  "source_sha256": "e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab",
+  "sectors": 26,
+  "cyclotomic_formulas": 13,
+  "totals": {
+    "columns": 504,
+    "dense_column_entries": 37768,
+    "nonzero_column_entries": 2749,
+    "quotient_terms": 3526,
+    "product_terms": 63946,
+    "normalized_product_terms": 2830,
+    "coefficient_slots": 86604
+  },
+  "q130_b1": {
+    "columns": 32,
+    "matrix_rows": 96,
+    "cyclotomic": 260,
+    "cyclotomic_terms": 31,
+    "nonzero_column_entries": 276,
+    "quotient_terms": 405,
+    "product_terms": 12555,
+    "normalized_product_terms": 283
+  },
+  "candidate": "Integer list normalization, signed monomials, semantic bridge to original M, Q and cyclotomic, one sector only; no Lean pass yet."
+}
