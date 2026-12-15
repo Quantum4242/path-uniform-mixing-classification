@@ -1,0 +1,97 @@
+{
+  "status": "CP480 actual local checker executed successfully on seven pinned cumulative archives; no new CI submission",
+  "run": 49521545391,
+  "source_manifest_sha256": "efb959bcb2ab216bb1f51590a999903a94024492e0d9adacca6446ea2473d16a",
+  "baseline": 417,
+  "baseline_targets": 8681,
+  "accepted_new": 182,
+  "accepted_new_targets": 414,
+  "total_modules": 599,
+  "total_targets": 9095,
+  "wall_seconds_sum": 5156.667258884,
+  "cpu_seconds": 5090.3,
+  "failed": 0,
+  "cross_ready": [],
+  "missing_shards": [
+    1
+  ],
+  "checkpoints": [
+    {
+      "shard": 0,
+      "artifact": 16870795968,
+      "sha256": "1168ae7a9b43965d07c9b926882cf0c141a744a146d12cafb20058b30d1cda6d",
+      "slice": 1,
+      "passed": 27,
+      "planned": 166,
+      "targets": 51,
+      "wall_seconds": 733.593633602,
+      "cpu_seconds": 697.75
+    },
+    {
+      "shard": 2,
+      "artifact": 16869063903,
+      "sha256": "4f4948cda534f5e64997eaabd552dcb5b78ee89422e061f6d0f70e59608922f8",
+      "slice": 1,
+      "passed": 31,
+      "planned": 81,
+      "targets": 48,
+      "wall_seconds": 736.5841872259999,
+      "cpu_seconds": 727.83
+    },
+    {
+      "shard": 3,
+      "artifact": 16869513360,
+      "sha256": "c176a36550f8df3328d29d8e160a419e792bfe57199e3e296334fd372ff20c19",
+      "slice": 1,
+      "passed": 30,
+      "planned": 80,
+      "targets": 46,
+      "wall_seconds": 722.266766357,
+      "cpu_seconds": 714.53
+    },
+    {
+      "shard": 4,
+      "artifact": 16870466589,
+      "sha256": "4573b1355cd7e5e47b4a305f65e5a825ce4390bea1995006aeaf2a4a9760619a",
+      "slice": 1,
+      "passed": 21,
+      "planned": 82,
+      "targets": 60,
+      "wall_seconds": 742.8781246070001,
+      "cpu_seconds": 736.39
+    },
+    {
+      "shard": 5,
+      "artifact": 16870057154,
+      "sha256": "840cf4f1f912e8dc39b9b421ab3852adb02563969d33e17010b4272bf8c0e1cb",
+      "slice": 1,
+      "passed": 22,
+      "planned": 83,
+      "targets": 68,
+      "wall_seconds": 737.5210453749999,
+      "cpu_seconds": 732.83
+    },
+    {
+      "shard": 6,
+      "artifact": 16869389691,
+      "sha256": "6dc6147684913261cf83d26d493934d1c1822feec7a2093066425cce5a13161e",
+      "slice": 1,
+      "passed": 25,
+      "planned": 82,
+      "targets": 76,
+      "wall_seconds": 746.0644014730001,
+      "cpu_seconds": 744.58
+    },
+    {
+      "shard": 7,
+      "artifact": 16869803012,
+      "sha256": "32df897970342534a9971cb60308c4769aa4140156fb45bca869d2a616aef2e6",
+      "slice": 1,
+      "passed": 26,
+      "planned": 81,
+      "targets": 65,
+      "wall_seconds": 737.7591002439999,
+      "cpu_seconds": 736.39
+    }
+  ]
+}
