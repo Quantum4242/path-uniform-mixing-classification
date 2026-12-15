@@ -1,10 +1,10 @@
-# PathUAM 最新交接 — CP448（2026-12-15）
+# PathUAM 最新交接 — CP449（2026-12-15）
  
 用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
 ## 原始认证
 - 8552原声明冻结；1209模块/9957模块审计目标/9984根目标；Lean 4.36.0 commit 611c117b。禁止 sorry/admit/自设公理/native_decide；仅允许 propext、Classical.choice、Quot.sound。
-- CP430 run 49463944926/job 152267676958，branch formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae。单worker，44切片。第1–11切片已持久化，第12运行中。slice11 artifact 16847719871 SHA256 70e24cdcb37f4693fccf7a3c14d7864a69d0e8ac8a10a0c378c1dd4ef179b798，lineage 49367255841-1。
+- CP430 run 49463944926/job 152267676958，branch formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae。单worker，44切片。第1–13切片已持久化，第14运行中。slice13 artifact 16849086734 SHA256 11b7b631d6bb5c223b270766d54d58fe315435a922119a35b235cc0db1650407，lineage 49367255841-1。
 - CP447 实际恢复 slice11=777/1209 (64.27%)，较上轮765新增12，剩432。最新切片精确数待回收，不推算。CP425 679基线，CP417 前置分类通过 run 49354211306（非全新认证）。固定 verifier SHA256 13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9。
 - 主线不重启、不取消、不重复编译。独立 CP359 账本、七轮论文审查和发布均待结项。
  
@@ -37,13 +37,17 @@
 ## CP447 已完成
 - commit 41f4df7e3f0a79814f4d039d63045ee67caeb376，run 49474664942/job 152303207920/artifact 16847874900 SHA256 15053fdc398160f964e1bcecd8d0c13a2041681d427ab558ddc0f76454923d73。9项全部标准公理通过：CP445Rank 四项（semRhs_eval/congr、checked_lower、sound_prefix）及 CP447Connect 五项（total_semRhs、links_sound、merged_sound、meta_all、all_values）。恢复 slice11=777。冻结合格olean；all_values 是条件式全局读出，仍需局部语义，不可宣布DAG完成。
 
-## CP448 当前
-- 独立分支 optimization/cp448-local-semantics，commit ed30d469138e8b70f3ceb96145387e1d559b8a99，run 49475001458，配套算术49475001325。CP448Local 两项候选：terms_supported、step_terms（实际稀疏转移列表与符号递归的求值等价）。复用CP446 State合格olean，不重复验证具体817节点。另附固定4.36.0工具链微型项目测试：记录 leanchecker / lake comparator / lake check 帮助和实际工具链二进制，尝试 leanchecker --fresh Smoke 及 lake check --paranoid；不关闭沙箱、不引入额外数学依赖；仅兼容性探针，不是本项目认证。结果待回收。
-- 化简4/7=57.14%，第5阶段条件归纳与见证语义已证，待原局部等式、有效直方图和477剪枝节点的合法维数零证明。注意非法维数不能无依据视为可实现直方图；若采用有条件归纳须证明非零系数转移保持可实现性。后续连接367系数，最后正式替换和性能测试。
+## CP448 已回收
+- run 49475001458/job 152304315192/artifact 16850100314 SHA256 662c3f9f4636881af5208a424363999f56dfd8d418e22739f17750ead78fffc4：step_terms 公理报告合格，terms_supported 仅在列表末尾剩余 t∈[] 析取导致 subst 失败；模块整体未认证。实际恢复777。
+- 4.36.0微型工具测试：leanchecker、leanchecker-paranoid、nanoda_bin 实际存在；leanchecker --fresh Smoke exit 0；lake check --paranoid exit 124（180s超时），日志已出现 Lean paranoid 与 nanoda 接受 solution，完整流程尚未通过。保留证据，不重复微型测试，最终真实工程另行独立认证，不能声称Gold Standard。
+ 
+## CP449 当前
+- commit cdcfa7c3f3bf2a9f734f403621fd15e965f6e7ac，branch optimization/cp448-local-semantics，run 49476329608，配套算术49476329596。修复实际列表化简错误，新增 CP449Step.termTotal_eq/nonpruned 两项，连接原递归、结构见证、边权合并；直接恢复 CP447 合格olean，不重复认证817节点或微型工具。恢复生产slice13以获取实际数量。候选待核验。
+- 原生产精确下限777/1209=64.27%，slice12/13已保存，slice14运行。化简4/7=57.14%，第5阶段仍需非剪枝语义、477剪枝节点合法维数零证明和合法性传递；不能把非法维数视为可实现直方图。全局归纳宜只对合法状态成立，零权重边无需子状态合法性，非零边必须证明合法性保持。随后连接367系数，正式替换及性能测试。
  
 ## 新验收规范（用户CP448明确要求，永久保留）
 - 原始8552声明、命题类型、定义、假设及结论冻结；优化前后以可信原数学命题与依赖定义为基准，禁止加强假设、弱化结论、定义偷换。七轮论文语义审核与独立账本保留。核心命题需独立核对原论文及显式类型，不能仅以名称/公理或当前solution自动生成的题面判定语义。
 - 完整新编译、传递公理审计、禁止sorry/admit/自设公理/native_decide（及 decide +native、跳过内核检查等）。独立工具验证与证明语义审核相互补充，不以同一日志重复计分。原生产认证不取消、不重启、不改动；化简独立开发。
-- 官方固定版本文档：https://lean-lang.org/doc/reference/4.36.0/ValidatingProofs/ 和 https://lean-lang.org/doc/reference/4.36.0/Build-Tools-and-Distribution/Lake/ 。旧 comparator repo 已归档，4.35起集成 lake comparator/lake check；旧 lean4checker 自4.28起集成 leanchecker。4.36不照搬4.37才引入的 --json。NanoDa等外部内核优先工具链随附版本，无需另装旧导出器。参考 https://github.com/anthropics/formal-math 的固定版本/Challenge-Solution分离、最终clean build。文档确认兼容，实际测试待CP448 probe。
+- 官方固定版本文档：https://lean-lang.org/doc/reference/4.36.0/ValidatingProofs/ 和 https://lean-lang.org/doc/reference/4.36.0/Build-Tools-and-Distribution/Lake/ 。旧 comparator repo 已归档，4.35起集成 lake comparator/lake check；旧 lean4checker 自4.28起集成 leanchecker。4.36不照搬4.37才引入的 --json。NanoDa等外部内核优先工具链随附版本，无需另装旧导出器。参考 https://github.com/anthropics/formal-math 的固定版本/Challenge-Solution分离、最终clean build。文档及CP448微型实际测试确认独立内核可用；完整paranoid流程超时，真实工程尚未验证。
 - 最终独立验收：先在干净隔离环境以已冻结可信原题及其经语义审核的依赖定义建立 Challenge，Solution 不导入 Challenge，不使用占位；官方 Challenge 如需无证明规格占位，仅限独立可信题面，不进入任何实际证明/原始8552/发布证明账本。permitted_axioms 严格三标准公理；用 lake comparator --paranoid，全部核心命题精确匹配且全部配置内核接受，保留证据、版本、完整依赖及命令；实际受沙箱/资源约束不能运行则明确报告未通过，不把普通编译当Gold Standard。最终全工程用 lake check（可用 --paranoid）或 leanchecker --fresh 的独立重检，按实际可行性选用，避免对同一目标机械重复、避免不必要迁移。必须区分兼容性微型测试、普通内核认证、最终独立审计与数学命题审核。
-- 下一轮CP449：先核查原生产、CP448局部递归和probe真实日志；复用CP447成果、推进有效直方图/剪枝和局部语义最终连接；不扩题，不为新标准重做现有工作。简报两线百分比，更新本文件。
+- 下一轮CP450：核查原生产最新精确数量、CP449实际审核，冻结合格结果；推进合法直方图/剪枝及受限归纳，连接367系数；保持新验收规范、不重复微型测试、不重启主线。每轮汇报双线百分比，简单更新本文件。
