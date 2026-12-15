@@ -1,0 +1,265 @@
+name: CP502 final optimized proof assembly
+on:
+  push:
+    branches:
+      - optimization/cp502-final-assembly
+permissions:
+  contents: read
+  actions: read
+jobs:
+  final:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LEAN_NUM_THREADS: "1"
+      SHARD: "0"
+      SECTOR_SHARD: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restore exact CP475 source and only dependency-safe certified objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Quantum4242/path-uniform-mixing-classification
+          mkdir -p /tmp/cp502
+          fetch() {
+            local id="$1" run="$2" name="$3" dest="$4" pin="$5"
+            gh api "repos/$repo/actions/artifacts/$id" > /tmp/cp502/artifact-$id.json
+            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' /tmp/cp502/artifact-$id.json >/dev/null
+            for i in 1 2 3 4 5; do
+              if gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part" &&
+                 echo "$pin  $dest.part" | sha256sum --check --strict; then
+                mv "$dest.part" "$dest"; return 0
+              fi
+              rm -f "$dest.part"; sleep "$((3*i))"
+            done
+            return 1
+          }
+          fetch 16864128774 49512190827 cp475-formal-source-candidate /tmp/cp502/source.zip 6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156
+          fetch 16865805727 49512190827 cp475-formal-integration-evidence /tmp/cp502/formal.zip 427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7
+          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp502/original.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16858788396 49463944926 cp421-fresh-49463944926-1-slice34 /tmp/cp502/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
+          fetch 16855693937 49492364315 cp461-integration-evidence /tmp/cp502/shared.zip b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089
+          fetch 16866187898 49515644526 cp477-formal-cases-shard-0 /tmp/cp502/case0.zip 65d7631edb288f51ab019eef57ac81435aabae81a82a6e077821b36f7ad98077
+          fetch 16866863715 49515644526 cp477-formal-cases-shard-1 /tmp/cp502/case1.zip c67372cc2b897ecb7db5fd273f499d8517a9d59574aed3595c3ac6b2d6ae646e
+          fetch 16866018869 49515644526 cp477-formal-cases-shard-2 /tmp/cp502/case2.zip 36cb31ae2cdded55c28fb6750fefda9d376ac35f4477309238a1fff2f0524d11
+          fetch 16865809713 49515644526 cp477-formal-cases-shard-3 /tmp/cp502/case3.zip a83284a06beb976efc19becf5d880790700ba227bcafd8fdc03ea69a5beb8d45
+          fetch 16867422024 49516843056 cp478-pilot-downstream-evidence /tmp/cp502/pilot.zip 95033aa8478a5c7cb74a8497dfa9d171f6ce79d3d7268d8d54ff86f6eccb7b29
+          fetch 16874225947 49521545391 cp479-sector-shard-2-slice5 /tmp/cp502/sector2.zip 8712b7d5062e47b3622207dedaa0a312ec4cc46952a0bcfb5359dc84564aaca0
+          fetch 16872499262 49521545391 cp479-sector-shard-3-slice5 /tmp/cp502/sector3.zip 70fb5025615ecc67fd2f7715ce2aafb2e3ce18e4965ffc256fe23bf754b0234a
+          fetch 16872624821 49530391835 cp484-q70-pair-evidence /tmp/cp502/cross70.zip 457b15e65a54e285882653a7d9de09c0ce0139a535821efb157b71abd5aefb53
+          fetch 16871749652 49530764951 cp484b-cross-evidence /tmp/cp502/cross5.zip bc7ad2e418261ff5672bfa47e94bd0336fdd79abdbd46eaf4d8d461f0df69f34
+          fetch 16875942820 49534227654 cp485-cross-evidence /tmp/cp502/cross3.zip df114b240a8c563e5abd38726ea4c207c4e98ebee509b3d4d294bf4100439c64
+          fetch 16873211933 49521545391 cp479-sector-shard-4-slice4 /tmp/cp502/sector4.zip 4099f003905dcf67565d667f073b19eadb1bf077c4ab50c43c4a26eb9df3e491
+          fetch 16872449413 49521545391 cp479-sector-shard-6-slice4 /tmp/cp502/sector6.zip 4ceb7657fc4374a60d0a8f1243a57abcbf5b92b905a90ebf79547d4036107019
+          fetch 16872143842 49521545391 cp479-sector-shard-5-slice4 /tmp/cp502/sector5.zip 9d3bd2bfdc556433e7ce7ce6ca524a47ec19048c085883cd4c9e849499a47b82
+          fetch 16871732608 49521545391 cp479-sector-shard-7-slice3 /tmp/cp502/sector7.zip 5bd1f33cc29aa7c7b97a1407af09fbe0253e9138ddfb33ce78c0bd8ede5d2850
+          fetch 16879938190 49521545391 cp479-sector-shard-0-slice9 /tmp/cp502/sector0.zip d4671dbe3dc8261fcb69b1068b478e821ee05ad034d7de3ec4d82a222d3fd38b
+          fetch 16892256397 49534122520 cp485-sector-shard-1-slice32 /tmp/cp502/sector1.zip 9cc8dffffc498a45c5f609358f313b68b86478b690f00392a1711c5e47249a10
+          fetch 16878445388 49536870908 cp486-cross-evidence /tmp/cp502/cross2.zip 6537d19c27a6e5befa96a30d0bd966ba8e25adfe64dd72dbc6341ab2f023c6c4
+          fetch 16890318765 49563352030 cp492-original-final-49563352030-1 /tmp/cp502/final.zip 54bc34995fb070f185453f8d53264b9912ea46ba5552c55ccbf543702f89b74b
+          python3 -m py_compile verification/optimization/cp486_cross.py verification/optimization/cp479_sector.py verification/optimization/cp477_cases.py verification/optimization/cp478_pilot_downstream.py
+          python3 verification/optimization/cp477_cases.py /tmp/cp502 formal-workspace /tmp/cp502/evidence restore "$SHARD"
+          python3 verification/optimization/cp478_pilot_downstream.py /tmp/cp502 formal-workspace /tmp/cp502/evidence restore
+          python3 verification/optimization/cp479_sector.py /tmp/cp502 formal-workspace /tmp/cp502/evidence restore "$SECTOR_SHARD"
+      - name: Merge all eight frozen sectors, eleven cross objects, and thirty-nine exact original objects
+        run: |
+          set -euo pipefail
+          cat > /tmp/cp502/assemble.py <<'PY'
+          import collections,hashlib,json,os,re,subprocess,sys,zipfile
+          from pathlib import Path
+          d=Path('/tmp/cp502'); w=Path('formal-workspace').resolve(); e=d/'evidence'; lib=e/'build'/'PathUAM'
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          def digest(p): return hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          def read(p): return json.loads(p.read_text())
+          def zj(z,n): return json.loads(z.read(n))
+          def save(n,obj):
+              p=e/n; t=p.with_suffix('.tmp'); t.write_text(json.dumps(obj,indent=2,sort_keys=True)+'\n');t.replace(p)
+          def audit(raw,expected):
+              rows=re.findall(r"'([^']+)' (?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",raw)
+              got=sorted(n for n,_ in rows)
+              assert got==sorted(expected),(len(got),len(expected))
+              assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in rows)
+              assert 'sorryAx' not in raw and 'declaration uses' not in raw
+              return got
+          src={p.stem:p for p in (w/'PathUAM').glob('*.lean')}
+          deps={n:set(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(),re.M)) for n,p in src.items()}
+          targets=collections.defaultdict(list)
+          for l in (w/'audit-targets.txt').read_text().splitlines():
+              if l.strip(): n,t=l.split();targets[n].append(t)
+          assert len(src)==1237 and sum(map(len,targets.values()))==10317
+          inv=read(w/'verification/original-inventory.json')
+          assert len(inv['module_targets'])==8552 and set(inv['module_targets'])<=set(t for a in targets.values() for t in a)
+          root_targets=re.findall(r'^#print axioms (\S+)[ \t]*$',(w/'PathUAM.lean').read_text(),re.M)
+          assert len(root_targets)==len(set(root_targets))==10344 and set(inv['root_targets'])<=set(root_targets)
+          planned=['PathEvenFiniteGapQ140Pair','PathGridFiniteEvenCases3Late','PathGridFiniteEvenDispatch','PathEvenDispatch','PathClassification']
+          def verify_known(known):
+              assert all(digest(lib/(n+'.olean'))==h for n,h in known.items())
+              assert all(deps[n]<=known.keys() for n in known)
+              assert set(p.stem for p in lib.glob('*.olean'))==set(known)
+          def restore():
+              m=read(e/'cp479-restore.json')
+              manifest=digest(w/'SHA256SUMS');assert m['source_manifest_sha256']==manifest
+              known=dict(m['known_olean_sha256']); assert len(known)==417
+              verify_known(known)
+              provenance={n:'CP479 verified base' for n in known}
+              def obj(z,n,v,folder):
+                  assert n not in known and v['accepted'] and v['exit']==0 and v['audited']==v['expected']==len(targets[n])
+                  assert digest(src[n])==v['source_sha256']
+                  assert audit(z.read(n+'.log').decode(),targets[n])==v['accepted_targets']
+                  b=z.read(folder+'/'+n+'.olean');assert sha(b)==v['olean_sha256'] and len(b)==v['olean_bytes']
+                  assert zj(z,n+'.metrics.json')==v['metrics'] and v['metrics']['exit']==0
+                  (lib/(n+'.olean')).write_bytes(b);known[n]=v['olean_sha256']
+              for i in range(8):
+                  with zipfile.ZipFile(d/f'sector{i}.zip') as z:
+                      rep=zj(z,'cp479-restore.json');s=zj(z,'cp479-state.json')
+                      assert rep['shard']==i and rep['known_olean_sha256']==m['known_olean_sha256'] and rep['all_shards']==m['all_shards']
+                      assert rep['source_manifest_sha256']==manifest and s['manifest_sha256']==sha(z.read('cp479-restore.json'))
+                      assert set(s['results'])==set(rep['planned'])==set(m['all_shards'][i])
+                      for n in rep['planned']:
+                          assert deps[n]<=known.keys()
+                          obj(z,n,s['results'][n],'accepted');provenance[n]=f'CP479/485 sector {i}'
+              assert len(known)==1182
+              for file,pre in [('cross70.zip','cp484'),('cross5.zip','cp484b'),('cross3.zip','cp485'),('cross2.zip','cp486')]:
+                  with zipfile.ZipFile(d/file) as z:
+                      rep=zj(z,pre+'-restore.json');rs=zj(z,pre+'-results.json')
+                      assert rep['source_manifest_sha256']==manifest
+                      assert all(known[k]==h for k,h in rep['ancestors'].items())
+                      assert set(rs)==set(rep['planned'])
+                      for n,v in rs.items():
+                          assert deps[n]<=known.keys()
+                          obj(z,n,v,'cross-accepted');provenance[n]=pre
+              assert len(known)==1193 and set(src)-known.keys()==set(planned)|set(m['unaffected_waiting'])
+              verify_known(known)
+              p='original-workspace/'
+              with zipfile.ZipFile(d/'final.zip') as z:
+                  L=zj(z,p+'audit/certification-ledger.json');S=zj(z,p+'fresh-certification/state.json')
+                  assert sha(z.read(p+'audit/certification-ledger.json'))=='0fbc1fddf13f66562b5afead6e4a57b5ea1ccd5f299a25c66cf085ba10c5a5a9'
+                  assert L['complete'] and L['sources_unchanged'] and (L['module_count'],L['module_target_count'],L['root_target_count'])==(1209,9957,9984)
+                  assert S['status']==L['modules'] and S['identity']['sources']==L['source_sha256']
+                  waiting=set(m['unaffected_waiting']); assert len(waiting)==39
+                  repaired={'PathEvenOriginCount','PathEvenPatternCount'}
+                  assert repaired<=waiting and not any(deps[n]&repaired for n in known)
+                  patch={}
+                  for n in sorted(repaired):
+                      rel='PathUAM/'+n+'.lean';b=z.read(p+rel)
+                      assert sha(b)==L['source_sha256'][rel]
+                      assert set(re.findall(r'^import PathUAM\.(\w+)\s*$',b.decode(),re.M))==deps[n]
+                      patch[rel]={'before':digest(src[n]),'after':sha(b)}
+                      src[n].write_bytes(b)
+                  old=(w/'SHA256SUMS').read_text()
+                  (e/'cp502-old-source-SHA256SUMS').write_text(old)
+                  lines=[]
+                  for line in old.splitlines():
+                      h,raw=line.split(None,1);rel=raw.removeprefix('*').removeprefix('./')
+                      if rel in patch:
+                          assert h==patch[rel]['before']
+                          line=line.replace(h,patch[rel]['after'],1);h=patch[rel]['after']
+                      assert digest(w/rel)==h,rel
+                      lines.append(line)
+                  (w/'SHA256SUMS').write_text('\n'.join(lines)+'\n')
+                  while waiting:
+                      ready=sorted(n for n in waiting if deps[n]<=known.keys());assert ready
+                      for n in ready:
+                          v=S['status'][n];rel='PathUAM/'+n+'.lean';objpath='fresh-certification/build/PathUAM/'+n+'.olean'
+                          assert v['status']=='passed' and v['exit']==0 and not v['rejected']
+                          assert digest(src[n])==v['source_sha256']==L['source_sha256'][rel]
+                          assert all(known[x]==S['files']['fresh-certification/build/PathUAM/'+x+'.olean'] for x in deps[n])
+                          assert audit(z.read(p+'audit/'+n+'.raw.txt').decode(),targets[n])==v['accepted_targets']
+                          b=z.read(p+objpath);assert sha(b)==S['files'][objpath]
+                          (lib/(n+'.olean')).write_bytes(b);known[n]=sha(b);provenance[n]='CP492 original exact dependency object reuse'
+                      waiting-=set(ready)
+              verify_known(known)
+              assert len(known)==1232 and set(src)-known.keys()==set(planned) and sum(len(targets[n]) for n in known)==10308
+              save('cp502-restored.json',{'old_manifest_sha256':manifest,'source_manifest_sha256':digest(w/'SHA256SUMS'),'patches':patch,'known':known,'provenance':provenance,'planned':planned,'module_targets':10308})
+              print('CP502 exact merge: 1232/1237 modules, 10308/10317 targets, 39 original exact reuses; no new Lean compilation',flush=True)
+          def finish():
+              rep=read(e/'cp502-restored.json');known=rep['known']
+              assert digest(w/'SHA256SUMS')==rep['source_manifest_sha256'];verify_known(known)
+              assert rep['planned']==planned
+              env=os.environ.copy();env['LEAN_PATH']=str(lib.parent)+os.pathsep+env.get('LEAN_PATH','')
+              ver=subprocess.check_output(['lean','--version'],cwd=w,env=env,text=True)
+              assert re.search(r'4\.36\.0,.*611c117b',ver);(e/'version.txt').write_text(ver)
+              results={}
+              measure=Path('verification/optimization/cp462_measure.py').resolve()
+              for n in planned:
+                  assert n not in known and deps[n]<=known.keys()
+                  dest=lib/(n+'.olean');raw=e/(n+'.log')
+                  with raw.open('w') as log:
+                      rc=subprocess.run([sys.executable,str(measure),str(e/(n+'.metrics.json')),'--','lean','-j1','--root='+str(w),'-o',str(dest),str(src[n])],cwd=w,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=1800).returncode
+                  assert rc==0,(n,rc,raw.read_text()[-4000:])
+                  got=audit(raw.read_text(),targets[n]);known[n]=digest(dest)
+                  results[n]={'accepted':True,'exit':0,'accepted_targets':got,'source_sha256':digest(src[n]),'olean_sha256':known[n],'metrics':read(e/(n+'.metrics.json'))}
+                  save('cp502-cross-results.json',results)
+                  print('CP502 CROSS',n,len(got),'passed',flush=True)
+              verify_known(known)
+              assert set(known)==set(src) and sum(len(targets[n]) for n in known)==10317
+              save('cp502-module-ledger.json',{'known':known,'source_manifest_sha256':digest(w/'SHA256SUMS'),'module_count':1237,'module_target_count':10317,'original_module_targets':8552,'root_pending':True})
+              print('CP502 ALL MODULES 1237/1237; 10317/10317',flush=True)
+          def root():
+              ledger=read(e/'cp502-module-ledger.json')
+              assert ledger['source_manifest_sha256']==digest(w/'SHA256SUMS')
+              verify_known(ledger['known'])
+              env=os.environ.copy();env['LEAN_PATH']=str(lib.parent)+os.pathsep+env.get('LEAN_PATH','')
+              raw=e/'PathUAM.root.log';dest=lib.parent/'PathUAM.olean'
+              with raw.open('w') as log:
+                  rc=subprocess.run(['lean','-j1','--root='+str(w),'-o',str(dest),str(w/'PathUAM.lean')],cwd=w,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=3600).returncode
+              assert rc==0,(rc,raw.read_text()[-4000:])
+              audit(raw.read_text(),root_targets)
+              for line in (w/'SHA256SUMS').read_text().splitlines():
+                  h,n=line.split(None,1); assert digest(w/n.removeprefix('*').removeprefix('./'))==h
+              verify_known(ledger['known'])
+              ledger.update(root_pending=False,root_target_count=10344,original_root_targets=8579,root_olean_sha256=digest(dest),sources_unchanged=True)
+              save('cp502-final-ledger.json',ledger)
+              print('CP502 OPTIMIZED ROOT PASSED 10344/10344; original name projection retained',flush=True)
+          {'restore':restore,'finish':finish,'root':root}[sys.argv[1]]()
+          PY
+          python3 /tmp/cp502/assemble.py restore
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: formal-workspace
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Compile only the five remaining dependency-ordered aggregates
+        run: |
+          set -euo pipefail
+          cd formal-workspace
+          lake env bash -c 'cd ..; python3 /tmp/cp502/assemble.py finish'
+      - name: Persist merged module evidence before root certification
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp502-optimized-pre-root
+          path: |
+            /tmp/cp502/evidence/
+            formal-workspace/PathUAM/
+            formal-workspace/PathUAM.lean
+            formal-workspace/SHA256SUMS
+            formal-workspace/audit-targets.txt
+            formal-workspace/lean-toolchain
+            formal-workspace/lakefile.toml
+            formal-workspace/lake-manifest.json
+            formal-workspace/verification/original-inventory.json
+          if-no-files-found: error
+      - name: Certify optimized root and full original name projection
+        run: |
+          set -euo pipefail
+          cd formal-workspace
+          lake env bash -c 'cd ..; python3 /tmp/cp502/assemble.py root'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp502-optimized-root-evidence
+          path: |
+            /tmp/cp502/evidence/cp502-*.json
+            /tmp/cp502/evidence/*.log
+            /tmp/cp502/evidence/*.metrics.json
+            /tmp/cp502/evidence/version.txt
+            /tmp/cp502/evidence/build/PathUAM.olean
+          if-no-files-found: warn
