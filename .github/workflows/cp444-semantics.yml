@@ -1,4 +1,4 @@
-name: CP444 semantic support normalization
+name: CP445 concrete transition witnesses and semantic rank induction
 on:
   push:
     branches:
@@ -20,20 +20,20 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp444
+          mkdir -p /tmp/cp445
           fetch() {
             local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
-            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp444/artifacts.json
-            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp444/artifacts.json)
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp445/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp445/artifacts.json)
             [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
             if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
             gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
             echo "$sha  $dest" | sha256sum --check --strict
           }
-          fetch 49466506915 16845725191 /tmp/cp444/source.zip cp433-clean-frozen-source-candidate
-          fetch 49463944926 16847672709 /tmp/cp444/checkpoint.zip cp421-fresh-49463944926-1-slice9 145d7168c5160e5229fbff07960ba3925008d587d2a059b8fd7eab63a2f30322
-          unzip -q /tmp/cp444/source.zip -d /tmp/cp444/source
-          w=$(find /tmp/cp444/source -type d -name cp433-clean-source)
+          fetch 49466506915 16845725191 /tmp/cp445/source.zip cp433-clean-frozen-source-candidate
+          fetch 49463944926 16847672709 /tmp/cp445/checkpoint.zip cp421-fresh-49463944926-1-slice9 145d7168c5160e5229fbff07960ba3925008d587d2a059b8fd7eab63a2f30322
+          unzip -q /tmp/cp445/source.zip -d /tmp/cp445/source
+          w=$(find /tmp/cp445/source -type d -name cp433-clean-source)
           test -n "$w"
           mv "$w" prototype-workspace
           (cd prototype-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
@@ -43,29 +43,37 @@ jobs:
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
           w=Path('prototype-workspace')
-          count=restore(w,Path('/tmp/cp444/checkpoint.zip'),'145d7168c5160e5229fbff07960ba3925008d587d2a059b8fd7eab63a2f30322','49367255841-1')
-          print('CP444 RESTORED',count,flush=True)
+          count=restore(w,Path('/tmp/cp445/checkpoint.zip'),'145d7168c5160e5229fbff07960ba3925008d587d2a059b8fd7eab63a2f30322','49367255841-1')
+          print('CP445 RESTORED',count,flush=True)
           assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
           PY
-          fetch 49472554476 16848221312 /tmp/cp444/bridge.zip cp443-histogram-evidence a20ddce61b0531de6e557f1e1059f0e073ef4df66031e23428b148350de95d2d
-          unzip -q /tmp/cp444/bridge.zip -d /tmp/cp444/bridge
+          fetch 49473009557 16846594526 /tmp/cp445/support.zip cp444-support-evidence 4b26bedb376d8a8ac69eb63ee0230031a8bbfe6afb5182a7cfc2d7898ea19c8a
+          fetch 49472554476 16847288761 /tmp/cp445/arithmetic.zip cp443-concrete-checker-evidence 4d154c79eb08331ebb56214a7beb9cee23ee92f8b493d6a3748d9fb17e6cbe9f
+          fetch 49471947256 16847287966 /tmp/cp445/dag.zip cp442-compact-dag-evidence fe24247ccb75749dbdc527e2ebd4754830d14973b3b9f1a097316738dae96b07
+          for a in support arithmetic dag; do unzip -q "/tmp/cp445/$a.zip" -d "/tmp/cp445/$a"; done
           mkdir -p prototype-workspace/prototype-build
           python3 - <<'PY'
           from pathlib import Path
           import re,shutil
-          d=Path('/tmp/cp444/bridge')
-          for log,names in [('prune.log',{'CP442Prune.read_outside_integer'}),('histogram.log',{'CP443Histogram.compressed_counts','CP443Histogram.read_eval_counts','CP443Histogram.read_eval_key','CP443Histogram.read_eval_key_zero'})]:
-              ps=list(d.rglob(log));assert len(ps)==1
-              s=ps[0].read_text()
-              found=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
-              assert {n for n,_ in found}==names and len(found)==len(names)
-              assert 'sorryAx' not in s and 'error:' not in s
-              assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
-          for name in ('CP437Bridge.olean','CP438Polynomial.olean','CP442Prune.olean','CP443Histogram.olean'):
-              ps=list(d.rglob(name));assert len(ps)==1 and ps[0].stat().st_size>0
-              shutil.copy2(ps[0],Path('prototype-workspace/prototype-build')/name)
+          for group,logs,modules in [
+            ('support', [('support.log',{'CP444Support.'+n for n in ('supported_mono','supported_transfer','lower_le_add','read_bound','read_congr_positive','read_sparse')})], ['CP437Bridge','CP438Polynomial','CP442Prune','CP443Histogram','CP444Support']),
+            ('arithmetic',[('checker.log',{'CP443Coeff.'+n for n in ('eval_add','eval_scale','eval_affine','eval_zero','eval_eq','eval_rhs','local_sound')}),('data.log',{'CP443Data.checked_chunk'+str(i) for i in range(26)})],['CP443Coeff','CP443Data'])]:
+              d=Path('/tmp/cp445')/group
+              for log,names in logs:
+                  ps=list(d.rglob(log));assert len(ps)==1
+                  s=ps[0].read_text()
+                  found=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+                  assert {n for n,_ in found}==names and len(found)==len(names)
+                  assert 'sorryAx' not in s and 'error:' not in s
+                  assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
+              for name in modules:
+                  ps=list(d.rglob(name+'.olean'));assert len(ps)==1 and ps[0].stat().st_size>0
+                  shutil.copy2(ps[0],Path('prototype-workspace/prototype-build')/ps[0].name)
           PY
-          cp verification/optimization/CP444Support.lean prototype-workspace/
+          cp verification/optimization/CP445State.lean verification/optimization/CP445Rank.lean prototype-workspace/
+          d=$(find /tmp/cp445/dag -name dag.json)
+          test -n "$d"
+          python3 verification/optimization/cp445_emit_meta.py "$d" prototype-workspace/CP445Meta.lean
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: prototype-workspace
@@ -75,31 +83,47 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Audit only new support-normalization and sparse-read lemmas
+      - name: Audit new semantic lemmas and structural witness chunks
         working-directory: prototype-workspace
         run: |
           set -euo pipefail
-          lake env lean --version | tee /tmp/cp444/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp444/version.txt
+          lake env lean --version | tee /tmp/cp445/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp445/version.txt
           export LEAN_PATH="$PWD/fresh-certification/build:$PWD/prototype-build:${LEAN_PATH:-}"
-          lake env lean -j1 -o "$PWD/prototype-build/CP444Support.olean" CP444Support.lean | tee /tmp/cp444/support.log
+          set +e
+          lake env lean -j1 -o "$PWD/prototype-build/CP445State.olean" CP445State.lean > /tmp/cp445/state.log 2>&1
+          a=$?
+          lake env lean -j1 -o "$PWD/prototype-build/CP445Rank.olean" CP445Rank.lean > /tmp/cp445/rank.log 2>&1
+          b=$?
+          c=1
+          if test "$a" -eq 0; then
+            lake env lean -j1 -o "$PWD/prototype-build/CP445Meta.olean" CP445Meta.lean > /tmp/cp445/meta.log 2>&1
+            c=$?
+          fi
+          set -e
+          cat /tmp/cp445/state.log /tmp/cp445/rank.log
+          if test -f /tmp/cp445/meta.log; then cat /tmp/cp445/meta.log; fi
+          test "$a" -eq 0 && test "$b" -eq 0 && test "$c" -eq 0
           python3 - <<'PY'
           import re
           from pathlib import Path
-          s=Path('/tmp/cp444/support.log').read_text()
+          s='\n'.join(Path('/tmp/cp445/'+p).read_text() for p in ('state.log','rank.log','meta.log'))
           names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
-          expected={'CP444Support.'+n for n in ('supported_mono','supported_transfer','lower_le_add','read_bound','read_congr_positive','read_sparse')}
+          expected={'CP445State.'+n for n in ('bins_supported','same_sound','tail_supported','shifted_supported')}|{'CP445Rank.'+n for n in ('semRhs_eval','semRhs_congr','checked_lower','sound_prefix')}|{'CP445Meta.checked_chunk'+str(i) for i in range(26)}
           assert {n for n,_ in names}==expected and len(names)==len(expected)
           assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in names)
           assert 'sorryAx' not in s
-          print('CP444 semantic support normalization audit passed')
+          print('CP445 state witness and rank audit passed; semantic step and prune connection pending')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp444-support-evidence
+          name: cp445-state-rank-evidence
           path: |
-            /tmp/cp444/support.log
-            /tmp/cp444/version.txt
+            /tmp/cp445/state.log
+            /tmp/cp445/rank.log
+            /tmp/cp445/meta.log
+            /tmp/cp445/version.txt
+            prototype-workspace/CP445Meta.lean
             prototype-workspace/prototype-build/
           if-no-files-found: warn
