@@ -1,4 +1,4 @@
-name: CP442 parallel coefficient simplification
+name: CP443 parallel histogram bridge and concrete polynomial checker
 on:
   push:
     branches:
@@ -20,20 +20,20 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp442
+          mkdir -p /tmp/cp443
           fetch() {
             local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
-            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp442/artifacts.json
-            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp442/artifacts.json)
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp443/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp443/artifacts.json)
             [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
             if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
             gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
             echo "$sha  $dest" | sha256sum --check --strict
           }
-          fetch 49466506915 16845725191 /tmp/cp442/source.zip cp433-clean-frozen-source-candidate
-          fetch 49463944926 16845829058 /tmp/cp442/checkpoint.zip cp421-fresh-49463944926-1-slice8 321cebee0f002d6b748684487dd92bf1551205bbf6c67e0d9c5239e73c54aae0
-          unzip -q /tmp/cp442/source.zip -d /tmp/cp442/source
-          w=$(find /tmp/cp442/source -type d -name cp433-clean-source)
+          fetch 49466506915 16845725191 /tmp/cp443/source.zip cp433-clean-frozen-source-candidate
+          fetch 49463944926 16845829058 /tmp/cp443/checkpoint.zip cp421-fresh-49463944926-1-slice8 321cebee0f002d6b748684487dd92bf1551205bbf6c67e0d9c5239e73c54aae0
+          unzip -q /tmp/cp443/source.zip -d /tmp/cp443/source
+          w=$(find /tmp/cp443/source -type d -name cp433-clean-source)
           test -n "$w"
           mv "$w" prototype-workspace
           (cd prototype-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
@@ -43,11 +43,29 @@ jobs:
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
           w=Path('prototype-workspace')
-          count=restore(w,Path('/tmp/cp442/checkpoint.zip'),'321cebee0f002d6b748684487dd92bf1551205bbf6c67e0d9c5239e73c54aae0','49367255841-1')
-          print('CP442 RESTORED',count,flush=True)
+          count=restore(w,Path('/tmp/cp443/checkpoint.zip'),'321cebee0f002d6b748684487dd92bf1551205bbf6c67e0d9c5239e73c54aae0','49367255841-1')
+          print('CP443 RESTORED',count,flush=True)
           assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
           PY
-          cp verification/optimization/CP437Bridge.lean verification/optimization/CP438Polynomial.lean verification/optimization/CP442Prune.lean prototype-workspace/
+          fetch 49471947256 16847162939 /tmp/cp443/bridge.zip cp442-symbolic-equivalence-evidence 3922167db2b73101ef1831aace68deb4c916b36f364948096802e09c46118dd7
+          unzip -q /tmp/cp443/bridge.zip -d /tmp/cp443/bridge
+          mkdir -p prototype-workspace/prototype-build
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,shutil
+          d=Path('/tmp/cp443/bridge')
+          for log,names in [('prerequisite.log',{'CP437Bridge.step_exact','CP437Bridge.zero_move','CP437Bridge.nonzero_move','CP437Bridge.move_to_zero'}),('polynomial.log',{'CP438Polynomial.transfer_compressed','CP438Polynomial.eval_count','CP438Polynomial.read_eval'})]:
+              ps=list(d.rglob(log));assert len(ps)==1
+              s=ps[0].read_text()
+              found=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+              assert {n for n,_ in found}==names and len(found)==len(names)
+              assert 'sorryAx' not in s and 'error:' not in s
+              assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
+          for name in ('CP437Bridge.olean','CP438Polynomial.olean'):
+              ps=list(d.rglob(name));assert len(ps)==1 and ps[0].stat().st_size>0
+              shutil.copy2(ps[0],Path('prototype-workspace/prototype-build')/name)
+          PY
+          cp verification/optimization/CP442Prune.lean verification/optimization/CP443Histogram.lean prototype-workspace/
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: prototype-workspace
@@ -57,111 +75,109 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Audit full symbolic evaluation bridge using frozen project prerequisites
+      - name: Audit only new histogram and pruning lemmas
         working-directory: prototype-workspace
         run: |
           set -euo pipefail
-          lake env lean --version | tee /tmp/cp442/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp442/version.txt
-          mkdir -p "$PWD/prototype-build"
+          lake env lean --version | tee /tmp/cp443/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp443/version.txt
           export LEAN_PATH="$PWD/fresh-certification/build:$PWD/prototype-build:${LEAN_PATH:-}"
-          lake env printenv LEAN_PATH
-          lake env lean -j1 -o "$PWD/prototype-build/CP437Bridge.olean" CP437Bridge.lean | tee /tmp/cp442/prerequisite.log
-          test -s "$PWD/prototype-build/CP437Bridge.olean"
-          set +e
-          lake env lean -j1 -o "$PWD/prototype-build/CP438Polynomial.olean" CP438Polynomial.lean > /tmp/cp442/polynomial.log 2>&1
-          a=$?
-          lake env lean -j1 -o "$PWD/prototype-build/CP442Prune.olean" CP442Prune.lean > /tmp/cp442/prune.log 2>&1
-          b=$?
-          set -e
-          cat /tmp/cp442/polynomial.log /tmp/cp442/prune.log
-          test "$a" -eq 0 && test "$b" -eq 0
+          lake env lean -j1 -o "$PWD/prototype-build/CP442Prune.olean" CP442Prune.lean | tee /tmp/cp443/prune.log
+          lake env lean -j1 -o "$PWD/prototype-build/CP443Histogram.olean" CP443Histogram.lean | tee /tmp/cp443/histogram.log
           python3 - <<'PY'
           import re
           from pathlib import Path
-          s='\n'.join(Path('/tmp/cp442/'+p).read_text() for p in ('polynomial.log','prune.log'))
+          s='\n'.join(Path('/tmp/cp443/'+p).read_text() for p in ('prune.log','histogram.log'))
           names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
-          expected={'CP438Polynomial.transfer_compressed','CP438Polynomial.eval_count','CP438Polynomial.read_eval','CP442Prune.read_outside_integer'}
+          expected={'CP442Prune.read_outside_integer','CP443Histogram.compressed_counts','CP443Histogram.read_eval_counts','CP443Histogram.read_eval_key','CP443Histogram.read_eval_key_zero'}
           assert {n for n,_ in names}==expected and len(names)==len(expected)
           assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in names)
           assert 'sorryAx' not in s
-          print('CP442 full unpruned symbolic recurrence kernel audit passed')
+          print('CP443 histogram and pruning audit passed')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp442-symbolic-equivalence-evidence
+          name: cp443-histogram-evidence
           path: |
-            /tmp/cp442/prerequisite.log
-            /tmp/cp442/polynomial.log
-            /tmp/cp442/prune.log
-            /tmp/cp442/version.txt
+            /tmp/cp443/prune.log
+            /tmp/cp443/histogram.log
+            /tmp/cp443/version.txt
             prototype-workspace/prototype-build/
           if-no-files-found: warn
-  compact-dag:
+  concrete-checker:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Fetch source and generate compact DAG data
+      - name: Consume prior immutable data and generate concrete Lean rows
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/cp442-dag
+          mkdir -p /tmp/cp443-data
           repo=Quantum4242/path-uniform-mixing-classification
-          gh api "repos/$repo/actions/runs/49466506915/artifacts?per_page=100" > /tmp/cp442-dag/artifacts.json
-          sha=$(jq -er '.artifacts[]|select(.id==16845725191 and .name=="cp433-clean-frozen-source-candidate" and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp442-dag/artifacts.json)
-          [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
-          gh api "repos/$repo/actions/artifacts/16845725191/zip" > /tmp/cp442-dag/source.zip
-          echo "$sha  /tmp/cp442-dag/source.zip" | sha256sum --check --strict
-          unzip -q /tmp/cp442-dag/source.zip -d /tmp/cp442-dag/source
-          w=$(find /tmp/cp442-dag/source -type d -name cp433-clean-source)
-          test -n "$w"
+          fetch() {
+            local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp443-data/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp443-data/artifacts.json)
+            [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+            if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
+            gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
+            echo "$sha  $dest" | sha256sum --check --strict
+          }
+          fetch 49466506915 16845725191 /tmp/cp443-data/source.zip cp433-clean-frozen-source-candidate
+          fetch 49471947256 16847287966 /tmp/cp443-data/dag.zip cp442-compact-dag-evidence fe24247ccb75749dbdc527e2ebd4754830d14973b3b9f1a097316738dae96b07
+          unzip -q /tmp/cp443-data/source.zip -d /tmp/cp443-data/source
+          unzip -q /tmp/cp443-data/dag.zip -d /tmp/cp443-data/dag
+          w=$(find /tmp/cp443-data/source -type d -name cp433-clean-source)
+          d=$(find /tmp/cp443-data/dag -name dag.json)
+          test -n "$w" && test -n "$d"
           (cd "$w" && sha256sum --check --strict SHA256SUMS >/dev/null)
-          python3 verification/optimization/cp442_dag.py "$w" /tmp/cp442-dag/polynomial.json /tmp/cp442-dag/dag.json
-          mkdir -p dag-workspace
-          cp "$w"/{lean-toolchain,lake-manifest.json,lakefile.toml} dag-workspace/
-          cp verification/optimization/CP437Generic.lean verification/optimization/CP442DAG.lean dag-workspace/
+          mkdir -p checker-workspace
+          cp "$w"/{lean-toolchain,lake-manifest.json,lakefile.toml} checker-workspace/
+          cp verification/optimization/CP443Coeff.lean checker-workspace/
+          python3 verification/optimization/cp443_emit_data.py "$d" checker-workspace/CP443Data.lean
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
-          lake-package-directory: dag-workspace
+          lake-package-directory: checker-workspace
           auto-config: "false"
           build: "false"
           test: "false"
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Audit finite indexed checker soundness
-        working-directory: dag-workspace
+      - name: Kernel audit coefficient-list checker and 817 local rows
+        working-directory: checker-workspace
         run: |
           set -euo pipefail
-          lake env lean --version | tee /tmp/cp442-dag/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp442-dag/version.txt
+          lake env lean --version | tee /tmp/cp443-data/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp443-data/version.txt
           mkdir -p "$PWD/prototype-build"
           export LEAN_PATH="$PWD/prototype-build:${LEAN_PATH:-}"
-          lake env lean -j1 -o "$PWD/prototype-build/CP437Generic.olean" CP437Generic.lean
-          lake env lean -j1 -o "$PWD/prototype-build/CP442DAG.olean" CP442DAG.lean | tee /tmp/cp442-dag/checker.log
+          lake env lean -j1 -o "$PWD/prototype-build/CP443Coeff.olean" CP443Coeff.lean | tee /tmp/cp443-data/checker.log
+          lake env lean -j1 -o "$PWD/prototype-build/CP443Data.olean" CP443Data.lean | tee /tmp/cp443-data/data.log
           python3 - <<'PY'
           import re
           from pathlib import Path
-          s=Path('/tmp/cp442-dag/checker.log').read_text()
+          s='\n'.join(Path('/tmp/cp443-data/'+p).read_text() for p in ('checker.log','data.log'))
           names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
-          assert {n for n,_ in names}=={'CP442DAG.sound'}
+          expected={'CP443Coeff.'+n for n in ('eval_add','eval_scale','eval_affine','eval_zero','eval_eq','eval_rhs','local_sound')}|{'CP443Data.checked_chunk'+str(i) for i in range(26)}
+          assert {n for n,_ in names}==expected and len(names)==len(expected)
           assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in names)
           assert 'sorryAx' not in s
-          print('CP442 finite DAG checker soundness audited')
+          print('CP443 all 817 concrete local polynomial rows audited; semantic bridge pending')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp442-compact-dag-evidence
+          name: cp443-concrete-checker-evidence
           path: |
-            /tmp/cp442-dag/dag.json
-            /tmp/cp442-dag/polynomial.json
-            /tmp/cp442-dag/checker.log
-            /tmp/cp442-dag/version.txt
-            dag-workspace/prototype-build/
+            /tmp/cp443-data/checker.log
+            /tmp/cp443-data/data.log
+            /tmp/cp443-data/version.txt
+            checker-workspace/CP443Data.lean
+            checker-workspace/prototype-build/
           if-no-files-found: warn
