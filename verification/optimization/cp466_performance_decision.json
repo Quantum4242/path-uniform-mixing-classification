@@ -1,0 +1,70 @@
+{
+  "status": "all three samples certified; freeze both sparse implementations; no promotion to production",
+  "scope": "q130_b1 row_certificate and basis_certificate, not column_certificate or full Cases",
+  "baseline": {
+    "run": 49497315681,
+    "artifact": 16857529147,
+    "sha256": "4564c0a4441a31883ae36d9f4fc41bcc795962c8feccd180490a2073c3d61ca3",
+    "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+    "dense": {
+      "wall_seconds": 53.682402165999974,
+      "cpu_seconds": 53.66,
+      "rss_kib": 9955712,
+      "olean_bytes": 18264,
+      "accepted": 2
+    },
+    "sparse": {
+      "wall_seconds": 29.60558365199995,
+      "cpu_seconds": 28.94,
+      "rss_kib": 5859668,
+      "olean_bytes": 749592,
+      "accepted": 7
+    }
+  },
+  "compact": {
+    "run": 49498775591,
+    "job": 152383575322,
+    "artifact": 16859327282,
+    "sha256": "de8b6d6bdb3025dd0e7bf42044760ebd3d944a04869a5e50e2ef6635d527dc11",
+    "cpu_model": "AMD EPYC 7763 64-Core Processor",
+    "wall_seconds": 31.972636773999994,
+    "cpu_seconds": 31.79,
+    "rss_kib": 5866980,
+    "olean_bytes": 638616,
+    "olean_sha256": "de1bcaffdd90b3a755fd65be34c152d3db017e7849b22e4f326e811bd623c394",
+    "accepted": 7
+  },
+  "verification": {
+    "zip_sha256_verified": true,
+    "compact_olean_sha256_verified": true,
+    "exact_seven_theorem_headers_match": true,
+    "only_changes_after_namespace_normalization": "two support definition representations; all proof bodies unchanged",
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "decision": {
+    "storage_reduction_relative_sparse": 0.1480485384048923,
+    "storage_increase_relative_dense": 620352,
+    "compact_vs_sparse_timing_causal_claim": false,
+    "promote": false,
+    "reason": "Mixed objective tradeoff and different physical CPU models; no controlled evidence of comprehensive benefit; preserve candidates without modifying frozen production or integrated source.",
+    "next": "prioritize ready downstream modules and final independent acceptance; no further Cases experiment unless a concrete bottleneck and bounded useful hypothesis justify it."
+  },
+  "production": {
+    "last_verified_slice": 33,
+    "modules": 970,
+    "targets": 9478,
+    "verified_files": 2911,
+    "artifact": 16859380872,
+    "sha256": "8131b4c316dd96c24ff89f63baf40b65487c8282ddbdea2c151db383fb54f13e"
+  },
+  "integration": {
+    "frozen_modules": 52,
+    "ready_downstream": 0,
+    "blocked_downstream": 44,
+    "missing_external_direct_dependencies": 56
+  }
+}
