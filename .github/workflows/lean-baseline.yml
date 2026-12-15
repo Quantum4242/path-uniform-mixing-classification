@@ -1,4 +1,4 @@
-name: CP489 final two-module proof repair and root audit
+name: CP490 last pattern-count module and root certification
 on:
   push:
     branches:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Recover 1207 audited original objects and apply exact proof repair
+      - name: Recover 1208 audited objects and apply exact pattern-count repair
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -41,7 +41,7 @@ jobs:
             return 1
           }
           fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp476-original/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16881112143 49542404692 cp488-original-final-49542404692-1 /tmp/cp476-original/failure.zip 05a08949210b7d1908a895f47c59fd425f4ad947ce207eb84c9f05bc8f9e3746
+          fetch 16882917300 49546349240 cp489-original-final-49546349240-1 /tmp/cp476-original/failure.zip e1fef3088b26ef815c63845a9932491be467fe59b099f132e158fe9d032f76c1
           python3 - <<'PY'
           import sys
           from pathlib import Path
@@ -54,7 +54,7 @@ jobs:
           w.rename(Path('original-workspace'))
           PY
           (cd original-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
-          python3 verification/original-resume/cp489_recover.py original-workspace /tmp/cp476-original/failure.zip
+          python3 verification/original-resume/cp490_recover.py original-workspace /tmp/cp476-original/failure.zip
           (cd original-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
       - name: Checkout pinned independent CP359 ledger checker
         uses: actions/checkout@v4
@@ -85,8 +85,8 @@ jobs:
           grep -E '4\.36\.0,.*611c117b' ../lean-ci-evidence/cp476-lean-version.txt
           lscpu > ../lean-ci-evidence/cp476-cpu.txt
           free -b > ../lean-ci-evidence/cp476-memory.txt
-      - name: Fresh kernel certification slice 55
-        id: fresh55
+      - name: Fresh kernel certification slice 61
+        id: fresh61
         working-directory: original-workspace
         shell: bash
         run: |
@@ -97,17 +97,17 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh55.outputs.checkpoint == 'true'
+        if: steps.fresh61.outputs.checkpoint == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice55
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice61
           path: |
             original-workspace/fresh-certification/
             original-workspace/audit/
@@ -115,8 +115,8 @@ jobs:
           include-hidden-files: true
           compression-level: 1
 
-      - name: Fresh kernel certification slice 56
-        id: fresh56
+      - name: Fresh kernel certification slice 62
+        id: fresh62
         working-directory: original-workspace
         shell: bash
         run: |
@@ -127,17 +127,17 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh56.outputs.checkpoint == 'true'
+        if: steps.fresh62.outputs.checkpoint == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice56
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice62
           path: |
             original-workspace/fresh-certification/
             original-workspace/audit/
@@ -145,8 +145,8 @@ jobs:
           include-hidden-files: true
           compression-level: 1
 
-      - name: Fresh kernel certification slice 57
-        id: fresh57
+      - name: Fresh kernel certification slice 63
+        id: fresh63
         working-directory: original-workspace
         shell: bash
         run: |
@@ -157,17 +157,17 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh57.outputs.checkpoint == 'true'
+        if: steps.fresh63.outputs.checkpoint == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice57
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice63
           path: |
             original-workspace/fresh-certification/
             original-workspace/audit/
@@ -175,8 +175,8 @@ jobs:
           include-hidden-files: true
           compression-level: 1
 
-      - name: Fresh kernel certification slice 58
-        id: fresh58
+      - name: Fresh kernel certification slice 64
+        id: fresh64
         working-directory: original-workspace
         shell: bash
         run: |
@@ -187,17 +187,17 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh58.outputs.checkpoint == 'true'
+        if: steps.fresh64.outputs.checkpoint == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice58
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice64
           path: |
             original-workspace/fresh-certification/
             original-workspace/audit/
@@ -205,8 +205,8 @@ jobs:
           include-hidden-files: true
           compression-level: 1
 
-      - name: Fresh kernel certification slice 59
-        id: fresh59
+      - name: Fresh kernel certification slice 65
+        id: fresh65
         working-directory: original-workspace
         shell: bash
         run: |
@@ -217,17 +217,17 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh59.outputs.checkpoint == 'true'
+        if: steps.fresh65.outputs.checkpoint == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice59
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice65
           path: |
             original-workspace/fresh-certification/
             original-workspace/audit/
@@ -235,8 +235,8 @@ jobs:
           include-hidden-files: true
           compression-level: 1
 
-      - name: Fresh kernel certification slice 60
-        id: fresh60
+      - name: Fresh kernel certification slice 66
+        id: fresh66
         working-directory: original-workspace
         shell: bash
         run: |
@@ -247,17 +247,17 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh60.outputs.checkpoint == 'true'
+        if: steps.fresh66.outputs.checkpoint == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice60
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice66
           path: |
             original-workspace/fresh-certification/
             original-workspace/audit/
@@ -280,12 +280,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cp489-original-final-${{ github.run_id }}-${{ github.run_attempt }}
+          name: cp490-original-final-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             original-workspace/audit/
             original-workspace/fresh-certification/
             original-workspace/PathUAM/PathEvenOriginCount.lean
+            original-workspace/PathUAM/PathEvenPatternCount.lean
             original-workspace/SHA256SUMS
             original-workspace/PathUAM.lean
             original-workspace/audit-targets.txt
