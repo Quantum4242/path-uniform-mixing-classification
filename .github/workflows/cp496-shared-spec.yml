@@ -1,4 +1,4 @@
-name: CP496 shared independent specification bridge
+name: CP497 fix independent bridge import resolution
 on:
   push:
     branches: [verification/cp493-independent-final]
@@ -113,8 +113,10 @@ jobs:
           cp CP496Spec.lean CP496Solution.lean ../solution-evidence/
           lake env lean --version | tee ../solution-evidence/version.txt
           grep -E '4\.36\.0,.*611c117b' ../solution-evidence/version.txt
-          lake env lean -o CP496Spec.olean CP496Spec.lean
-          lake env bash -c 'export LEAN_PATH="$PWD:$PWD/fresh-certification/build${LEAN_PATH:+:$LEAN_PATH}"; lean -o CP496Solution.olean CP496Solution.lean' 2>&1 | tee ../solution-evidence/bridge.log
+          mkdir -p /tmp/cp497-spec
+          lake env lean -o /tmp/cp497-spec/CP496Spec.olean CP496Spec.lean
+          test -f fresh-certification/build/PathUAM/PathClassification.olean
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:/tmp/cp497-spec${LEAN_PATH:+:$LEAN_PATH}"; lean -o /tmp/cp497-spec/CP496Solution.olean CP496Solution.lean' 2>&1 | tee ../solution-evidence/bridge.log
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -123,12 +125,12 @@ jobs:
           assert {n for n,_ in matches}=={'classification','grid_classification','manuscript_grid'} and len(matches)==3
           assert all(set(a.split(', '))<= {'propext','Classical.choice','Quot.sound'} for _,a in matches)
           PY
-          lake env bash -c 'export LEAN_PATH="$PWD:$PWD/fresh-certification/build${LEAN_PATH:+:$LEAN_PATH}"; leanexport CP496Solution -- CP494Statement.classification CP494Statement.grid_classification CP494Statement.manuscript_grid' > ../solution-evidence/solution.ndjson
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:/tmp/cp497-spec${LEAN_PATH:+:$LEAN_PATH}"; leanexport CP496Solution -- CP494Statement.classification CP494Statement.grid_classification CP494Statement.manuscript_grid' > ../solution-evidence/solution.ndjson
           (cd ../solution-evidence && sha256sum solution.ndjson > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp496-solution
+          name: cp497-solution
           path: solution-evidence/
           if-no-files-found: error
   compare:
@@ -155,7 +157,7 @@ jobs:
           JSON
       - uses: actions/download-artifact@v4
         with:
-          name: cp496-solution
+          name: cp497-solution
           path: judge/solution
       - name: Check corrected proof export
         working-directory: judge
@@ -187,10 +189,10 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/time -v lake comparator --config evidence/comparator.json --challenge-from-export challenge/challenge.ndjson --solution-from-export solution/solution.ndjson --paranoid 2>&1 | tee evidence/comparator.log
-          echo 'CP496 PARANOID COMPARATOR EXIT 0' | tee -a evidence/comparator.log
+          echo 'CP497 PARANOID COMPARATOR EXIT 0' | tee -a evidence/comparator.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp496-judge-evidence
+          name: cp497-judge-evidence
           path: judge/evidence/
           if-no-files-found: error
