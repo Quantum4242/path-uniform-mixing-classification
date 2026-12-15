@@ -1,0 +1,105 @@
+name: CP446 independent merge semantics and arithmetic readout
+on:
+  push:
+    branches:
+      - optimization/cp446-merge-readout
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve frozen source and already certified prerequisite checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Quantum4242/path-uniform-mixing-classification
+          mkdir -p /tmp/cp446
+          fetch() {
+            local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp446/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp446/artifacts.json)
+            [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+            if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
+            gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
+            echo "$sha  $dest" | sha256sum --check --strict
+          }
+          fetch 49466506915 16845725191 /tmp/cp446/source.zip cp433-clean-frozen-source-candidate
+          fetch 49463944926 16846304870 /tmp/cp446/checkpoint.zip cp421-fresh-49463944926-1-slice10 a1fc9459c814709b4e1faa3f6fb614f7299438b8e37e4d7a7bb71389a76aa788
+          unzip -q /tmp/cp446/source.zip -d /tmp/cp446/source
+          w=$(find /tmp/cp446/source -type d -name cp433-clean-source)
+          test -n "$w"
+          mv "$w" prototype-workspace
+          (cd prototype-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'verification/optimization')
+          from cp434 import restore
+          w=Path('prototype-workspace')
+          count=restore(w,Path('/tmp/cp446/checkpoint.zip'),'a1fc9459c814709b4e1faa3f6fb614f7299438b8e37e4d7a7bb71389a76aa788','49367255841-1')
+          print('CP446 RESTORED',count,flush=True)
+          assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
+          PY
+          fetch 49472554476 16847288761 /tmp/cp446/arithmetic.zip cp443-concrete-checker-evidence 4d154c79eb08331ebb56214a7beb9cee23ee92f8b493d6a3748d9fb17e6cbe9f
+          unzip -q /tmp/cp446/arithmetic.zip -d /tmp/cp446/arithmetic
+          mkdir -p prototype-workspace/prototype-build
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,shutil
+          d=Path('/tmp/cp446/arithmetic')
+          for log,names in [('checker.log',{'CP443Coeff.'+n for n in ('eval_add','eval_scale','eval_affine','eval_zero','eval_eq','eval_rhs','local_sound')}),('data.log',{'CP443Data.checked_chunk'+str(i) for i in range(26)})]:
+              ps=list(d.rglob(log));assert len(ps)==1
+              s=ps[0].read_text()
+              found=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+              assert {n for n,_ in found}==names and len(found)==len(names)
+              assert 'sorryAx' not in s and 'error:' not in s
+              assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
+          for name in ('CP443Coeff.olean','CP443Data.olean'):
+              ps=list(d.rglob(name));assert len(ps)==1 and ps[0].stat().st_size>0
+              shutil.copy2(ps[0],Path('prototype-workspace/prototype-build')/name)
+          PY
+          cp verification/optimization/CP446Merge.lean prototype-workspace/
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: prototype-workspace
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Audit only new merge and arithmetic readout lemmas
+        working-directory: prototype-workspace
+        run: |
+          set -euo pipefail
+          lake env lean --version | tee /tmp/cp446/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp446/version.txt
+          export LEAN_PATH="$PWD/fresh-certification/build:$PWD/prototype-build:${LEAN_PATH:-}"
+          lake env lean -j1 -o "$PWD/prototype-build/CP446Merge.olean" CP446Merge.lean | tee /tmp/cp446/merge.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('/tmp/cp446/merge.log').read_text()
+          names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
+          expected={'CP446Merge.'+n for n in ('fold_bucket','total_by_bucket','bucket_affine','merge_sound')}|{'CP446Readout.chunk_sound','CP446Readout.arithmetic_all'}
+          assert {n for n,_ in names}==expected and len(names)==len(expected)
+          assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in names)
+          assert 'sorryAx' not in s
+          print('CP446 merge and arithmetic readout audit passed')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp446-merge-evidence
+          path: |
+            /tmp/cp446/merge.log
+            /tmp/cp446/version.txt
+            prototype-workspace/prototype-build/
+          if-no-files-found: warn
