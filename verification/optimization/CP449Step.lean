@@ -31,7 +31,10 @@ theorem nonpruned (n : ℕ) (metadata : ℕ → Meta) (i : ℕ) (row : Row)
   | nil =>
     have hc' := hc
     have hw' : (metadata i).state.word = [] := hw
-    simp only [checkMeta, if_neg hp, hw', Bool.and_eq_true] at hc'
+    simp only [checkMeta] at hc'
+    rw [if_neg hp] at hc'
+    rw [hw'] at hc'
+    simp only [Bool.and_eq_true] at hc'
     have hconst : row.constant = if s.r=0 then 1 else 0 := by
       have hh : decide (row.constant=if s.r=0 then 1 else 0) = true := by tauto
       exact of_decide_eq_true hh
@@ -44,7 +47,10 @@ theorem nonpruned (n : ℕ) (metadata : ℕ → Meta) (i : ℕ) (row : Row)
   | cons d ds =>
     have hc' := hc
     have hw' : (metadata i).state.word = d :: ds := hw
-    simp only [checkMeta, if_neg hp, hw', Bool.and_eq_true] at hc'
+    simp only [checkMeta] at hc'
+    rw [if_neg hp] at hc'
+    rw [hw'] at hc'
+    simp only [Bool.and_eq_true] at hc'
     have hconst : row.constant=0 := by
       have hh : decide (row.constant=0)=true := by tauto
       exact of_decide_eq_true hh
