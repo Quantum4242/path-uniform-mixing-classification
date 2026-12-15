@@ -1,4 +1,4 @@
-# PathUAM 最新交接 — CP457（2026-12-15）
+# PathUAM 最新交接 — CP458（2026-12-15）
  
 用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
@@ -100,3 +100,8 @@
 - CP456重试run 49487045077/job 152344220188 已实际完成冻结源和检查点恢复步骤、Lean环境配置，当前 {"status":"in_progress","conclusion":null,"step":["Audit repaired support and original same-name module replacements"],"artifacts":[]}。在途日志查询仍返回BlobNotFound，暂无新增合格olean或逐模块结果，不推算、不中断、不重发。生产状态 {"status":"in_progress","step":["Fresh kernel certification slice 24"],"latest":{"id":16853133809,"name":"cp421-fresh-49463944926-1-slice23","digest":"sha256:851e02a09d9dd17410dc34f4be857c40a35ba9bd446b55daa23cacf5fe41981e"}}；精确已核实下限852/1209=70.47%。
 - 本轮本地读取CP433固定源码zip（实际SHA256核对 e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab）全部1210个Lean源码（1209模块+根）及9957模块审计目标，计算26个同名Coeff替换的真实反向依赖闭包：71文件含根（26替换+45下游含根），拓扑批次精确[26,26,9,5,1,1,1,1,1]，其中111项原模块审计目标需在增量集成重新核验，根9984目标及完整原始账本另行保留。归档可复现计算脚本verification/optimization/cp457_integration_plan.py，commit 759729ec38972ec7cd2e4e18c578e674cf5d2746，使用[skip ci]，不重复触发CP456。图分析仅用于增量集成规划，不代替完整clean build，不复用受影响原下游olean作为化简验收。原certify.py只发现PathUAM目录源码，未来集成共享CP模块需明确纳入构建图及审计目标，不得仅复制缓存。
 - CP458先回收CP456重试完整结果，冻结合格的全局定理和扇区，若有实际错误集中修复；优先367项原系数和26同名公开接口认证，不启动未经证据许可的替换整合。化简仍为367/367独立数值、817/817算术/结构/最小维数、1289/1289边、576/576根、2/2统一系数接口、端到端0/367、同名模块0/26、正式集成0/26。严格遵守原冻结8552、独立账本、七轮论文审核及Lean官方最终独立验收，不扩题、不重启生产。
+
+## CP458 化简优先：实际回收859模块及历史共享源码（2026-12-15）
+- 本轮已实际下载生产slice24 artifact 16852894326，zip SHA256 e16d14e0b8bfb5a7e9ef2c90cffaeb13a986ee1bc2dc100846a37cb0f59111ba，本地使用CP433固定源码zip核验全部身份sources摘要、固定verifier SHA256、Lean版本与lineage、2578份实际输出文件摘要与state.files逐项一致、859个状态均passed/exit0、859个olean与状态一致、依赖闭包、每模块原始审计目标及公理报告均匹配，仅三标准公理。真实859/1209=71.05%，新增7；9282/9957模块审计目标=93.22%；26/26原始Base均已认证，后续可直接使用该检查点，不等待Base。未重新运行Lean，不将检查点核验计作新增证明。生产实时 {"status":"in_progress","step":["Fresh kernel certification slice 25"],"latest":{"id":16852894326,"name":"cp421-fresh-49463944926-1-slice24","digest":"sha256:e16d14e0b8bfb5a7e9ef2c90cffaeb13a986ee1bc2dc100846a37cb0f59111ba"}}；不重启、不改原8552。
+- CP456重试run 49487045077/job 152344220188 实时 {"status":"in_progress","conclusion":null,"step":["Audit repaired support and original same-name module replacements"],"artifacts":[]}；在途日志此前404 BlobNotFound。未见实际新增Lean认证，保持已冻结成果；不重复触发。若任务此刻完成，下一轮立即回收实际日志与artifact。
+- 为最终clean build查共享源，确认CP446Merge.lean仅存在曾审核通过的独立历史分支，回收原run 49473929961固定head 9450f5c42e988abe297ff206832e0d4af82b9790的源码（blob c58a69a4e806fdc0ad4ca469c56138cb8788b482），恢复到当前化简分支，研究commit 6c261ec4bf48acb514ad9004247930cc1f96a6a8 [skip ci]，不修改已认证证明、不触发重复审核。其余共享源码完整依赖清单查询超过工具调用上限，尚未完成，不声称完整集成包；CP443Data/CP445Meta/CP453RootData仍须用固定DAG及生成器重建并比对。无新增数学证明。端到端仍0/367、同名0/26、正式集成0/26（按已回收证据）。CP459继续优先回收CP456实际结果，冻结通过者；只修真实阻塞，利用slice24的26个已认证Base继续未认证扇区。最终独立账本、七轮论文审核及官方独立验收保持。
