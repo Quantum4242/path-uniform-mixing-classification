@@ -7,6 +7,8 @@ import collections, hashlib, importlib.util, json, os, re, shutil, subprocess, s
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 old, opt, evidence=map(lambda s:Path(s).resolve(),sys.argv[1:4])
+preflight='--preflight' in sys.argv[4:]
+assert sys.argv[4:] in ([],['--preflight'])
 state=json.loads((old/'fresh-certification/state.json').read_text())
 sources={p.stem:p for p in (opt/'PathUAM').glob('*.lean')}
 orig={p.stem:p for p in (old/'PathUAM').glob('*.lean')}
@@ -15,7 +17,7 @@ finger=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 imports=lambda p:set(re.findall(r'^import PathUAM\.(\w+)\s*$',p.read_text(encoding='utf-8-sig'),re.M))
 deps={n:imports(p) for n,p in sources.items()}
 assert all(d<=sources.keys() for d in deps.values())
-changed={n for n,p in orig.items() if fingerprint(p)!=finger(sources[n])}
+changed={n for n,p in orig.items() if finger(p)!=finger(sources[n])}
 shared=set(sources)-set(orig)
 assert len(changed)==26 and len(shared)==26
 assert all(re.fullmatch(r'PathEvenFiniteGapQ\d+B[01]Coeff',n) for n in changed)
@@ -31,15 +33,28 @@ for line in (opt/'audit-targets.txt').read_text().splitlines():
 assert len(expected)==1235 and sum(map(len,expected.values()))==10173
 spec=importlib.util.spec_from_file_location('verifier',old/'verification/certify.py')
 verifier=importlib.util.module_from_spec(spec);spec.loader.exec_module(verifier)
+seed=set(state['status'])-affected
+assert seed<=set(orig)-changed
+assert all(deps[n]<=seed for n in seed)
+assert not (seed&affected)
+for n in sorted(seed):
+    assert finger(orig[n])==finger(sources[n])==state['status'][n]['source_sha256']
+    assert (old/'fresh-certification/build/PathUAM'/(n+'.olean')).is_file()
+known=set(seed)
+remaining=shared|affected
+while True:
+    ready={n for n in remaining if deps[n]<=known}
+    if not ready:break
+    known|=ready
+    remaining-=ready
+assert shared|changed<=known
+print('CP461 PREFLIGHT',json.dumps({'seed':len(seed),'shared':len(shared),'replacement':len(changed),'ready_closure':len(known-seed),'blocked_downstream':len(remaining)}),flush=True)
+if preflight:raise SystemExit(0)
 version=subprocess.check_output(['lean','--version'],text=True)
 assert re.search(r'4\.36\.0,.*611c117b',version)
 evidence.mkdir(parents=True,exist_ok=True)
 build=evidence/'integration-build'
 (build/'PathUAM').mkdir(parents=True)
-seed=set(state['status'])-affected
-assert seed<=set(orig)-changed
-assert all(deps[n]<=seed for n in seed)
-assert not (seed&affected)
 for n in sorted(seed):
     assert finger(orig[n])==finger(sources[n])==state['status'][n]['source_sha256']
     src=old/'fresh-certification/build/PathUAM'/(n+'.olean')
@@ -58,7 +73,7 @@ def audit(n):
     raw=evidence/(n+'.raw.txt')
     try:
         with raw.open('w') as f:
-            code=subprocess.run(['lean','-j1','-o',str(dest),str(sources[n])],cwd=opt,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=600).returncode
+            code=subprocess.run(['lean','-j1','--root='+str(opt),'-o',str(dest),str(sources[n])],cwd=opt,env=env,stdout=f,stderr=subprocess.STDOUT,timeout=600).returncode
     except subprocess.TimeoutExpired:code=124
     log=raw.read_text(errors='replace')
     names,bad=verifier.audit(log.splitlines())
