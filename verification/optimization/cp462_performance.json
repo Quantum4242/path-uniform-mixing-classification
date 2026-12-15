@@ -1,0 +1,81 @@
+{
+  "status": "Observed artifact storage and wall intervals; not a controlled performance comparison",
+  "lean": "4.36.0 / 611c117b",
+  "original": {
+    "run": 49463944926,
+    "artifact": 16855949475,
+    "sha256": "e28851d170d1d1407722c7343631696f1f263955cdc71dd60d66f47a3407c80f",
+    "modules": 931,
+    "total_modules": 1209,
+    "accepted_targets": 9403,
+    "total_targets": 9957,
+    "output_files_verified": 2794,
+    "olean_bytes": 551685168,
+    "groups": [
+      {
+        "name": "PathEvenFiniteCasesNQNBN",
+        "modules": 12,
+        "bytes": 209715376
+      },
+      {
+        "name": "PathEvenFiniteCasesN",
+        "modules": 3,
+        "bytes": 51729600
+      },
+      {
+        "name": "PathEvenFiniteGapQNBNBase",
+        "modules": 26,
+        "bytes": 41283720
+      },
+      {
+        "name": "PathEvenLocalRowsN",
+        "modules": 102,
+        "bytes": 34330952
+      },
+      {
+        "name": "PathEvenFiniteCyclotomic",
+        "modules": 1,
+        "bytes": 14897656
+      },
+      {
+        "name": "PathEvenFiniteGapQNBNPosBlockN",
+        "modules": 149,
+        "bytes": 11812304
+      },
+      {
+        "name": "PathEvenFiniteGapQNBNCoverRowsN",
+        "modules": 329,
+        "bytes": 10807408
+      }
+    ]
+  },
+  "optimized": {
+    "run": 49492364315,
+    "job": 152361896705,
+    "artifact": 16855693937,
+    "sha256": "b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089",
+    "source_artifact": 16855406749,
+    "source_sha256": "743704ae5016416b9adb0e2b6534c7f16b8fcd353e3220fee6addaf6e271f8de",
+    "seed_modules": 923,
+    "shared_modules": 26,
+    "replacement_modules": 26,
+    "accepted_targets": 242,
+    "shared_olean_bytes": 20654144,
+    "replacement_olean_bytes": 3118304,
+    "wall_interval_start": "2026-12-15T07:57:05.1773278Z",
+    "wall_interval_end": "2026-12-15T08:04:23.9165551Z",
+    "wall_seconds": 438.7392273,
+    "parallelism": 2,
+    "peak_rss_kib": null,
+    "cpu_seconds": null,
+    "downstream_ready": 0,
+    "downstream_blocked": 44,
+    "missing_external_direct_dependencies": 56
+  },
+  "constraints": [
+    "Do not compare whole original partial cache size to optimized replacement-only size.",
+    "Do not infer original versus optimized speedup from unmatched measurements.",
+    "Preserve all 52 integration results; only resume dependency-ready downstream work after exact source, audit, dependency and olean digest verification.",
+    "Use measured resource data during required compilation; no extra proof runs solely to collect timings."
+  ]
+}
