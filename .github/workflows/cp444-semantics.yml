@@ -1,0 +1,105 @@
+name: CP444 semantic support normalization
+on:
+  push:
+    branches:
+      - optimization/cp444-state-semantics
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve frozen source and already certified prerequisite checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Quantum4242/path-uniform-mixing-classification
+          mkdir -p /tmp/cp444
+          fetch() {
+            local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp444/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp444/artifacts.json)
+            [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+            if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
+            gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
+            echo "$sha  $dest" | sha256sum --check --strict
+          }
+          fetch 49466506915 16845725191 /tmp/cp444/source.zip cp433-clean-frozen-source-candidate
+          fetch 49463944926 16847672709 /tmp/cp444/checkpoint.zip cp421-fresh-49463944926-1-slice9 145d7168c5160e5229fbff07960ba3925008d587d2a059b8fd7eab63a2f30322
+          unzip -q /tmp/cp444/source.zip -d /tmp/cp444/source
+          w=$(find /tmp/cp444/source -type d -name cp433-clean-source)
+          test -n "$w"
+          mv "$w" prototype-workspace
+          (cd prototype-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
+          python3 - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'verification/optimization')
+          from cp434 import restore
+          w=Path('prototype-workspace')
+          count=restore(w,Path('/tmp/cp444/checkpoint.zip'),'145d7168c5160e5229fbff07960ba3925008d587d2a059b8fd7eab63a2f30322','49367255841-1')
+          print('CP444 RESTORED',count,flush=True)
+          assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
+          PY
+          fetch 49472554476 16848221312 /tmp/cp444/bridge.zip cp443-histogram-evidence a20ddce61b0531de6e557f1e1059f0e073ef4df66031e23428b148350de95d2d
+          unzip -q /tmp/cp444/bridge.zip -d /tmp/cp444/bridge
+          mkdir -p prototype-workspace/prototype-build
+          python3 - <<'PY'
+          from pathlib import Path
+          import re,shutil
+          d=Path('/tmp/cp444/bridge')
+          for log,names in [('prune.log',{'CP442Prune.read_outside_integer'}),('histogram.log',{'CP443Histogram.compressed_counts','CP443Histogram.read_eval_counts','CP443Histogram.read_eval_key','CP443Histogram.read_eval_key_zero'})]:
+              ps=list(d.rglob(log));assert len(ps)==1
+              s=ps[0].read_text()
+              found=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+              assert {n for n,_ in found}==names and len(found)==len(names)
+              assert 'sorryAx' not in s and 'error:' not in s
+              assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
+          for name in ('CP437Bridge.olean','CP438Polynomial.olean','CP442Prune.olean','CP443Histogram.olean'):
+              ps=list(d.rglob(name));assert len(ps)==1 and ps[0].stat().st_size>0
+              shutil.copy2(ps[0],Path('prototype-workspace/prototype-build')/name)
+          PY
+          cp verification/optimization/CP444Support.lean prototype-workspace/
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: prototype-workspace
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Audit only new support-normalization and sparse-read lemmas
+        working-directory: prototype-workspace
+        run: |
+          set -euo pipefail
+          lake env lean --version | tee /tmp/cp444/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp444/version.txt
+          export LEAN_PATH="$PWD/fresh-certification/build:$PWD/prototype-build:${LEAN_PATH:-}"
+          lake env lean -j1 -o "$PWD/prototype-build/CP444Support.olean" CP444Support.lean | tee /tmp/cp444/support.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('/tmp/cp444/support.log').read_text()
+          names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
+          expected={'CP444Support.'+n for n in ('supported_mono','supported_transfer','lower_le_add','read_bound','read_congr_positive','read_sparse')}
+          assert {n for n,_ in names}==expected and len(names)==len(expected)
+          assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in names)
+          assert 'sorryAx' not in s
+          print('CP444 semantic support normalization audit passed')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp444-support-evidence
+          path: |
+            /tmp/cp444/support.log
+            /tmp/cp444/version.txt
+            prototype-workspace/prototype-build/
+          if-no-files-found: warn
