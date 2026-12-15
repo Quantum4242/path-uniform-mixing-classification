@@ -1,0 +1,40 @@
+{
+  "status": "exact integer sparse prototype tested on frozen source; no new Lean proof or performance claim",
+  "source_sha256": "e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab",
+  "sectors": 26,
+  "matrix_entries": 69584,
+  "nonzero_entries": 5313,
+  "dense_row_products": 774608,
+  "dense_basis_products": 165992,
+  "sparse_row_products": 8723,
+  "sparse_basis_products": 6144,
+  "scope": "row_certificate, scale_ne_zero, basis_certificate numeric identities; not column_certificate or whole Cases runtime",
+  "q130_b1": {
+    "dimensions": [
+      96,
+      32,
+      24,
+      8
+    ],
+    "matrix_entries": 5568,
+    "nonzero_entries": 578,
+    "dense_row_products": 73728,
+    "dense_basis_products": 18432,
+    "sparse_row_products": 1259,
+    "sparse_basis_products": 964
+  },
+  "production": {
+    "artifact": 16857027369,
+    "sha256": "8f8365ba0b8db927d459224115f76c6a8f1e866caf29827fa601e5b490df63ce",
+    "modules": 953,
+    "targets": 9447,
+    "verified_files": 2860,
+    "olean_bytes": 552377008
+  },
+  "integration": {
+    "frozen_modules": 52,
+    "ready_downstream": 0,
+    "blocked_downstream": 44,
+    "missing_external": 56
+  }
+}
