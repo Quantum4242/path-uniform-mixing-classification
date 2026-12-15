@@ -1,0 +1,18 @@
+{
+  "status": "exact executed independent Python replay; operation counts, not Lean time",
+  "source_sha256": "e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab",
+  "sectors": 26,
+  "columns": 504,
+  "old_visits": 967395,
+  "old_comparisons": 1885726,
+  "new_visits": 157311,
+  "new_comparisons": 265558,
+  "q130_b1": {
+    "old_visits": 241033,
+    "old_comparisons": 472176,
+    "new_visits": 36134,
+    "new_comparisons": 62378
+  },
+  "method": "CP469 reverse insertion (skip zero inputs) vs right fold merge of shifted sorted quotient terms plus sparse original column and LHS; both final coefficient lists zero",
+  "limitations": "Counts omit recursion, list allocation, imports, and polynomial bridge proof cost. No Lean certification for merge."
+}

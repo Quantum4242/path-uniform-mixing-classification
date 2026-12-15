@@ -1,4 +1,4 @@
-name: CP470 repaired and reusable integer normalization
+name: CP471 isolated library path repair and reusable integer normalization
 on:
   push:
     branches:
@@ -61,7 +61,8 @@ jobs:
         working-directory: benchmark-workspace
         run: |
           set -euo pipefail
-          export LEAN_PATH="$PWD:$PWD/fresh-certification/build:${LEAN_PATH:-}"
+          mkdir -p /tmp/cp470/lib
+          export LEAN_PATH="$PWD/fresh-certification/build:/tmp/cp470/lib:${LEAN_PATH:-}"
           lake env lean --version | tee /tmp/cp470/evidence/version.txt
           grep -E '4\.36\.0,.*611c117b' /tmp/cp470/evidence/version.txt
           lscpu > /tmp/cp470/evidence/cpu.txt
@@ -69,13 +70,13 @@ jobs:
           for mode in Core Sector; do
             cp "/tmp/cp470/evidence/CP470$mode.lean" "CP470$mode.lean"
             set +e
-            timeout 600s lake env python3 ../verification/optimization/cp462_measure.py "/tmp/cp470/evidence/$mode.metrics.json" -- lean -j1 -o "CP470$mode.olean" "CP470$mode.lean" > "/tmp/cp470/evidence/$mode.log" 2>&1
+            timeout 600s lake env python3 ../verification/optimization/cp462_measure.py "/tmp/cp470/evidence/$mode.metrics.json" -- lean -j1 -o "/tmp/cp470/lib/CP470$mode.olean" "CP470$mode.lean" > "/tmp/cp470/evidence/$mode.log" 2>&1
             status=$?
             set -e
             echo "$status" > "/tmp/cp470/evidence/$mode.exit"
             cat "/tmp/cp470/evidence/$mode.log"
             if [ "$status" != 0 ]; then break; fi
-            cp "CP470$mode.olean" "/tmp/cp470/evidence/"
+            cp "/tmp/cp470/lib/CP470$mode.olean" "/tmp/cp470/evidence/"
           done
           python3 - <<'PY'
           import hashlib,json,re
