@@ -1,0 +1,77 @@
+{
+  "status": "CP475 actual four-module evidence locally verified; fifteen formal Cases ready, not yet certified",
+  "artifacts": {
+    "source": [
+      16864128774,
+      49512190827,
+      "cp475-formal-source-candidate",
+      "6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156"
+    ],
+    "formal": [
+      16865805727,
+      49512190827,
+      "cp475-formal-integration-evidence",
+      "427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7"
+    ],
+    "original": [
+      16845725191,
+      49466506915,
+      "cp433-clean-frozen-source-candidate",
+      "e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab"
+    ],
+    "seed": [
+      16858788396,
+      49463944926,
+      "cp421-fresh-49463944926-1-slice34",
+      "340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe"
+    ]
+  },
+  "shards": [
+    [
+      "PathEvenFiniteCases3Q130B1",
+      "PathEvenFiniteCases3",
+      "PathEvenFiniteCases3Q112B1",
+      "PathEvenFiniteCases2Q100B1"
+    ],
+    [
+      "PathEvenFiniteCases3Q140B0",
+      "PathEvenFiniteCases2Q110B1",
+      "PathEvenFiniteCases2Q98B0"
+    ],
+    [
+      "PathEvenFiniteCases3Q140B1",
+      "PathEvenFiniteCases2Q110B0",
+      "PathEvenFiniteCases2Q100B0",
+      "PathEvenFiniteCases2"
+    ],
+    [
+      "PathEvenFiniteCases1",
+      "PathEvenFiniteCases3Q130B0",
+      "PathEvenFiniteCases2Q98B1",
+      "PathEvenFiniteCases2Q80B1"
+    ]
+  ],
+  "estimated_load_weights": [
+    274.134390815,
+    250.930392416,
+    270.056132596,
+    269.729514141
+  ],
+  "weight_method": "Prior isolated column wall seconds plus twice original .olean megabytes; heuristic only, not predicted seconds.",
+  "verified_CP475": {
+    "seed": 350,
+    "modules": 4,
+    "targets": 99,
+    "wall_seconds": 43.442912264,
+    "cpu_seconds": 43.36,
+    "olean_bytes": 18278472
+  },
+  "formal_cases": {
+    "modules": 15,
+    "targets": 264,
+    "sectors": 22
+  },
+  "source_modules": 1237,
+  "module_targets": 10317,
+  "root_targets": 10344
+}

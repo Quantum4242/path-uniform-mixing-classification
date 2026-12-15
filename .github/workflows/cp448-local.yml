@@ -1,4 +1,4 @@
-name: CP475 formal source assembly and minimal dependency integration
+name: CP477 formal Cases four-shard certification
 on:
   push:
     branches:
@@ -7,22 +7,32 @@ permissions:
   contents: read
   actions: read
 jobs:
-  integrate:
+  cases:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      LEAN_NUM_THREADS: "1"
+      SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Recover pinned successful proof artifacts and assemble exact candidate
+      - name: Restore exact CP475 source and only dependency-safe certified objects
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp475
+          mkdir -p /tmp/cp477
           fetch() {
-            local id="$1" dest="$2" pin="$3"
+            local id="$1" run="$2" name="$3" dest="$4" pin="$5"
+            gh api "repos/$repo/actions/artifacts/$id" > /tmp/cp477/artifact-$id.json
+            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' /tmp/cp477/artifact-$id.json >/dev/null
             for i in 1 2 3 4 5; do
               if gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part" &&
                  echo "$pin  $dest.part" | sha256sum --check --strict; then
@@ -32,33 +42,12 @@ jobs:
             done
             return 1
           }
-          fetch 16845725191 /tmp/cp475/cp433-source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16855406749 /tmp/cp475/cp460-optimized-source.zip 743704ae5016416b9adb0e2b6534c7f16b8fcd353e3220fee6addaf6e271f8de
-          fetch 16862275189 /tmp/cp475/cp471-reflection-success.zip cfe38c16d62c44b9051e52e45c7af4c767a693bdfef0bc448cc1246e04cb4ead
-          fetch 16863000177 /tmp/cp475/cp472-expansion-success.zip c5ea55603460af490979830ec2cfd9ba6eefb7c3ce39ad756ad3d5ab0587eb7e
-          fetch 16864671098 /tmp/cp475/cp473-shard0.zip 24aa6b91b28e0f85b68b97a7f00d5c54c40b0b98dfd036b8ea089af357e4f26e
-          fetch 16863004342 /tmp/cp475/cp473-shard1.zip 3a3d3657fad8a7127c1737946305845ebfc63edefba33322ea442d35de33ba67
-          fetch 16864097310 /tmp/cp475/cp473-shard2.zip f0b33e180b0f98fcdd991a65e3446d60afecda1c89fce57bf2788736f97685bb
-          fetch 16862139869 /tmp/cp475/cp473-shard3.zip 275cd532b1649baa6c5331a16963602a3c19559f4ba13fd8fc1f6f6cb1065be6
-          fetch 16864072289 /tmp/cp475/cp474-pilot-success.zip 9f554f516891afde1b04027f67883c90d95b2178bc6afc6e8075b3db607fcbaf
-          fetch 16858788396 /tmp/cp475/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
-          python3 -m py_compile verification/optimization/cp475_assemble.py verification/optimization/cp475_formal.py
-          python3 verification/optimization/cp475_assemble.py /tmp/cp475 formal-workspace
-          (cd formal-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
-          (cd formal-workspace && zip -q -r /tmp/cp475/formal-source.zip .)
-          unzip -q /tmp/cp475/cp433-source.zip -d /tmp/cp475/original
-          mv /tmp/cp475/original/cp433-clean-source original-workspace
-          python3 - <<'PY'
-          import sys
-          from pathlib import Path
-          sys.path.insert(0,'verification/optimization')
-          from cp434 import restore
-          assert restore(Path('original-workspace'),Path('/tmp/cp475/seed.zip'),'340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe','49367255841-1')==972
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cp475-formal-source-candidate
-          path: /tmp/cp475/formal-source.zip
+          fetch 16864128774 49512190827 cp475-formal-source-candidate /tmp/cp477/source.zip 6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156
+          fetch 16865805727 49512190827 cp475-formal-integration-evidence /tmp/cp477/formal.zip 427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7
+          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp477/original.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16858788396 49463944926 cp421-fresh-49463944926-1-slice34 /tmp/cp477/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
+          python3 -m py_compile verification/optimization/cp477_cases.py
+          python3 verification/optimization/cp477_cases.py /tmp/cp477 formal-workspace /tmp/cp477/evidence restore "$SHARD"
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: formal-workspace
@@ -68,16 +57,20 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Compile only new formal libraries and Pilot dependency bridge
+      - name: Compile assigned Cases only and preserve each accepted result
         working-directory: formal-workspace
         run: |
-          mkdir -p /tmp/cp475/evidence
-          lscpu > /tmp/cp475/evidence/cpu.txt
-          free -b > /tmp/cp475/evidence/memory.txt
-          lake env python3 ../verification/optimization/cp475_formal.py ../original-workspace . /tmp/cp475/evidence
+          set -euo pipefail
+          lscpu > /tmp/cp477/evidence/cpu.txt
+          free -b > /tmp/cp477/evidence/memory.txt
+          lake env python3 ../verification/optimization/cp477_cases.py /tmp/cp477 . /tmp/cp477/evidence compile "$SHARD"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp475-formal-integration-evidence
-          path: /tmp/cp475/evidence/
+          name: cp477-formal-cases-shard-${{ matrix.shard }}
+          path: |
+            /tmp/cp477/evidence/*.json
+            /tmp/cp477/evidence/*.log
+            /tmp/cp477/evidence/*.txt
+            /tmp/cp477/evidence/accepted/
           if-no-files-found: warn
