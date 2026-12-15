@@ -1,4 +1,4 @@
-name: CP474 acyclic core and isolated four-Pilot certificate audit
+name: CP475 formal source assembly and minimal dependency integration
 on:
   push:
     branches:
@@ -7,20 +7,20 @@ permissions:
   contents: read
   actions: read
 jobs:
-  benchmark:
+  integrate:
     runs-on: ubuntu-latest
-    timeout-minutes: 32
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify fixed source and certified seed
+      - name: Recover pinned successful proof artifacts and assemble exact candidate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp474
+          mkdir -p /tmp/cp475
           fetch() {
             local id="$1" dest="$2" pin="$3"
             for i in 1 2 3 4 5; do
@@ -32,75 +32,52 @@ jobs:
             done
             return 1
           }
-          python3 -m py_compile verification/optimization/cp474_pilot.py verification/optimization/cp462_measure.py
-          fetch 16845725191 /tmp/cp474/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16858420224 /tmp/cp474/seed.zip 7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8
-          unzip -q /tmp/cp474/source.zip -d /tmp/cp474
-          mv /tmp/cp474/cp433-clean-source benchmark-workspace
-          (cd benchmark-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
+          fetch 16845725191 /tmp/cp475/cp433-source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16855406749 /tmp/cp475/cp460-optimized-source.zip 743704ae5016416b9adb0e2b6534c7f16b8fcd353e3220fee6addaf6e271f8de
+          fetch 16862275189 /tmp/cp475/cp471-reflection-success.zip cfe38c16d62c44b9051e52e45c7af4c767a693bdfef0bc448cc1246e04cb4ead
+          fetch 16863000177 /tmp/cp475/cp472-expansion-success.zip c5ea55603460af490979830ec2cfd9ba6eefb7c3ce39ad756ad3d5ab0587eb7e
+          fetch 16864671098 /tmp/cp475/cp473-shard0.zip 24aa6b91b28e0f85b68b97a7f00d5c54c40b0b98dfd036b8ea089af357e4f26e
+          fetch 16863004342 /tmp/cp475/cp473-shard1.zip 3a3d3657fad8a7127c1737946305845ebfc63edefba33322ea442d35de33ba67
+          fetch 16864097310 /tmp/cp475/cp473-shard2.zip f0b33e180b0f98fcdd991a65e3446d60afecda1c89fce57bf2788736f97685bb
+          fetch 16862139869 /tmp/cp475/cp473-shard3.zip 275cd532b1649baa6c5331a16963602a3c19559f4ba13fd8fc1f6f6cb1065be6
+          fetch 16864072289 /tmp/cp475/cp474-pilot-success.zip 9f554f516891afde1b04027f67883c90d95b2178bc6afc6e8075b3db607fcbaf
+          fetch 16858788396 /tmp/cp475/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
+          python3 -m py_compile verification/optimization/cp475_assemble.py verification/optimization/cp475_formal.py
+          python3 verification/optimization/cp475_assemble.py /tmp/cp475 formal-workspace
+          (cd formal-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
+          (cd formal-workspace && zip -q -r /tmp/cp475/formal-source.zip .)
+          unzip -q /tmp/cp475/cp433-source.zip -d /tmp/cp475/original
+          mv /tmp/cp475/original/cp433-clean-source original-workspace
           python3 - <<'PY'
           import sys
           from pathlib import Path
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
-          assert restore(Path('benchmark-workspace'),Path('/tmp/cp474/seed.zip'),'7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8','49367255841-1')==966
-          assert Path('benchmark-workspace/fresh-certification/build/PathUAM/PathEvenFiniteCases3Q130B1.olean').is_file()
+          assert restore(Path('original-workspace'),Path('/tmp/cp475/seed.zip'),'340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe','49367255841-1')==972
           PY
-          fetch 16862275189 /tmp/cp474/core.zip cfe38c16d62c44b9051e52e45c7af4c767a693bdfef0bc448cc1246e04cb4ead
-          python3 verification/optimization/cp474_pilot.py /tmp/cp474/source.zip /tmp/cp474/core.zip /tmp/cp474/evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cp475-formal-source-candidate
+          path: /tmp/cp475/formal-source.zip
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
-          lake-package-directory: benchmark-workspace
+          lake-package-directory: formal-workspace
           auto-config: "false"
           build: "false"
           test: "false"
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Certify dependency-minimal core and four Pilot columns
-        working-directory: benchmark-workspace
+      - name: Compile only new formal libraries and Pilot dependency bridge
+        working-directory: formal-workspace
         run: |
-          set -euo pipefail
-          mkdir -p /tmp/cp474/lib /tmp/cp474/results
-          export LEAN_PATH="$PWD/fresh-certification/build:/tmp/cp474/lib:${LEAN_PATH:-}"
-          lake env lean --version | tee /tmp/cp474/results/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp474/results/version.txt
-          lscpu > /tmp/cp474/results/cpu.txt
-          free -b > /tmp/cp474/results/memory.txt
-          cp /tmp/cp474/evidence/manifest.json /tmp/cp474/evidence/*.snippet.txt /tmp/cp474/results/
-          for stem in CP474Core CP474Pilot; do
-            cp "/tmp/cp474/evidence/$stem.lean" "$stem.lean"
-            cp "$stem.lean" /tmp/cp474/results/
-            set +e
-            timeout 600s lake env python3 ../verification/optimization/cp462_measure.py "/tmp/cp474/results/$stem.metrics.json" -- lean -j1 -o "/tmp/cp474/lib/$stem.olean" "$stem.lean" > "/tmp/cp474/results/$stem.log" 2>&1
-            code=$?
-            set -e
-            echo "$code" > "/tmp/cp474/results/$stem.exit"
-            cat "/tmp/cp474/results/$stem.log"
-            if [ "$code" != 0 ]; then break; fi
-            cp "/tmp/cp474/lib/$stem.olean" /tmp/cp474/results/
-          done
-          python3 - <<'PY'
-          import hashlib,json,re
-          from pathlib import Path
-          p=Path('/tmp/cp474/results')
-          m=json.loads((p/'manifest.json').read_text())
-          results={}
-          for stem,key in [('CP474Core','core_targets'),('CP474Pilot','pilot_targets')]:
-              if not (p/(stem+'.exit')).is_file():continue
-              code=int((p/(stem+'.exit')).read_text());s=(p/(stem+'.log')).read_text()
-              a=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s);o=p/(stem+'.olean')
-              target=set(m[key])
-              ok=code==0 and len(a)==len(target) and {n for n,_ in a}==target and all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in a) and o.is_file() and 'sorryAx' not in s
-              results[stem]={'accepted':ok,'exit':code,'audited':len(a)}
-              if ok:results[stem].update(olean_bytes=o.stat().st_size,olean_sha256=hashlib.sha256(o.read_bytes()).hexdigest(),metrics=json.loads((p/(stem+'.metrics.json')).read_text()))
-              (p/'results.json').write_text(json.dumps(results,indent=2))
-          print('CP474 RESULTS',json.dumps(results))
-          assert len(results)==2 and all(x['accepted'] for x in results.values())
-          PY
+          mkdir -p /tmp/cp475/evidence
+          lscpu > /tmp/cp475/evidence/cpu.txt
+          free -b > /tmp/cp475/evidence/memory.txt
+          lake env python3 ../verification/optimization/cp475_formal.py ../original-workspace . /tmp/cp475/evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp474-pilot-evidence
-          path: /tmp/cp474/results/
+          name: cp475-formal-integration-evidence
+          path: /tmp/cp475/evidence/
           if-no-files-found: warn

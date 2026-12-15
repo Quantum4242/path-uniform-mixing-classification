@@ -1,0 +1,58 @@
+{
+  "artifacts": {
+    "cp433-source": [
+      16845725191,
+      "e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab"
+    ],
+    "cp460-optimized-source": [
+      16855406749,
+      "743704ae5016416b9adb0e2b6534c7f16b8fcd353e3220fee6addaf6e271f8de"
+    ],
+    "cp471-reflection-success": [
+      16862275189,
+      "cfe38c16d62c44b9051e52e45c7af4c767a693bdfef0bc448cc1246e04cb4ead"
+    ],
+    "cp472-expansion-success": [
+      16863000177,
+      "c5ea55603460af490979830ec2cfd9ba6eefb7c3ce39ad756ad3d5ab0587eb7e"
+    ],
+    "cp473-shard0": [
+      16864671098,
+      "24aa6b91b28e0f85b68b97a7f00d5c54c40b0b98dfd036b8ea089af357e4f26e"
+    ],
+    "cp473-shard1": [
+      16863004342,
+      "3a3d3657fad8a7127c1737946305845ebfc63edefba33322ea442d35de33ba67"
+    ],
+    "cp473-shard2": [
+      16864097310,
+      "f0b33e180b0f98fcdd991a65e3446d60afecda1c89fce57bf2788736f97685bb"
+    ],
+    "cp473-shard3": [
+      16862139869,
+      "275cd532b1649baa6c5331a16963602a3c19559f4ba13fd8fc1f6f6cb1065be6"
+    ],
+    "cp474-pilot-success": [
+      16864072289,
+      "9f554f516891afde1b04027f67883c90d95b2178bc6afc6e8075b3db607fcbaf"
+    ]
+  },
+  "locally_verified_changed_hashes": {
+    "PathEvenFiniteCases1": "c13d6ccf5480451b3937c779597e228a3dfdc7f0da834daf3afd57e3771c9f0b",
+    "PathEvenFiniteCases2": "d1340aefff75783741a4d66796e1d149c6f899b71b089479de70ed87da08be6c",
+    "PathEvenFiniteCases2Q100B0": "39878402ae0994f36ecbe5df4461f3eb4a412257c2874b021367d43b3aaaeb4b",
+    "PathEvenFiniteCases2Q100B1": "9acb2c23334f2d3d1186d0cb6a7723482ae7318a4a1165b3277a00b4fd1bf07d",
+    "PathEvenFiniteCases2Q110B0": "9d6c2b238f96d91e4534dc168ca0e34599e8452e9fc97311ae603f5d66de1272",
+    "PathEvenFiniteCases2Q110B1": "5121442ac0600e62de571f25e46729f7b3e6220bbe9227635efb857b936380fa",
+    "PathEvenFiniteCases2Q80B1": "81e5eccbc29dfcb38c9d69b30b87dd1f0bfea415c66a43ad7bd7e296b09562a3",
+    "PathEvenFiniteCases2Q98B0": "a77c48590c196cbb58bb50dff80c0d56c79182ccb7b9b72730f3b25e068cf152",
+    "PathEvenFiniteCases2Q98B1": "f8a5d839ad38536789f0bb41b0e32294b5adce4072f5221199bfa7d70a1939dd",
+    "PathEvenFiniteCases3": "d89ee25d313a0dd4501db41871512dadcb477c8f8d24b750acc62d42bcb6556e",
+    "PathEvenFiniteCases3Q112B1": "9836b29ff865954babe6e6b4846e207fc5e852fb0c173bf21d6303cf293ebcd0",
+    "PathEvenFiniteCases3Q130B0": "96d7ad4b34b4523052eb787f08e7607b1cc505affb5ffcc3984e0dfcccdab002",
+    "PathEvenFiniteCases3Q130B1": "9a003e94d72faaad12f8a90966fa94e4285c15238daba6f96c75d9404f473a8d",
+    "PathEvenFiniteCases3Q140B0": "467dbf89d5448738a353c36c90c04742e7a4cbac190a0bc420233d744bcb3ee3",
+    "PathEvenFiniteCases3Q140B1": "bf7b26a1e1d075a71d754a4070a05a5d3cd68c5932669f1562a17eadb36fca3d",
+    "PathEvenFinitePilot": "34f0c1e01c55a5d7a7b3fbab3f9c34f84964898aee6228e195b8668b8518b6be"
+  }
+}
