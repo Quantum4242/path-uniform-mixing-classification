@@ -1,4 +1,4 @@
-name: CP484B five further ready cross-sector certificates
+name: CP485 isolated q140b1 diagnosis and short-window certification
 on:
   push:
     branches:
@@ -7,13 +7,18 @@ permissions:
   contents: read
   actions: read
 jobs:
-  cross:
+  sectors:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        sector_shard: [1]
     env:
       LEAN_NUM_THREADS: "1"
       SHARD: "0"
-      SECTOR_SHARD: "0"
+      SECTOR_SHARD: ${{ matrix.sector_shard }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,11 +29,11 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp484b
+          mkdir -p /tmp/cp479
           fetch() {
             local id="$1" run="$2" name="$3" dest="$4" pin="$5"
-            gh api "repos/$repo/actions/artifacts/$id" > /tmp/cp484b/artifact-$id.json
-            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' /tmp/cp484b/artifact-$id.json >/dev/null
+            gh api "repos/$repo/actions/artifacts/$id" > /tmp/cp479/artifact-$id.json
+            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' /tmp/cp479/artifact-$id.json >/dev/null
             for i in 1 2 3 4 5; do
               if gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part" &&
                  echo "$pin  $dest.part" | sha256sum --check --strict; then
@@ -38,25 +43,20 @@ jobs:
             done
             return 1
           }
-          fetch 16864128774 49512190827 cp475-formal-source-candidate /tmp/cp484b/source.zip 6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156
-          fetch 16865805727 49512190827 cp475-formal-integration-evidence /tmp/cp484b/formal.zip 427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7
-          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp484b/original.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16858788396 49463944926 cp421-fresh-49463944926-1-slice34 /tmp/cp484b/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
-          fetch 16855693937 49492364315 cp461-integration-evidence /tmp/cp484b/shared.zip b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089
-          fetch 16866187898 49515644526 cp477-formal-cases-shard-0 /tmp/cp484b/case0.zip 65d7631edb288f51ab019eef57ac81435aabae81a82a6e077821b36f7ad98077
-          fetch 16866863715 49515644526 cp477-formal-cases-shard-1 /tmp/cp484b/case1.zip c67372cc2b897ecb7db5fd273f499d8517a9d59574aed3595c3ac6b2d6ae646e
-          fetch 16866018869 49515644526 cp477-formal-cases-shard-2 /tmp/cp484b/case2.zip 36cb31ae2cdded55c28fb6750fefda9d376ac35f4477309238a1fff2f0524d11
-          fetch 16865809713 49515644526 cp477-formal-cases-shard-3 /tmp/cp484b/case3.zip a83284a06beb976efc19becf5d880790700ba227bcafd8fdc03ea69a5beb8d45
-          fetch 16867422024 49516843056 cp478-pilot-downstream-evidence /tmp/cp484b/pilot.zip 95033aa8478a5c7cb74a8497dfa9d171f6ce79d3d7268d8d54ff86f6eccb7b29
-          fetch 16873211933 49521545391 cp479-sector-shard-4-slice4 /tmp/cp484b/sector4.zip 4099f003905dcf67565d667f073b19eadb1bf077c4ab50c43c4a26eb9df3e491
-          fetch 16872449413 49521545391 cp479-sector-shard-6-slice4 /tmp/cp484b/sector6.zip 4ceb7657fc4374a60d0a8f1243a57abcbf5b92b905a90ebf79547d4036107019
-          fetch 16872143842 49521545391 cp479-sector-shard-5-slice4 /tmp/cp484b/sector5.zip 9d3bd2bfdc556433e7ce7ce6ca524a47ec19048c085883cd4c9e849499a47b82
-          fetch 16871732608 49521545391 cp479-sector-shard-7-slice3 /tmp/cp484b/sector7.zip 5bd1f33cc29aa7c7b97a1407af09fbe0253e9138ddfb33ce78c0bd8ede5d2850
-          python3 -m py_compile verification/optimization/cp484b_cross.py verification/optimization/cp479_sector.py verification/optimization/cp477_cases.py verification/optimization/cp478_pilot_downstream.py
-          python3 verification/optimization/cp477_cases.py /tmp/cp484b formal-workspace /tmp/cp484b/evidence restore "$SHARD"
-          python3 verification/optimization/cp478_pilot_downstream.py /tmp/cp484b formal-workspace /tmp/cp484b/evidence restore
-          python3 verification/optimization/cp479_sector.py /tmp/cp484b formal-workspace /tmp/cp484b/evidence restore "$SECTOR_SHARD"
-          python3 verification/optimization/cp484b_cross.py /tmp/cp484b formal-workspace /tmp/cp484b/evidence restore
+          fetch 16864128774 49512190827 cp475-formal-source-candidate /tmp/cp479/source.zip 6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156
+          fetch 16865805727 49512190827 cp475-formal-integration-evidence /tmp/cp479/formal.zip 427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7
+          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp479/original.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16858788396 49463944926 cp421-fresh-49463944926-1-slice34 /tmp/cp479/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
+          fetch 16855693937 49492364315 cp461-integration-evidence /tmp/cp479/shared.zip b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089
+          fetch 16866187898 49515644526 cp477-formal-cases-shard-0 /tmp/cp479/case0.zip 65d7631edb288f51ab019eef57ac81435aabae81a82a6e077821b36f7ad98077
+          fetch 16866863715 49515644526 cp477-formal-cases-shard-1 /tmp/cp479/case1.zip c67372cc2b897ecb7db5fd273f499d8517a9d59574aed3595c3ac6b2d6ae646e
+          fetch 16866018869 49515644526 cp477-formal-cases-shard-2 /tmp/cp479/case2.zip 36cb31ae2cdded55c28fb6750fefda9d376ac35f4477309238a1fff2f0524d11
+          fetch 16865809713 49515644526 cp477-formal-cases-shard-3 /tmp/cp479/case3.zip a83284a06beb976efc19becf5d880790700ba227bcafd8fdc03ea69a5beb8d45
+          fetch 16867422024 49516843056 cp478-pilot-downstream-evidence /tmp/cp479/pilot.zip 95033aa8478a5c7cb74a8497dfa9d171f6ce79d3d7268d8d54ff86f6eccb7b29
+          python3 -m py_compile verification/optimization/cp479_sector.py verification/optimization/cp477_cases.py verification/optimization/cp478_pilot_downstream.py
+          python3 verification/optimization/cp477_cases.py /tmp/cp479 formal-workspace /tmp/cp479/evidence restore "$SHARD"
+          python3 verification/optimization/cp478_pilot_downstream.py /tmp/cp479 formal-workspace /tmp/cp479/evidence restore
+          python3 verification/optimization/cp479_sector.py /tmp/cp479 formal-workspace /tmp/cp479/evidence restore "$SECTOR_SHARD"
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: formal-workspace
@@ -66,20 +66,717 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Certify five disjoint ready cross-sector modules
+      - name: Record resource identity
         working-directory: formal-workspace
         run: |
-          lscpu > /tmp/cp484b/evidence/cpu.txt
-          free -b > /tmp/cp484b/evidence/memory.txt
-          lake env python3 ../verification/optimization/cp484b_cross.py /tmp/cp484b . /tmp/cp484b/evidence compile
-      - uses: actions/upload-artifact@v4
-        if: always()
+          lscpu > /tmp/cp479/evidence/cpu.txt
+          free -b > /tmp/cp479/evidence/memory.txt
+      - name: Sector certification window 1
+        id: s1
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 1
+        if: steps.s1.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
         with:
-          name: cp484b-cross-evidence
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice1
           path: |
-            /tmp/cp484b/evidence/cp484b-*.json
-            /tmp/cp484b/evidence/*.log
-            /tmp/cp484b/evidence/*.metrics.json
-            /tmp/cp484b/evidence/*.txt
-            /tmp/cp484b/evidence/cross-accepted/
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 2
+        id: s2
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 2
+        if: steps.s2.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice2
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 3
+        id: s3
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 3
+        if: steps.s3.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice3
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 4
+        id: s4
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 4
+        if: steps.s4.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice4
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 5
+        id: s5
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 5
+        if: steps.s5.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice5
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 6
+        id: s6
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 6
+        if: steps.s6.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice6
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 7
+        id: s7
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 7
+        if: steps.s7.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice7
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 8
+        id: s8
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 8
+        if: steps.s8.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice8
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 9
+        id: s9
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 9
+        if: steps.s9.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice9
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 10
+        id: s10
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 10
+        if: steps.s10.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice10
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 11
+        id: s11
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 11
+        if: steps.s11.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice11
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 12
+        id: s12
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 12
+        if: steps.s12.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice12
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 13
+        id: s13
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 13
+        if: steps.s13.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice13
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 14
+        id: s14
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 14
+        if: steps.s14.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice14
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 15
+        id: s15
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 15
+        if: steps.s15.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice15
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 16
+        id: s16
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 16
+        if: steps.s16.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice16
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 17
+        id: s17
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 17
+        if: steps.s17.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice17
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 18
+        id: s18
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 18
+        if: steps.s18.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice18
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 19
+        id: s19
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 19
+        if: steps.s19.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice19
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 20
+        id: s20
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 20
+        if: steps.s20.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice20
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 21
+        id: s21
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 21
+        if: steps.s21.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice21
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 22
+        id: s22
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 22
+        if: steps.s22.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice22
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 23
+        id: s23
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 23
+        if: steps.s23.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice23
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 24
+        id: s24
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 24
+        if: steps.s24.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice24
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 25
+        id: s25
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 25
+        if: steps.s25.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice25
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 26
+        id: s26
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 26
+        if: steps.s26.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice26
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 27
+        id: s27
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 27
+        if: steps.s27.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice27
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 28
+        id: s28
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 28
+        if: steps.s28.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice28
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 29
+        id: s29
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 29
+        if: steps.s29.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice29
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 30
+        id: s30
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 30
+        if: steps.s30.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice30
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 31
+        id: s31
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 31
+        if: steps.s31.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice31
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 32
+        id: s32
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 32
+        if: steps.s32.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice32
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 33
+        id: s33
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 33
+        if: steps.s33.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice33
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 34
+        id: s34
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 34
+        if: steps.s34.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice34
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 35
+        id: s35
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 35
+        if: steps.s35.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice35
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Sector certification window 36
+        id: s36
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence slice "$SECTOR_SHARD" 180
+      - name: Preserve cumulative shard checkpoint 36
+        if: steps.s36.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-slice36
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
+          if-no-files-found: error
+          compression-level: 1
+      - name: Require complete shard certification
+        working-directory: formal-workspace
+        run: |
+          set -euo pipefail
+          lake env python3 ../verification/optimization/cp479_sector.py /tmp/cp479 . /tmp/cp479/evidence finish "$SECTOR_SHARD"
+      - name: Preserve final summary or partial evidence on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-summary
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+          if-no-files-found: warn
+      - name: Preserve unexpected failure partial proofs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp485-sector-shard-${{ matrix.sector_shard }}-failure
+          path: |
+            /tmp/cp479/evidence/cp479-*.json
+            /tmp/cp479/evidence/*.log
+            /tmp/cp479/evidence/*.metrics.json
+            /tmp/cp479/evidence/*.txt
+            /tmp/cp479/evidence/accepted/
           if-no-files-found: warn
