@@ -1,0 +1,73 @@
+name: CP495 replay fixed independent exports
+on:
+  push:
+    branches: [verification/cp493-independent-final]
+    paths: ['.github/workflows/cp495-judge.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Restore the two successful fixed CP494 exports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p judge/evidence judge/challenge judge/solution
+          repo=Quantum4242/path-uniform-mixing-classification
+          fetch() {
+            local id="$1" name="$2" pin="$3" dir="$4"
+            gh api "repos/$repo/actions/artifacts/$id" > "judge/evidence/artifact-$id.json"
+            jq -e --argjson id "$id" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==49573752024 and .workflow_run.head_sha=="caac7fcc8d2a28a52ba22fbb06eb422a0807c911" and .name==$name and .expired==false and .digest==$digest' "judge/evidence/artifact-$id.json" >/dev/null
+            for i in 1 2 3 4 5; do
+              if gh api "repos/$repo/actions/artifacts/$id/zip" > "/tmp/$id.part" && echo "$pin  /tmp/$id.part" | sha256sum -c; then mv "/tmp/$id.part" "/tmp/$id.zip"; unzip -q "/tmp/$id.zip" -d "judge/$dir"; return 0; fi
+              rm -f "/tmp/$id.part"; sleep "$((3*i))"
+            done
+            return 1
+          }
+          fetch 16895794827 cp494-challenge 919dd0ee1e28074d0b214941ce73d788549a1aea316852613a845aa89e24343e challenge
+          fetch 16897595897 cp494-solution 63ccae49ced73f49c268e2b749167e9f9a3313a756f16f3163df1fc0f91c0d69 solution
+          cd judge
+          echo '710644a0d8e02a754fbc273d0b0ddde9647cd03c6d22dda8eaa85d74fa898f26  challenge/challenge.ndjson' | sha256sum -c
+          echo '40d1d9fc0a768f1479533234853df60cd0470204d8ee7fff60b3f84732086f12  solution/solution.ndjson' | sha256sum -c
+          sha256sum challenge/challenge.ndjson solution/solution.ndjson > evidence/export-sha256.txt
+          cp challenge/Challenge.lean solution/Solution.lean solution/bridge.log evidence/
+          printf 'leanprover/lean4:v4.36.0\n' > lean-toolchain
+          printf 'name = "cp495_judge"\nversion = "0.1.0"\n' > lakefile.toml
+          cat > evidence/comparator.json <<'JSON'
+          {"challenge_module":"Challenge","solution_module":"Solution","theorem_names":["CP494Statement.classification","CP494Statement.grid_classification","CP494Statement.manuscript_grid"],"permitted_axioms":["propext","Classical.choice","Quot.sound"]}
+          JSON
+      - name: Install fixed Lean toolchain and initialize manifest
+        working-directory: judge
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lean --version | tee evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' evidence/version.txt
+          lake update
+          test -f lake-manifest.json
+          cp lake-manifest.json evidence/
+          if ! command -v bwrap; then sudo apt-get update && sudo apt-get install -y bubblewrap; fi
+          command -v bwrap
+          lake comparator --help | tee evidence/comparator-help.txt
+      - name: Compare fixed independent exports with official paranoid checkers
+        working-directory: judge
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v lake comparator --config evidence/comparator.json --challenge-from-export challenge/challenge.ndjson --solution-from-export solution/solution.ndjson --paranoid 2>&1 | tee evidence/comparator.log
+          echo 'CP495 PARANOID COMPARATOR EXIT 0' | tee -a evidence/comparator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp495-judge-evidence
+          path: judge/evidence/
+          if-no-files-found: error
