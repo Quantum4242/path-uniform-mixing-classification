@@ -1,4 +1,4 @@
-name: CP488 original final proof-body repair and resume from slice52
+name: CP489 final two-module proof repair and root audit
 on:
   push:
     branches:
@@ -20,15 +20,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Restore exact frozen source and slice52; verify isolated proof repair
+      - name: Recover 1207 audited original objects and apply exact proof repair
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
           mkdir -p /tmp/cp476-original lean-ci-evidence
-          gh api "repos/$repo/actions/runs/49525294672" > lean-ci-evidence/original-run.json
-          jq -e '.head_sha=="3edf77c677b8286437165b8577cef2008b2224b5" and .status=="completed" and .conclusion=="failure"' lean-ci-evidence/original-run.json >/dev/null
           fetch() {
             local id="$1" run="$2" name="$3" dest="$4" pin="$5"
             gh api "repos/$repo/actions/artifacts/$id" > "lean-ci-evidence/artifact-$id.json"
@@ -43,7 +41,7 @@ jobs:
             return 1
           }
           fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp476-original/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16879361916 49525294672 cp421-fresh-49525294672-1-slice52 /tmp/cp476-original/seed.zip b1623f3114a75f73be4bd3749204ce74217c38de9128707e7bbf317bdbdbce4d
+          fetch 16881112143 49542404692 cp489-original-final-49542404692-1 /tmp/cp476-original/failure.zip 05a08949210b7d1908a895f47c59fd425f4ad947ce207eb84c9f05bc8f9e3746
           python3 - <<'PY'
           import sys
           from pathlib import Path
@@ -51,31 +49,12 @@ jobs:
           from cp434 import extract,digest
           extract(Path('/tmp/cp476-original/source.zip'),Path('/tmp/cp476-original/source'),{'cp433-clean-source','cp433-export-report.json'})
           w=Path('/tmp/cp476-original/source/cp433-clean-source')
-          assert w.is_dir()
           assert digest(w/'verification/certify.py')=='13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9'
           assert digest(w/'verification/original-inventory.json')=='bd28f431c4c074df90829dd1bb14fe39ea07aba181cb27ceac96b50b98a06ba0'
           w.rename(Path('original-workspace'))
           PY
           (cd original-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
-          python3 - <<'PY'
-          import sys,json
-          from pathlib import Path
-          sys.path.insert(0,'verification/original-resume')
-          from cp434 import restore,workspace
-          w=Path('original-workspace')
-          count=restore(w,Path('/tmp/cp476-original/seed.zip'),'b1623f3114a75f73be4bd3749204ce74217c38de9128707e7bbf317bdbdbce4d','49367255841-1')
-          assert count==1158
-          state=json.loads((w/'fresh-certification/state.json').read_text())
-          assert len(state['files'])==3475 and sum(v['audited'] for v in state['status'].values())==9759
-          sources,tracked,deps,expected=workspace(w)
-          pending=set(sources)-set(state['status'])
-          ready=sorted(n for n in pending if deps[n]<=state['status'].keys())
-          assert len(pending)==51 and len(ready)==24
-          report={'source_modules':len(sources),'restored_modules':count,'restored_targets':9759,'verified_output_files':3475,'remaining_modules':sorted(pending),'ready_modules':ready,'lineage':state['identity']['lineage'],'verifier_sha256':state['identity']['verifier_sha256']}
-          Path('lean-ci-evidence/cp476-restore.json').write_text(json.dumps(report,indent=2)+'\n')
-          print('CP476 verified exact fresh checkpoint:',count,'modules;',len(ready),'ready;',len(pending),'remaining')
-          PY
-          python3 verification/original-resume/cp488_repair.py original-workspace
+          python3 verification/original-resume/cp489_recover.py original-workspace /tmp/cp476-original/failure.zip
           (cd original-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
       - name: Checkout pinned independent CP359 ledger checker
         uses: actions/checkout@v4
@@ -106,66 +85,6 @@ jobs:
           grep -E '4\.36\.0,.*611c117b' ../lean-ci-evidence/cp476-lean-version.txt
           lscpu > ../lean-ci-evidence/cp476-cpu.txt
           free -b > ../lean-ci-evidence/cp476-memory.txt
-      - name: Fresh kernel certification slice 53
-        id: fresh53
-        working-directory: original-workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            echo 'Final aggregate already complete'
-            exit 0
-          fi
-          jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
-          echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
-          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            test -f fresh-certification/state.json
-            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh53.outputs.checkpoint == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice53
-          path: |
-            original-workspace/fresh-certification/
-            original-workspace/audit/
-          if-no-files-found: error
-          include-hidden-files: true
-          compression-level: 1
-
-      - name: Fresh kernel certification slice 54
-        id: fresh54
-        working-directory: original-workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            echo 'Final aggregate already complete'
-            exit 0
-          fi
-          jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
-          echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
-          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            test -f fresh-certification/state.json
-            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh54.outputs.checkpoint == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice54
-          path: |
-            original-workspace/fresh-certification/
-            original-workspace/audit/
-          if-no-files-found: error
-          include-hidden-files: true
-          compression-level: 1
-
       - name: Fresh kernel certification slice 55
         id: fresh55
         working-directory: original-workspace
@@ -178,7 +97,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -208,7 +127,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -238,7 +157,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -268,7 +187,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -298,7 +217,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -328,7 +247,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp489-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -339,126 +258,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice60
-          path: |
-            original-workspace/fresh-certification/
-            original-workspace/audit/
-          if-no-files-found: error
-          include-hidden-files: true
-          compression-level: 1
-
-      - name: Fresh kernel certification slice 61
-        id: fresh61
-        working-directory: original-workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            echo 'Final aggregate already complete'
-            exit 0
-          fi
-          jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
-          echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
-          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            test -f fresh-certification/state.json
-            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh61.outputs.checkpoint == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice61
-          path: |
-            original-workspace/fresh-certification/
-            original-workspace/audit/
-          if-no-files-found: error
-          include-hidden-files: true
-          compression-level: 1
-
-      - name: Fresh kernel certification slice 62
-        id: fresh62
-        working-directory: original-workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            echo 'Final aggregate already complete'
-            exit 0
-          fi
-          jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
-          echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
-          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            test -f fresh-certification/state.json
-            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh62.outputs.checkpoint == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice62
-          path: |
-            original-workspace/fresh-certification/
-            original-workspace/audit/
-          if-no-files-found: error
-          include-hidden-files: true
-          compression-level: 1
-
-      - name: Fresh kernel certification slice 63
-        id: fresh63
-        working-directory: original-workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            echo 'Final aggregate already complete'
-            exit 0
-          fi
-          jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
-          echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
-          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            test -f fresh-certification/state.json
-            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh63.outputs.checkpoint == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice63
-          path: |
-            original-workspace/fresh-certification/
-            original-workspace/audit/
-          if-no-files-found: error
-          include-hidden-files: true
-          compression-level: 1
-
-      - name: Fresh kernel certification slice 64
-        id: fresh64
-        working-directory: original-workspace
-        shell: bash
-        run: |
-          set -euo pipefail
-          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            echo 'Final aggregate already complete'
-            exit 0
-          fi
-          jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
-          echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp488-proof-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
-          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
-            test -f fresh-certification/state.json
-            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Preserve fresh-only checkpoint 1
-        if: steps.fresh64.outputs.checkpoint == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice64
           path: |
             original-workspace/fresh-certification/
             original-workspace/audit/
@@ -481,7 +280,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cp488-original-final-${{ github.run_id }}-${{ github.run_attempt }}
+          name: cp489-original-final-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             original-workspace/audit/
