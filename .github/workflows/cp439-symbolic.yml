@@ -1,4 +1,4 @@
-name: CP439 audit full symbolic recurrence against original definition
+name: CP440 fix isolated import search path and audit symbolic equivalence
 on:
   push:
     branches:
@@ -20,20 +20,20 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp439
+          mkdir -p /tmp/cp440
           fetch() {
             local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
-            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp439/artifacts.json
-            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp439/artifacts.json)
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp440/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp440/artifacts.json)
             [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
             if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
             gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
             echo "$sha  $dest" | sha256sum --check --strict
           }
-          fetch 49466506915 16845725191 /tmp/cp439/source.zip cp433-clean-frozen-source-candidate
-          fetch 49463944926 16845529790 /tmp/cp439/checkpoint.zip cp421-fresh-49463944926-1-slice6 b6b5c5c1b5bc5704393700b7afbb404189794cdf5abfa456dd12f76082ed7091
-          unzip -q /tmp/cp439/source.zip -d /tmp/cp439/source
-          w=$(find /tmp/cp439/source -type d -name cp433-clean-source)
+          fetch 49466506915 16845725191 /tmp/cp440/source.zip cp433-clean-frozen-source-candidate
+          fetch 49463944926 16846708304 /tmp/cp440/checkpoint.zip cp421-fresh-49463944926-1-slice7 a15e55f3eedb2a371f423897df5be5935e2a5f8ae8862bbe326405baf7b5f5a5
+          unzip -q /tmp/cp440/source.zip -d /tmp/cp440/source
+          w=$(find /tmp/cp440/source -type d -name cp433-clean-source)
           test -n "$w"
           mv "$w" prototype-workspace
           (cd prototype-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
@@ -43,8 +43,8 @@ jobs:
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
           w=Path('prototype-workspace')
-          count=restore(w,Path('/tmp/cp439/checkpoint.zip'),'b6b5c5c1b5bc5704393700b7afbb404189794cdf5abfa456dd12f76082ed7091','49367255841-1')
-          print('CP439 RESTORED',count,flush=True)
+          count=restore(w,Path('/tmp/cp440/checkpoint.zip'),'a15e55f3eedb2a371f423897df5be5935e2a5f8ae8862bbe326405baf7b5f5a5','49367255841-1')
+          print('CP440 RESTORED',count,flush=True)
           assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
           PY
           cp verification/optimization/CP437Bridge.lean verification/optimization/CP438Polynomial.lean prototype-workspace/
@@ -61,28 +61,32 @@ jobs:
         working-directory: prototype-workspace
         run: |
           set -euo pipefail
-          lake env lean --version | tee /tmp/cp439/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp439/version.txt
-          export LEAN_PATH="$PWD:$PWD/fresh-certification/build:${LEAN_PATH:-}"
-          lake env lean -j1 -o CP437Bridge.olean CP437Bridge.lean | tee /tmp/cp439/prerequisite.log
-          lake env lean -j1 CP438Polynomial.lean | tee /tmp/cp439/polynomial.log
+          lake env lean --version | tee /tmp/cp440/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp440/version.txt
+          mkdir -p "$PWD/prototype-build"
+          export LEAN_PATH="$PWD/fresh-certification/build:$PWD/prototype-build:${LEAN_PATH:-}"
+          lake env printenv LEAN_PATH
+          lake env lean -j1 -o "$PWD/prototype-build/CP437Bridge.olean" CP437Bridge.lean | tee /tmp/cp440/prerequisite.log
+          test -s "$PWD/prototype-build/CP437Bridge.olean"
+          lake env lean -j1 -o "$PWD/prototype-build/CP438Polynomial.olean" CP438Polynomial.lean | tee /tmp/cp440/polynomial.log
           python3 - <<'PY'
           import re
           from pathlib import Path
-          s=Path('/tmp/cp439/polynomial.log').read_text()
+          s=Path('/tmp/cp440/polynomial.log').read_text()
           names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
           expected={'CP438Polynomial.transfer_compressed','CP438Polynomial.eval_count','CP438Polynomial.read_eval'}
           assert {n for n,_ in names}==expected and len(names)==len(expected)
           assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in names)
           assert 'sorryAx' not in s
-          print('CP439 full unpruned symbolic recurrence kernel audit passed')
+          print('CP440 full unpruned symbolic recurrence kernel audit passed')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp439-symbolic-equivalence-evidence
+          name: cp440-symbolic-equivalence-evidence
           path: |
-            /tmp/cp439/prerequisite.log
-            /tmp/cp439/polynomial.log
-            /tmp/cp439/version.txt
+            /tmp/cp440/prerequisite.log
+            /tmp/cp440/polynomial.log
+            /tmp/cp440/version.txt
+            prototype-workspace/prototype-build/
           if-no-files-found: warn
