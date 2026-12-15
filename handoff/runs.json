@@ -1,5 +1,5 @@
 {
-  "checkpoint": 440,
+  "checkpoint": 441,
   "production": {
     "branch": "formalization/final-fresh-cp402",
     "head": "b93346320ace596210d83d828cf9fb41a071fbae",
@@ -117,7 +117,19 @@
         "read_eval"
       ],
       "restores_artifact": 16846708304,
-      "change": "LEAN_PATH order and isolated olean output only"
+      "change": "LEAN_PATH order and isolated olean output only",
+      "last_observation": {
+        "restore_step": "success",
+        "setup": "in_progress",
+        "job_log": "BlobNotFound",
+        "observed_utc": "2026-12-15T05:29:42Z"
+      }
+    },
+    {
+      "cp": 441,
+      "status": "reconciled_no_new_kernel_result",
+      "new_run": null,
+      "design": "valid histogram evaluation pruning and rank-decreasing certificate checker; not formalized"
     }
   ],
   "independent_ledger": "pending",

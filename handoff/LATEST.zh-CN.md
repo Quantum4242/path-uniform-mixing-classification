@@ -1,4 +1,4 @@
-# PathUAM 最新交接入口 — CP440
+# PathUAM 最新交接入口 — CP441
 日期：2026-12-15。此文件是实际状态快照，不是认证结论。下一轮开始先重新查询所有在途 run/artifact，再做任何提交。
 
 ## 交接顺序（每次对话均执行）
@@ -29,5 +29,8 @@
  
 - CP440 修复提交 4b8155c465abe024f2b0fbd90fbd2c2bcfd291df，branch optimization/cp438-symbolic-equivalence，run 49471243755，当前 in_progress。只修改 .github/workflows/cp439-symbolic.yml：fresh-certification/build 优先，新增独立 prototype-build，CP437Bridge.olean 和 CP438Polynomial.olean 输出至该目录，纳入 artifact；恢复 slice7 并核实精确数量。配套算术 CI 49471243762 不算 Lean 认证。未改数学源码，未重复生产认证。
  
-## 下一轮 CP441
-先回收 CP440 run 49471243755 真实日志、CP440 RESTORED 精确数和最新生产 artifact。若 read_eval 通过，冻结三项并推进有效直方图/非零模式关联、度数剪枝及共享证书检查器；若失败只修实际诊断。注意 CP440 修复的是导入路径问题，不代表数学证明已证；禁止重复送审未修改的失败配置。保留8552冻结声明、独立账本及七轮论文审查，轮末更新三个交接文件。[skip ci]。
+- CP441 对账：CP440 run 49471243755/job 152291891268 恢复步骤通过，Lean/Mathlib setup 仍运行；尝试读取真实日志返回 BlobNotFound (05:29:42Z)。两次状态查询均未见新结果，不重复提交。生产 run 49463944926 第8切片仍运行，最新持久化仍 slice7，精确下限734/1209。未修复未观察到的错误。
+- CP441 静态证明规划（未提交 Lean 候选、非认证）：有效非零模式 p 的约束为全部正数、长度 r≤n、最大值≤K。证明 compressedHist n r (count p) 与补 n-r 个零后的 iCounts 一致。剪枝可直接复用原 read_outside / scaledRead_exact / scaledRead_cast，仅需实际合法直方图求值为零；不必先证明所有非法状态的多项式恒为零。递归检查器应对 n=r 的零坐标转移使用零乘数保护，对正坐标只遍历正重数支撑集；保留 b=true 且 d=false 的偏置分支。候选证书使用按 word 长度严格递减的 DAG，逐项检查转移、权重和局部等式，不能信任 Python 生成值。这个设计尚未形式化，须等 read_eval 真实结果再实施。
+
+## 下一轮 CP442
+读取三份交接文件，回收 CP440 run 49471243755/job 152291891268 实际结果、CP440 RESTORED 精确数量及生产最新持久化成果。若 read_eval 通过，冻结并推进有效直方图桥接与剪枝，按 CP441 设计避免过强的非法状态义务；若失败仅修实际错误。若仍运行不重复送审。保留8552冻结声明、独立账本及七轮论文审查，轮末更新三个交接文件。[skip ci]。
