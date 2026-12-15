@@ -1,0 +1,239 @@
+name: CP498 complete official comparator export target list
+on:
+  push:
+    branches: [verification/cp493-independent-final]
+    paths: ['.github/workflows/cp498-complete-exports.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  challenge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Recover unchanged trusted specification and dependency pins
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p trusted
+          gh api repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/16845725191/zip > /tmp/source.zip
+          echo 'e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab  /tmp/source.zip' | sha256sum -c
+          gh api repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/16895794827/zip > /tmp/challenge.zip
+          echo '919dd0ee1e28074d0b214941ce73d788549a1aea316852613a845aa89e24343e  /tmp/challenge.zip' | sha256sum -c
+          for f in lean-toolchain lake-manifest.json lakefile.toml; do
+            unzip -p /tmp/source.zip cp433-clean-source/$f > trusted/$f
+          done
+          unzip -p /tmp/challenge.zip Challenge.lean > trusted/Challenge.lean
+          test -s trusted/Challenge.lean
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: trusted
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Export unchanged challenge with every required official target
+        working-directory: trusted
+        run: |
+          set -euo pipefail
+          mkdir -p ../challenge-evidence
+          cp Challenge.lean ../challenge-evidence/
+          lake env lean --version | tee ../challenge-evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' ../challenge-evidence/version.txt
+          lake env lean -o Challenge.olean Challenge.lean
+          lake env bash -c 'export LEAN_PATH="$PWD${LEAN_PATH:+:$LEAN_PATH}"; leanexport Challenge -- CP494Statement.classification CP494Statement.grid_classification CP494Statement.manuscript_grid propext Classical.choice Quot.sound Quot Quot.mk Quot.lift Quot.ind Nat.add Nat.sub Nat.mul Nat.pow Nat.gcd Nat.div Nat.mod Nat.beq Nat.ble Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight String.ofList Char.ofNat List eagerReduce Nat String String.mk Char optParam autoParam semiOutParam outParam' > ../challenge-evidence/challenge.ndjson
+          (cd ../challenge-evidence && sha256sum challenge.ndjson > SHA256SUMS)
+          cp Challenge.olean ../challenge-evidence/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp498-challenge-complete
+          path: challenge-evidence/
+          if-no-files-found: error
+  solution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Restore fixed certified source and final objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          repo=Quantum4242/path-uniform-mixing-classification
+          fetch() {
+            local id="$1" run="$2" name="$3" dest="$4" pin="$5"
+            gh api "repos/$repo/actions/artifacts/$id" > "evidence/artifact-$id.json"
+            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' "evidence/artifact-$id.json" >/dev/null
+            for i in 1 2 3 4 5; do
+              if gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part" && echo "$pin  $dest.part" | sha256sum --check --strict; then mv "$dest.part" "$dest"; return 0; fi
+              rm -f "$dest.part"; sleep "$((3*i))"
+            done
+            return 1
+          }
+          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16890318765 49563352030 cp492-original-final-49563352030-1 /tmp/final.zip 54bc34995fb070f185453f8d53264b9912ea46ba5552c55ccbf543702f89b74b
+          python3 - <<'PY' | tee evidence/recovery.log
+          import hashlib,json,zipfile,shutil
+          from pathlib import Path,PurePosixPath
+          def digest(p):
+              with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          def extract(z, prefix, dst):
+              seen=set()
+              for i in z.infolist():
+                  if not i.filename.startswith(prefix): continue
+                  rel=PurePosixPath(i.filename[len(prefix):])
+                  assert not rel.is_absolute() and '..' not in rel.parts
+                  if i.is_dir(): continue
+                  assert rel not in seen
+                  seen.add(rel)
+                  p=dst.joinpath(*rel.parts)
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(i) as a,p.open('wb') as b: shutil.copyfileobj(a,b)
+          w=Path('original-workspace')
+          with zipfile.ZipFile('/tmp/source.zip') as z: extract(z,'cp433-clean-source/',w)
+          with zipfile.ZipFile('/tmp/final.zip') as z: extract(z,'original-workspace/',w)
+          l=w/'audit/certification-ledger.json'
+          assert digest(l)=='0fbc1fddf13f66562b5afead6e4a57b5ea1ccd5f299a25c66cf085ba10c5a5a9'
+          L=json.loads(l.read_text())
+          S=json.loads((w/'fresh-certification/state.json').read_text())
+          assert L['complete'] and L['sources_unchanged'] and L['mode']=='all'
+          assert (L['module_count'],L['module_target_count'],L['root_target_count'])==(1209,9957,9984)
+          assert L['modules']==S['status']==json.loads((w/'audit/status.json').read_text())
+          assert L['source_sha256']==S['identity']['sources']
+          assert len(L['source_sha256'])==1214
+          for p,h in L['source_sha256'].items(): assert digest(w/p)==h,p
+          assert len(S['files'])==3628
+          for p,h in S['files'].items():
+              if p!='audit/status.json': assert digest(w/p)==h,p
+          build=w/'fresh-certification/build'
+          assert len(list((build/'PathUAM').glob('*.olean')))==1209
+          assert digest(build/'PathUAM.olean')=='a198b8a5e3781c75a9b66ab5803c24234c9d46b53991ea585374934c606247b9'
+          print('CP493 fixed source and 1210 project oleans verified; no project build')
+          PY
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: original-workspace
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Recover exact independent definitions and proof bridge from pinned judge evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/16897421339/zip > /tmp/prior.zip
+          echo '49733bd59a00fa4c1a164e326a45a6e315d155f42bb908c690c97bc78eb2c49c  /tmp/prior.zip' | sha256sum -c
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          with zipfile.ZipFile('/tmp/prior.zip') as z:
+              c=z.read('Challenge.lean').decode()
+              s=z.read('Solution.lean').decode()
+          marker='theorem classification'
+          assert c.count(marker)==s.count(marker)==1
+          prefix,ct=c.split(marker,1)
+          sp,st=s.split(marker,1)
+          assert sp.replace('import PathUAM.PathClassification\n','')==prefix
+          assert c.count('sorry')==3 and 'sorry' not in s
+          w=Path('original-workspace')
+          (w/'CP496Spec.lean').write_text(prefix+'end CP494Statement\n')
+          context=prefix[prefix.index('noncomputable section'):prefix.index('-- Independently stated')]
+          (w/'CP496Solution.lean').write_text('import CP496Spec\nimport PathUAM.PathClassification\n\n'+context+marker+st)
+          assert 'sorry' not in (w/'CP496Spec.lean').read_text()
+          print('CP496 fixed independent definition text and original bridge statements preserved')
+          PY
+      - name: Compile independent definitions before importing project and export bridge
+        working-directory: original-workspace
+        run: |
+          set -euo pipefail
+          mkdir -p ../solution-evidence
+          cp CP496Spec.lean CP496Solution.lean ../solution-evidence/
+          lake env lean --version | tee ../solution-evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' ../solution-evidence/version.txt
+          mkdir -p /tmp/cp497-spec
+          lake env lean -o /tmp/cp497-spec/CP496Spec.olean CP496Spec.lean
+          test -f fresh-certification/build/PathUAM/PathClassification.olean
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:/tmp/cp497-spec${LEAN_PATH:+:$LEAN_PATH}"; lean -o /tmp/cp497-spec/CP496Solution.olean CP496Solution.lean' 2>&1 | tee ../solution-evidence/bridge.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          s=Path('../solution-evidence/bridge.log').read_text()
+          matches=re.findall(r"'CP494Statement\.(\w+)' depends on axioms: \[([^\]]*)\]",s)
+          assert {n for n,_ in matches}=={'classification','grid_classification','manuscript_grid'} and len(matches)==3
+          assert all(set(a.split(', '))<= {'propext','Classical.choice','Quot.sound'} for _,a in matches)
+          PY
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:/tmp/cp497-spec${LEAN_PATH:+:$LEAN_PATH}"; leanexport CP496Solution -- CP494Statement.classification CP494Statement.grid_classification CP494Statement.manuscript_grid propext Classical.choice Quot.sound Quot Quot.mk Quot.lift Quot.ind Nat.add Nat.sub Nat.mul Nat.pow Nat.gcd Nat.div Nat.mod Nat.beq Nat.ble Nat.land Nat.lor Nat.xor Nat.shiftLeft Nat.shiftRight String.ofList Char.ofNat List eagerReduce Nat String String.mk Char optParam autoParam semiOutParam outParam' > ../solution-evidence/solution.ndjson
+          (cd ../solution-evidence && sha256sum solution.ndjson > SHA256SUMS)
+          cp /tmp/cp497-spec/*.olean ../solution-evidence/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp498-solution-complete
+          path: solution-evidence/
+          if-no-files-found: error
+  compare:
+    needs: [challenge, solution]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: cp498-challenge-complete
+          path: judge/challenge
+      - uses: actions/download-artifact@v4
+        with:
+          name: cp498-solution-complete
+          path: judge/solution
+      - name: Verify complete exports and initialize isolated judge
+        working-directory: judge
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          (cd challenge && sha256sum -c SHA256SUMS)
+          (cd solution && sha256sum -c SHA256SUMS)
+          sha256sum challenge/challenge.ndjson solution/solution.ndjson > evidence/export-sha256.txt
+          cp challenge/Challenge.lean solution/CP496Spec.lean solution/CP496Solution.lean solution/bridge.log evidence/
+          printf 'leanprover/lean4:v4.36.0\n' > lean-toolchain
+          printf 'name = "cp498_judge"\nversion = "0.1.0"\n' > lakefile.toml
+          cat > evidence/comparator.json <<'JSON'
+          {"challenge_module":"Challenge","solution_module":"CP496Solution","theorem_names":["CP494Statement.classification","CP494Statement.grid_classification","CP494Statement.manuscript_grid"],"permitted_axioms":["propext","Classical.choice","Quot.sound"]}
+          JSON
+      - name: Install fixed Lean toolchain and initialize manifest
+        working-directory: judge
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lean --version | tee evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' evidence/version.txt
+          lake update
+          test -f lake-manifest.json
+          cp lake-manifest.json evidence/
+          if ! command -v bwrap; then sudo apt-get update && sudo apt-get install -y bubblewrap; fi
+          command -v bwrap
+          lake comparator --help | tee evidence/comparator-help.txt
+      - name: Compare unchanged challenge with corrected proof export
+        working-directory: judge
+        env:
+          LEAN_NUM_THREADS: "1"
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v lake comparator --config evidence/comparator.json --challenge-from-export challenge/challenge.ndjson --solution-from-export solution/solution.ndjson --paranoid 2>&1 | tee evidence/comparator.log
+          echo 'CP498 PARANOID COMPARATOR EXIT 0' | tee -a evidence/comparator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp498-judge-evidence
+          path: judge/evidence/
+          if-no-files-found: error
