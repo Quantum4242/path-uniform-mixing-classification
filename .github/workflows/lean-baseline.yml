@@ -41,7 +41,7 @@ jobs:
             return 1
           }
           fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp476-original/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16881112143 49542404692 cp489-original-final-49542404692-1 /tmp/cp476-original/failure.zip 05a08949210b7d1908a895f47c59fd425f4ad947ce207eb84c9f05bc8f9e3746
+          fetch 16881112143 49542404692 cp488-original-final-49542404692-1 /tmp/cp476-original/failure.zip 05a08949210b7d1908a895f47c59fd425f4ad947ce207eb84c9f05bc8f9e3746
           python3 - <<'PY'
           import sys
           from pathlib import Path
