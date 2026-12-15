@@ -1,4 +1,4 @@
-# PathUAM 最新交接 — CP455（2026-12-15）
+# PathUAM 最新交接 — CP456（2026-12-15）
  
 用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
@@ -87,3 +87,9 @@
 - CP455 实际使用已下载的CP433冻结源码zip和CP442 dag.json，本地逐个解析26个原Coeff模块并生成26个同名隔离替换候选；不修改原生产分支。验证每个原模块唯一公开声明checked_coefficients，逐字保留原公开定理及其证明尾部和367个private cp294Key命题头、原导入及namespace；逐项确认原key、n、bias及根映射，检查公开证明引用顺序与367头一致。原audit-targets.txt不含cp294Read/cp294Hist/cp294Key/cp296_read_outside，26公开定理均保留；仍需完整声明账本及独立类型检查。
 - 生成实测26文件282895→3612行（缩减98.7232%，不含共享库，未Lean认证）。候选删除10384个私有cp294Read、26个cp294Hist、26个cp296_read_outside辅助声明，保留367私有系数命题及26公开接口。源码生成脚本cp455_replace.py本地运行成功，生成逐文件原始/候选/公开尾部SHA256及删除私有声明清单。研究提交 fb6f5340e6f28ce8e203abe21a9d9f1be66c7b9c，branch optimization/cp448-local-semantics，使用[skip ci]以避免重跑CP454；仅归档已实际测试的候选生成器，不宣称正式替换或运行新Lean审核。
 - CP456优先读取CP454实际审核日志及逐扇区结果，冻结合格olean，修真实失败，若接口通过则用cp455_replace.py生成独立同名模块，先审核367项原类型及26个公开checked_coefficients，再按原依赖整合、完整全新编译及独立官方验收。若候选生成器的证明接口随真实修复调整，同步更新生成器并保持原头/公开尾部逐字一致。化简计数暂维持367/367数值、817/817算术/结构/最小维数合法、1289/1289边、576/576根映射、端到端0/367、正式替换0/26。禁止动生产冻结8552，不扩题，不重启主线；独立账本及七轮论文审核保留。
+
+## CP456 化简优先：统一系数接口冻结、同名替换正式候选送审（2026-12-15）
+- CP454 run 49486191642/job 152341386727 整体failure，artifact 16854210495 SHA256 ee63a487b6a7a78e7ad2e37cf774960f9e5fec08c80aebf249407c798ffc7e97。实际恢复slice22=852/1209=70.47%，新增2。CP454Key.root_read/numerator_eq 两项完整内核和传递公理合格，冻结CP454Key.olean，不再编译。26个候选及367精确命题头实际生成成功。CP453Support 26块及all_supported公理报告均标准，但编译报不存在的Array.getElem?_def；没有合格olean，CP453Close及367逐扇区未执行，0/367，0/26。
+- 已直接核对Lean官方固定版本v4.36.0源码 https://github.com/leanprover/lean4/blob/v4.36.0/src/Init/GetElem.lean ，getElem?_neg (c : cont) (i : idx) (h : ¬dom c i) : c[i]? = none。CP456仅修实际错误，显式 exact getElem?_neg CP445Meta.rows i hn。冻结所有已通过模块。
+- CP456 commit 830f54f6186ca50ae82da315b6e96e1a2e146ea7，branch optimization/cp448-local-semantics。跳过重复审核CP454Key及隔离367份证明，直接复用CP455生成器生成26同名候选。新cp456_audit.py从原始源码核对依赖闭包（本地实际检查1210个源文件、26个Coeff均无其他原Coeff传递依赖），逐文件核验原/候选摘要，保留原导入、命题及公开定理尾部，仅在审核副本增加367个private定理公理报告，公开checked_coefficients已有审计报告。先验一个最小就绪扇区，成功后同runner最多2个并行；仅缺依赖或资源限制才跳过，实际共性失败即停止，按模块保存合格同名olean、精确私有及公开报告、候选源和清单。原生产源码与其缓存不被覆盖，替换产物独立目录。工作流先闭合Supported与CP453Close，再运行同名模块审核，不提前计数。Actions [{"id":49486929267,"status":"completed","conclusion":"failure","name":"CP456 close support and certify actual same-name coefficient replacements"}]。
+- 原生产最新：{"status":"in_progress","step":["Fresh kernel certification slice 24"],"latest":{"id":16853133809,"name":"cp421-fresh-49463944926-1-slice23","digest":"sha256:851e02a09d9dd17410dc34f4be857c40a35ba9bd446b55daa23cacf5fe41981e"}}；852为已核实精确下限，不推算更新切片。化简：数值367/367、节点算术/结构/最小维数817/817、边1289/1289、根576/576、统一系数接口2/2；端到端0/367、独立同名模块0/26、正式集成0/26。CP457优先回收实际支持/全局定理和逐模块审核，冻结合格项，仅修真实错误，继续未通过扇区；同名局部认证不同于正式集成及全新独立验收。保留8552冻结原声明、独立账本、七轮论文审查及Lean官方独立验收，不扩题、不重启原生产。
