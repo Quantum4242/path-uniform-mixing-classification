@@ -1,6 +1,6 @@
 # PathUAM 最新交接 — CP492（2026-12-15）
  
-用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
+用户最新要求（优先于历史记录）：原代码最终验收为唯一主线，冻结1208个已通过模块，只修最后PathEvenPatternCount的实际错误，根模块、CP359独立账本、原8552数学语义一致性及Lean官方规范独立验收完成后直接进入论文及七轮审核，不等待化简版。化简暂不推进。每轮更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
 ## 原始认证
 - 8552原声明冻结；1209模块/9957模块审计目标/9984根目标；Lean 4.36.0 commit 611c117b。禁止 sorry/admit/自设公理/native_decide；仅允许 propext、Classical.choice、Quot.sound。
@@ -282,3 +282,6 @@
 ## CP492 绕开自动Fintype派生，显式有限编码（2026-12-15）
 - CP491 run49560251946/job152597695818实际恢复1208成功，slice61失败，唯一报错仍为PathEvenPatternCount.lean:59:11 deriving Fintype合成失败；局部PLift实例本身没有报错，但不足以使派生通过。模块7/16局部公理审核通过，完整模块1208/1209、9941/9957，根blocked、CP359跳过。完整失败artifact16888617134 SHA256 420adb2a3413884bd03b2bc2cc91e334538917c66b49d4c12e3ac6e83f16bc88，406453156 bytes。实际下载/mnt/data/cp492-final-failure.zip，Python核对完整ZIP SHA、固定CP433源ZIP SHA、1214项tracked源码SHA、1208 passed与state一致、实际olean清单、精确9941项公理报告与标准公理、依赖闭包、3624项旧不可变文件SHA（status.json正常更新例外），全部合格；不将失败模块局部结果计入完整通过。
 - 本轮不再追加PLift实例。移除前一轮无效局部实例，保持Pattern六构造子、DecidableEq派生、所有数学谓词、基数等式与20上界。替代自动Fintype派生：private patternKey将六构造子映入相应Fin2×AxisChoices×AxisChoices的六项和类型，保留符号位和两轴集合，舍去证明无关的相等见证；通过构造子分情况证明单射，Finite.of_injective与Fintype.ofFinite显式构造原Fintype实例。Python实际生成候选及SHA，旧2ffca98eb1b806886dd2c5724aa5715dc860acb3531baf4682c6a74886230958、新4cce8b55d979c494853b713455f81b616ffc36302fd4a5527761e20699a88b55。未本地Lean编译，候选单射证明及实例仍须实际内核认证。提交d83c8435a7839d1ba4b1c9518fbd1c88c9a72ce4，cp492_recover.py严格固定旧证据、1208模块不重编，新lineage49367255841-1-cp492-explicit-finite；真实run49563352030已queued（附Exact arithmetic run49563352059），保留根及CP359独立账本和末次完整证据上传。下一轮仅回收实际结果；成功后官方独立验收和数学语义审核，原代码完整验收后直接论文，不等待化简。化简本轮不推进。
+
+## CP492 交接前状态复核（2026-12-15）
+- 本轮实际查询run49563352030/job152608825984：Recover 1208 audited objects and replace derived Fintype with explicit finite encoding 已completed success，lean-action准备中；根及CP359 pending，尚无新artifact。未重新提交或触发其他认证任务。下一对话从CP493开始，先查询本run实际状态和artifact；不得将恢复预检当作最后模块通过。历史CP492完整模块1208/1209、9941/9957，根9984未验收；上轮最后模块局部7/16未计入。若失败，先取真实日志及终末完整证据，只修最后模块实际错误，继续严格保护1208个对象、原数学定义和结论。若通过，核验完整ledger/源/对象、执行CP359与官方独立验收及数学语义核对；完整验收后直接论文，不等待化简。新对话不得假定旧对话本地临时路径或工具环境仍存在；从固定GitHub artifact与SHA重新取得所需证据。仅按真实工具结果报告，不推测通过。
