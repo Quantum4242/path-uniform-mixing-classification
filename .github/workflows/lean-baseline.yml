@@ -1,4 +1,4 @@
-name: CP476 original fresh certification resume from slice44
+name: CP481 original fresh resume fix verified export report path
 on:
   push:
     branches:
@@ -49,7 +49,7 @@ jobs:
           from pathlib import Path
           sys.path.insert(0,'verification/original-resume')
           from cp434 import extract,digest
-          extract(Path('/tmp/cp476-original/source.zip'),Path('/tmp/cp476-original/source'),{'cp433-clean-source'})
+          extract(Path('/tmp/cp476-original/source.zip'),Path('/tmp/cp476-original/source'),{'cp433-clean-source','cp433-export-report.json'})
           w=Path('/tmp/cp476-original/source/cp433-clean-source')
           assert w.is_dir()
           assert digest(w/'verification/certify.py')=='13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9'
