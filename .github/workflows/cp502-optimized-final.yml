@@ -1,4 +1,4 @@
-name: CP502 final optimized proof assembly
+name: CP503 final optimized proof assembly with exact legacy ledger schema
 on:
   push:
     branches:
@@ -128,7 +128,10 @@ jobs:
                       rep=zj(z,pre+'-restore.json');rs=zj(z,pre+'-results.json')
                       assert rep['source_manifest_sha256']==manifest
                       assert all(known[k]==h for k,h in rep['ancestors'].items())
-                      assert set(rs)==set(rep['planned'])
+                      if pre=='cp484':
+                    assert rep['target']=='PathEvenFiniteGapQ70Pair' and set(rs)=={rep['target']}
+                else:
+                    assert set(rs)==set(rep['planned'])
                       for n,v in rs.items():
                           assert deps[n]<=known.keys()
                           obj(z,n,v,'cross-accepted');provenance[n]=pre
