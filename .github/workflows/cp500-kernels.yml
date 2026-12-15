@@ -1,0 +1,88 @@
+name: CP500 resume exact official kernel checks in parallel
+on:
+  push:
+    branches: [verification/cp493-independent-final]
+    paths: ['.github/workflows/cp500-kernels.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  kernel:
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        checker: [leanchecker-paranoid, lean4lean, nanoda_bin, con-leche, con-ron, leanchecker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Recover the single frozen CP498 solution export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p judge/evidence judge/solution
+          repo=Quantum4242/path-uniform-mixing-classification
+          gh api "repos/$repo/actions/artifacts/16898288748" > judge/evidence/artifact.json
+          jq -e '.id==16898288748 and .workflow_run.id==49578503371 and .workflow_run.head_sha=="cb72000f401ed29d93683c9be7c8fe59a0329087" and .name=="cp498-solution-complete" and .expired==false and .digest=="sha256:829b1e8b34181e885edbee2b265bd96764e80a96bfa5a6f11f3927c288e83185"' judge/evidence/artifact.json
+          for i in 1 2 3 4 5; do
+            if gh api "repos/$repo/actions/artifacts/16898288748/zip" > /tmp/cp498.part && echo '829b1e8b34181e885edbee2b265bd96764e80a96bfa5a6f11f3927c288e83185  /tmp/cp498.part' | sha256sum -c; then mv /tmp/cp498.part /tmp/cp498.zip; break; fi
+            rm -f /tmp/cp498.part; sleep "$((3*i))"
+          done
+          test -f /tmp/cp498.zip
+          unzip -q /tmp/cp498.zip -d judge/solution
+          (cd judge/solution && sha256sum -c SHA256SUMS)
+          sha256sum judge/solution/solution.ndjson > judge/evidence/export-sha256.txt
+          printf 'leanprover/lean4:v4.36.0\n' > judge/lean-toolchain
+      - name: Install exactly the released Lean checker binaries
+        working-directory: judge
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lean --version | tee evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' evidence/version.txt
+          if ! command -v bwrap; then sudo apt-get update && sudo apt-get install -y bubblewrap; fi
+          test -x "$(lean --print-prefix)/bin/${{ matrix.checker }}"
+      - name: Run one unchanged official checker with the official sandbox grants
+        working-directory: judge
+        env:
+          CHECKER: ${{ matrix.checker }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="$(realpath "$(lean --print-prefix)")"
+          exe="$prefix/bin/$CHECKER"
+          export_file="$(realpath solution/solution.ndjson)"
+          cfg="$(realpath evidence)/nanoda.json"
+          jq -n --arg p "$export_file" '{use_stdin:false,export_file_path:$p,permitted_axioms:["propext","Classical.choice","Quot.sound"],unpermitted_axiom_hard_error:false,num_threads:4,nat_extension:true,string_extension:true}' > "$cfg"
+          case "$CHECKER" in
+            leanchecker|leanchecker-paranoid) args=(--silent --from-export "$export_file");;
+            lean4lean) args=(--import "$export_file");;
+            nanoda_bin) args=("$cfg");;
+            con-leche|con-ron) args=("$export_file");;
+            *) exit 2;;
+          esac
+          printf 'checker=%s\n' "$CHECKER" | tee evidence/checker.log
+          sha256sum "$exe" >> evidence/checker.log
+          # Exact read-only/home masking/network isolation from Lean v4.36.0
+          # Lake.Check.buildSandboxArgs and runExternalKernel.
+          /usr/bin/time -v env -i "$(command -v bwrap)" \
+            --ro-bind / / --tmpfs /home --tmpfs /root --tmpfs /run/user \
+            --tmpfs /tmp --dir /tmp/home --dev /dev --proc /proc --clearenv \
+            --tmpfs /run --tmpfs /var \
+            --ro-bind "$cfg" "$cfg" --ro-bind "$export_file" "$export_file" \
+            --ro-bind "$exe" "$exe" --ro-bind "$prefix" "$prefix" \
+            --setenv LEAN_ABORT_ON_PANIC 1 --setenv HOME /tmp/home \
+            --unshare-all --die-with-parent --new-session --chdir /tmp \
+            -- "$exe" "${args[@]}" 2>&1 | tee -a evidence/checker.log
+          printf 'CP500 %s EXIT 0\n' "$CHECKER" | tee -a evidence/checker.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp500-kernel-${{ matrix.checker }}
+          path: judge/evidence/
+          if-no-files-found: error
