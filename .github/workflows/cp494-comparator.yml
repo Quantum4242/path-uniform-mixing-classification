@@ -1,0 +1,287 @@
+name: CP494 independent statement comparison
+on:
+  push:
+    branches: [verification/cp493-independent-final]
+    paths: ['.github/workflows/cp494-comparator.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  challenge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Recover trusted dependency configuration only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p trusted
+          gh api repos/Quantum4242/path-uniform-mixing-classification/actions/artifacts/16845725191/zip > /tmp/source.zip
+          echo 'e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab  /tmp/source.zip' | sha256sum -c
+          for f in lean-toolchain lake-manifest.json lakefile.toml; do
+            unzip -p /tmp/source.zip cp433-clean-source/$f > trusted/$f
+          done
+          cat > trusted/Challenge.lean <<'LEAN'
+          import Mathlib.Combinatorics.SimpleGraph.Hasse
+          import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
+          import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+          import Mathlib.Analysis.Complex.Basic
+          import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+          import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+          
+          noncomputable section
+          open MeasureTheory
+          open scoped BigOperators NNReal
+          namespace CP494Statement
+          
+          -- Independently stated from the manuscript main theorem, using Mathlib's path.
+          def transition (n : ℕ) (t : ℝ) (x y : Fin n) : ℝ :=
+            Complex.normSq (NormedSpace.exp (((t : ℂ) * Complex.I) •
+              (SimpleGraph.pathGraph n).adjMatrix ℂ) x y)
+          
+          def uniformLaw (n : ℕ) : Prop :=
+            ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧
+              ∀ x y : Fin n, ∫ t, transition n t x y ∂μ = 1 / (n : ℝ)
+          
+          def allowed (q : ℕ) : Prop :=
+            (¬ 15 ∣ q) ∧ (¬ 21 ∣ q) ∧ ((¬ 6 ∣ q) ∨ q = 6)
+          
+          def budget (q : ℕ) : ℕ :=
+            if q % 2 = 1 then (q / 2)^2 + 1 else (q / 2 - 1) * (q / 2) + 1
+          
+          def gridLaw (n B : ℕ) (t₀ d : ℝ) : Prop :=
+            ∃ (k : ℕ) (j : Fin k → ℕ) (w : Fin k → ℝ≥0),
+              k ≤ B ∧ (∑ i, w i) = 1 ∧
+              ∀ x y : Fin n, ∑ i, (w i : ℝ) * transition n (t₀ + d * (j i : ℝ)) x y =
+                1 / (n : ℝ)
+          
+          theorem classification {q : ℕ} (hq : 3 ≤ q) :
+              uniformLaw (q-1) ↔ allowed q := by
+            sorry -- specification only; never imported into the solution
+          
+          theorem grid_classification {q : ℕ} (hq : 3 ≤ q) (t₀ d : ℝ)
+              (ha : IsAlgebraic ℤ d) (hd : d ≠ 0) :
+              gridLaw (q-1) (budget q) t₀ d ↔ allowed q := by
+            sorry -- specification only; never imported into the solution
+          
+          theorem manuscript_grid {q : ℕ} (hq : 3 ≤ q) (h : allowed q)
+              (t₀ d : ℝ) (_ht : 0 ≤ t₀) (ha : IsAlgebraic ℤ d) (hd : 0 < d) :
+              gridLaw (q-1) (budget q) t₀ d := by
+            sorry -- specification only; never imported into the solution
+          end CP494Statement
+          LEAN
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: trusted
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Compile and export independent specification only
+        working-directory: trusted
+        run: |
+          set -euo pipefail
+          mkdir -p ../challenge-evidence
+          cp Challenge.lean ../challenge-evidence/
+          lake env lean --version | tee ../challenge-evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' ../challenge-evidence/version.txt
+          lake env lean -o Challenge.olean Challenge.lean
+          lake env bash -c 'export LEAN_PATH="$PWD${LEAN_PATH:+:$LEAN_PATH}"; leanexport Challenge -- CP494Statement.classification CP494Statement.grid_classification CP494Statement.manuscript_grid' > ../challenge-evidence/challenge.ndjson
+          sha256sum ../challenge-evidence/challenge.ndjson
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cp494-challenge
+          path: challenge-evidence/
+          if-no-files-found: error
+  solution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Restore fixed certified source and final objects
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          repo=Quantum4242/path-uniform-mixing-classification
+          fetch() {
+            local id="$1" run="$2" name="$3" dest="$4" pin="$5"
+            gh api "repos/$repo/actions/artifacts/$id" > "evidence/artifact-$id.json"
+            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' "evidence/artifact-$id.json" >/dev/null
+            for i in 1 2 3 4 5; do
+              if gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part" && echo "$pin  $dest.part" | sha256sum --check --strict; then mv "$dest.part" "$dest"; return 0; fi
+              rm -f "$dest.part"; sleep "$((3*i))"
+            done
+            return 1
+          }
+          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16890318765 49563352030 cp492-original-final-49563352030-1 /tmp/final.zip 54bc34995fb070f185453f8d53264b9912ea46ba5552c55ccbf543702f89b74b
+          python3 - <<'PY' | tee evidence/recovery.log
+          import hashlib,json,zipfile,shutil
+          from pathlib import Path,PurePosixPath
+          def digest(p):
+              with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          def extract(z, prefix, dst):
+              seen=set()
+              for i in z.infolist():
+                  if not i.filename.startswith(prefix): continue
+                  rel=PurePosixPath(i.filename[len(prefix):])
+                  assert not rel.is_absolute() and '..' not in rel.parts
+                  if i.is_dir(): continue
+                  assert rel not in seen
+                  seen.add(rel)
+                  p=dst.joinpath(*rel.parts)
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(i) as a,p.open('wb') as b: shutil.copyfileobj(a,b)
+          w=Path('original-workspace')
+          with zipfile.ZipFile('/tmp/source.zip') as z: extract(z,'cp433-clean-source/',w)
+          with zipfile.ZipFile('/tmp/final.zip') as z: extract(z,'original-workspace/',w)
+          l=w/'audit/certification-ledger.json'
+          assert digest(l)=='0fbc1fddf13f66562b5afead6e4a57b5ea1ccd5f299a25c66cf085ba10c5a5a9'
+          L=json.loads(l.read_text())
+          S=json.loads((w/'fresh-certification/state.json').read_text())
+          assert L['complete'] and L['sources_unchanged'] and L['mode']=='all'
+          assert (L['module_count'],L['module_target_count'],L['root_target_count'])==(1209,9957,9984)
+          assert L['modules']==S['status']==json.loads((w/'audit/status.json').read_text())
+          assert L['source_sha256']==S['identity']['sources']
+          assert len(L['source_sha256'])==1214
+          for p,h in L['source_sha256'].items(): assert digest(w/p)==h,p
+          assert len(S['files'])==3628
+          for p,h in S['files'].items():
+              if p!='audit/status.json': assert digest(w/p)==h,p
+          build=w/'fresh-certification/build'
+          assert len(list((build/'PathUAM').glob('*.olean')))==1209
+          assert digest(build/'PathUAM.olean')=='a198b8a5e3781c75a9b66ab5803c24234c9d46b53991ea585374934c606247b9'
+          print('CP493 fixed source and 1210 project oleans verified; no project build')
+          PY
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: original-workspace
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Compile only independent solution bridge and export target proof closures
+        working-directory: original-workspace
+        run: |
+          set -euo pipefail
+          mkdir -p ../solution-evidence
+          cat > Solution.lean <<'LEAN'
+          import Mathlib.Combinatorics.SimpleGraph.Hasse
+          import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
+          import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+          import Mathlib.Analysis.Complex.Basic
+          import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+          import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+          import PathUAM.PathClassification
+          
+          noncomputable section
+          open MeasureTheory
+          open scoped BigOperators NNReal
+          namespace CP494Statement
+          
+          -- Independently stated from the manuscript main theorem, using Mathlib's path.
+          def transition (n : ℕ) (t : ℝ) (x y : Fin n) : ℝ :=
+            Complex.normSq (NormedSpace.exp (((t : ℂ) * Complex.I) •
+              (SimpleGraph.pathGraph n).adjMatrix ℂ) x y)
+          
+          def uniformLaw (n : ℕ) : Prop :=
+            ∃ μ : Measure ℝ, IsProbabilityMeasure μ ∧
+              ∀ x y : Fin n, ∫ t, transition n t x y ∂μ = 1 / (n : ℝ)
+          
+          def allowed (q : ℕ) : Prop :=
+            (¬ 15 ∣ q) ∧ (¬ 21 ∣ q) ∧ ((¬ 6 ∣ q) ∨ q = 6)
+          
+          def budget (q : ℕ) : ℕ :=
+            if q % 2 = 1 then (q / 2)^2 + 1 else (q / 2 - 1) * (q / 2) + 1
+          
+          def gridLaw (n B : ℕ) (t₀ d : ℝ) : Prop :=
+            ∃ (k : ℕ) (j : Fin k → ℕ) (w : Fin k → ℝ≥0),
+              k ≤ B ∧ (∑ i, w i) = 1 ∧
+              ∀ x y : Fin n, ∑ i, (w i : ℝ) * transition n (t₀ + d * (j i : ℝ)) x y =
+                1 / (n : ℝ)
+          
+          theorem classification {q : ℕ} (hq : 3 ≤ q) :
+              uniformLaw (q-1) ↔ allowed q := by
+            exact PathUAM.Classification.uniform_average_mixing_iff hq
+          
+          theorem grid_classification {q : ℕ} (hq : 3 ≤ q) (t₀ d : ℝ)
+              (ha : IsAlgebraic ℤ d) (hd : d ≠ 0) :
+              gridLaw (q-1) (budget q) t₀ d ↔ allowed q := by
+            exact PathUAM.Classification.grid_classification hq t₀ d ha hd
+          
+          theorem manuscript_grid {q : ℕ} (hq : 3 ≤ q) (h : allowed q)
+              (t₀ d : ℝ) (_ht : 0 ≤ t₀) (ha : IsAlgebraic ℤ d) (hd : 0 < d) :
+              gridLaw (q-1) (budget q) t₀ d := by
+            exact PathUAM.Classification.grid_sufficient hq h t₀ d ha (ne_of_gt hd)
+          end CP494Statement
+          #print axioms CP494Statement.classification
+          #print axioms CP494Statement.grid_classification
+          #print axioms CP494Statement.manuscript_grid
+          LEAN
+          cp Solution.lean ../solution-evidence/
+          lake env lean --version | tee ../solution-evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' ../solution-evidence/version.txt
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:$PWD${LEAN_PATH:+:$LEAN_PATH}"; lean -o Solution.olean Solution.lean' | tee ../solution-evidence/bridge.log
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:$PWD${LEAN_PATH:+:$LEAN_PATH}"; leanexport Solution -- CP494Statement.classification CP494Statement.grid_classification CP494Statement.manuscript_grid' > ../solution-evidence/solution.ndjson
+          sha256sum ../solution-evidence/solution.ndjson
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp494-solution
+          path: solution-evidence/
+          if-no-files-found: warn
+  compare:
+    needs: [challenge, solution]
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Prepare isolated comparator workspace
+        run: |
+          mkdir -p judge
+          printf 'leanprover/lean4:v4.36.0\n' > judge/lean-toolchain
+          printf 'name = "cp494_judge"\n' > judge/lakefile.toml
+          cat > judge/comparator.json <<'JSON'
+          {"challenge_module":"Challenge","solution_module":"Solution","theorem_names":["CP494Statement.classification","CP494Statement.grid_classification","CP494Statement.manuscript_grid"],"permitted_axioms":["propext","Classical.choice","Quot.sound"]}
+          JSON
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: judge
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: cp494-challenge
+          path: judge/challenge
+      - uses: actions/download-artifact@v4
+        with:
+          name: cp494-solution
+          path: judge/solution
+      - name: Official comparator with all distributed external checkers
+        working-directory: judge
+        run: |
+          set -euo pipefail
+          lake env lean --version
+          sha256sum challenge/challenge.ndjson solution/solution.ndjson | tee export-sha256.txt
+          lake comparator --config=comparator.json --challenge-from-export=challenge/challenge.ndjson --solution-from-export=solution/solution.ndjson --paranoid 2>&1 | tee comparator.log
+          echo 'CP494 PARANOID COMPARATOR EXIT 0' | tee -a comparator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp494-comparator-evidence
+          path: |
+            judge/comparator.json
+            judge/comparator.log
+            judge/export-sha256.txt
+          if-no-files-found: warn
