@@ -1,10 +1,10 @@
-# PathUAM 最新交接 — CP449（2026-12-15）
+# PathUAM 最新交接 — CP450（2026-12-15）
  
 用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
 ## 原始认证
 - 8552原声明冻结；1209模块/9957模块审计目标/9984根目标；Lean 4.36.0 commit 611c117b。禁止 sorry/admit/自设公理/native_decide；仅允许 propext、Classical.choice、Quot.sound。
-- CP430 run 49463944926/job 152267676958，branch formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae。单worker，44切片。第1–18切片已持久化，第19运行中。slice18 artifact 16851002969 SHA256 6a9f70cb37be0d7633bbae4e2b962babcfe5732d5d88da27fb895ef87938b135，lineage 49367255841-1。
+- CP430 run 49463944926/job 152267676958，branch formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae。单worker，44切片。第1–19切片已持久化，第20运行中。slice19 artifact 16851814114 SHA256 f60a2558685296833149eb3bde74dcd7f5a6e072709defb8ae70b75b62bd30d5，lineage 49367255841-1。
 - CP449 实际恢复 slice13=795/1209 (65.76%)，较777新增18，剩余至多414。slice18已持久化，精确数待回收，不推算。CP425 679基线，CP417 前置分类通过 run 49354211306（非全新认证）。固定 verifier SHA256 13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9。
 - 主线不重启、不取消、不重复编译。独立 CP359 账本、七轮论文审查和发布均待结项。
  
@@ -52,3 +52,9 @@
 - 官方固定版本文档：https://lean-lang.org/doc/reference/4.36.0/ValidatingProofs/ 和 https://lean-lang.org/doc/reference/4.36.0/Build-Tools-and-Distribution/Lake/ 。旧 comparator repo 已归档，4.35起集成 lake comparator/lake check；旧 lean4checker 自4.28起集成 leanchecker。4.36不照搬4.37才引入的 --json。NanoDa等外部内核优先工具链随附版本，无需另装旧导出器。参考 https://github.com/anthropics/formal-math 的固定版本/Challenge-Solution分离、最终clean build。文档及CP448微型实际测试确认独立内核可用；完整paranoid流程超时，真实工程尚未验证。
 - 最终独立验收：先在干净隔离环境以已冻结可信原题及其经语义审核的依赖定义建立 Challenge，Solution 不导入 Challenge，不使用占位；官方 Challenge 如需无证明规格占位，仅限独立可信题面，不进入任何实际证明/原始8552/发布证明账本。permitted_axioms 严格三标准公理；用 lake comparator --paranoid，全部核心命题精确匹配且全部配置内核接受，保留证据、版本、完整依赖及命令；实际受沙箱/资源约束不能运行则明确报告未通过，不把普通编译当Gold Standard。最终全工程用 lake check（可用 --paranoid）或 leanchecker --fresh 的独立重检，按实际可行性选用，避免对同一目标机械重复、避免不必要迁移。必须区分兼容性微型测试、普通内核认证、最终独立审计与数学命题审核。
 - 下一轮CP450：核查原生产最新精确数量、CP449实际审核，冻结合格结果；推进合法直方图/剪枝及受限归纳，连接367系数；保持新验收规范、不重复微型测试、不重启主线。每轮汇报原始精确认证百分比、化简各可核实对象百分比与剩余证明义务（废止等权总体百分比），简单更新本文件。
+
+## CP450 接手及实质推进（2026-12-15）
+- 已读取 LATEST、旧 runs.json（CP441）及独立最新 checkpoint CP441.md；后续 CP442–449 以 LATEST 为准，不覆盖旧日志。查询最近25个运行及指定历史任务，CP439/440 companion run 49470067598、49471243762 实际11/11算术套件成功，属重复检验，不增加Lean认证；CP443/446/449实际状态和artifact一致，未发现可额外计入的旧Lean成功。更早历史尚未穷尽。
+- 主生产 run 49463944926/job 152267676958，slice19已持久化 artifact 16851814114 SHA256 f60a2558685296833149eb3bde74dcd7f5a6e072709defb8ae70b75b62bd30d5，slice20进行中。精确数量下限仍795/1209=65.76%，slice19待经恢复读取，不推算；不取消/重启主线。
+- CP449原日志确认CP448Local两项标准公理通过，CP449Step.termTotal_eq标准公理报告合格但模块未通过；错误为checkMeta实际metadata投影未化简与终点eval if分支。CP450已在独立化简分支提交 766598ce2756a2cedd914e5cb44b12f32480ee87：显式使用原投影word等式与if_neg hp，终点按r=0分类；工作流复用CP449已认证CP448Local及前置olean，检查日志/固定digest，恢复slice19读实际数量，只编CP449Step。仅在此化简分支禁用push自动重复旧算术套件，PR/手动入口保留。原始源码、题面及生产分支不动。新审核 run 49483099352 状态 in_progress。
+- 化简：独立数值367/367，DAG算术817/817，结构817/817；端到端系数0/367，正式替换0/26；本轮候选修复尚未内核认证。下一轮CP451：优先回收CP450运行及slice19或更晚的精确数量；若Actions未触发先查真实原因，不重复提交；推进合法直方图、477剪枝节点、非零边合法性、受限归纳与367系数桥接。独立账本、七轮论文语义审核和最终独立内核验收仍待完成。
