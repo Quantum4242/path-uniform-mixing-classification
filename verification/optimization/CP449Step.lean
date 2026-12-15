@@ -30,7 +30,8 @@ theorem nonpruned (n : ℕ) (metadata : ℕ → Meta) (i : ℕ) (row : Row)
   cases hw : s.word with
   | nil =>
     have hc' := hc
-    simp only [checkMeta,show ¬ weight s > wordDegree s.word from hp,if_false,← show (metadata i).state = s from rfl,hw,Bool.and_eq_true] at hc'
+    have hw' : (metadata i).state.word = [] := hw
+    simp only [checkMeta, if_neg hp, hw', Bool.and_eq_true] at hc'
     have hconst : row.constant = if s.r=0 then 1 else 0 := by
       have hh : decide (row.constant=if s.r=0 then 1 else 0) = true := by tauto
       exact of_decide_eq_true hh
@@ -38,10 +39,12 @@ theorem nonpruned (n : ℕ) (metadata : ℕ → Meta) (i : ℕ) (row : Row)
       have hh : row.edges.isEmpty = true := by tauto
       simpa using hh
     rw [hconst,he]
-    simp [CP447Connect.value,sem,hw,CP438Polynomial.read,CP445Rank.semRhs]
+    by_cases hr : s.r = 0 <;>
+      simp [CP447Connect.value,sem,hw,CP438Polynomial.read,CP445Rank.semRhs,hr]
   | cons d ds =>
     have hc' := hc
-    simp only [checkMeta,show ¬ weight s > wordDegree s.word from hp,if_false,← show (metadata i).state = s from rfl,hw,Bool.and_eq_true] at hc'
+    have hw' : (metadata i).state.word = d :: ds := hw
+    simp only [checkMeta, if_neg hp, hw', Bool.and_eq_true] at hc'
     have hconst : row.constant=0 := by
       have hh : decide (row.constant=0)=true := by tauto
       exact of_decide_eq_true hh
