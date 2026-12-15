@@ -86,7 +86,7 @@ structure Meta where
 /-- Check each witness index against the actual normalized successor state. -/
 def links (states : ℕ → State) (i : ℕ) : List Term → List ℕ → Bool
   | [], [] => true
-  | (s,_,_)::ts, j::js => decide (j<i) && checkSame s (states j) && links states i ts js
+  | (s,_,_)::ts, j::js => decide (j < i) && checkSame s (states j) && links states i ts js
   | _, _ => false
 
 def rawEdges : List Term → List ℕ → List CP443Coeff.Edge
@@ -103,8 +103,8 @@ def checkMerged (es fs : List CP443Coeff.Edge) : Bool :=
 
 /-- A computable structural check, separate from arithmetic certificate validity.
 The degree-prune branch still requires the semantic weight lemma. -/
-def checkMeta (meta : ℕ → Meta) (i : ℕ) (row : CP443Coeff.Row) : Bool :=
-  let m := meta i
+def checkMeta (metadata : ℕ → Meta) (i : ℕ) (row : CP443Coeff.Row) : Bool :=
+  let m := metadata i
   let s := m.state
   if weight s > wordDegree s.word then
     decide (row.constant=0) && row.edges.isEmpty && m.witness.isEmpty
@@ -114,7 +114,7 @@ def checkMeta (meta : ℕ → Meta) (i : ℕ) (row : CP443Coeff.Row) : Bool :=
     | d::ds =>
       let ts := terms s d ds
       decide (row.constant=0) &&
-      links (fun j => (meta j).state) i ts m.witness &&
+      links (fun j => (metadata j).state) i ts m.witness &&
       checkMerged (rawEdges ts m.witness) row.edges
 
 end CP445State
