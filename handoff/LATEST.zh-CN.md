@@ -1,4 +1,4 @@
-# PathUAM 最新交接 — CP456（2026-12-15）
+# PathUAM 最新交接 — CP457（2026-12-15）
  
 用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
@@ -95,3 +95,8 @@
 - 原生产最新：{"status":"in_progress","step":["Fresh kernel certification slice 24"],"latest":{"id":16853133809,"name":"cp421-fresh-49463944926-1-slice23","digest":"sha256:851e02a09d9dd17410dc34f4be857c40a35ba9bd446b55daa23cacf5fe41981e"}}；852为已核实精确下限，不推算更新切片。化简：数值367/367、节点算术/结构/最小维数817/817、边1289/1289、根576/576、统一系数接口2/2；端到端0/367、独立同名模块0/26、正式集成0/26。CP457优先回收实际支持/全局定理和逐模块审核，冻结合格项，仅修真实错误，继续未通过扇区；同名局部认证不同于正式集成及全新独立验收。保留8552冻结原声明、独立账本、七轮论文审查及Lean官方独立验收，不扩题、不重启原生产。
 
 - CP456 首次run 49486929267/job 152343839994 已实际完成failure：下载源zip校验通过后，生产检查点API返回 unexpected end of JSON input，未进入Lean、无artifact、无新增认证。已仅修复传输层，提交 c0df6930e8a6141f7b2cc9d909b84fc6a2d5d36c（有限5次重试、固定artifact摘要核查、临时文件原子替换），恢复最新slice23 artifact 16853133809 SHA256 851e02a09d9dd17410dc34f4be857c40a35ba9bd446b55daa23cacf5fe41981e；不改变已冻结证明，不重复已审模块。重试run [{"id":49487045077,"status":"in_progress","conclusion":null}]。CP457首先核对重试的真实结果。
+
+## CP457 化简优先：同名替换在途及精确集成依赖计划（2026-12-15）
+- CP456重试run 49487045077/job 152344220188 已实际完成冻结源和检查点恢复步骤、Lean环境配置，当前 {"status":"in_progress","conclusion":null,"step":["Audit repaired support and original same-name module replacements"],"artifacts":[]}。在途日志查询仍返回BlobNotFound，暂无新增合格olean或逐模块结果，不推算、不中断、不重发。生产状态 {"status":"in_progress","step":["Fresh kernel certification slice 24"],"latest":{"id":16853133809,"name":"cp421-fresh-49463944926-1-slice23","digest":"sha256:851e02a09d9dd17410dc34f4be857c40a35ba9bd446b55daa23cacf5fe41981e"}}；精确已核实下限852/1209=70.47%。
+- 本轮本地读取CP433固定源码zip（实际SHA256核对 e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab）全部1210个Lean源码（1209模块+根）及9957模块审计目标，计算26个同名Coeff替换的真实反向依赖闭包：71文件含根（26替换+45下游含根），拓扑批次精确[26,26,9,5,1,1,1,1,1]，其中111项原模块审计目标需在增量集成重新核验，根9984目标及完整原始账本另行保留。归档可复现计算脚本verification/optimization/cp457_integration_plan.py，commit 759729ec38972ec7cd2e4e18c578e674cf5d2746，使用[skip ci]，不重复触发CP456。图分析仅用于增量集成规划，不代替完整clean build，不复用受影响原下游olean作为化简验收。原certify.py只发现PathUAM目录源码，未来集成共享CP模块需明确纳入构建图及审计目标，不得仅复制缓存。
+- CP458先回收CP456重试完整结果，冻结合格的全局定理和扇区，若有实际错误集中修复；优先367项原系数和26同名公开接口认证，不启动未经证据许可的替换整合。化简仍为367/367独立数值、817/817算术/结构/最小维数、1289/1289边、576/576根、2/2统一系数接口、端到端0/367、同名模块0/26、正式集成0/26。严格遵守原冻结8552、独立账本、七轮论文审核及Lean官方最终独立验收，不扩题、不重启生产。
