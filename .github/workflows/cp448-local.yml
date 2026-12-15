@@ -1,4 +1,4 @@
-name: CP448 local recurrence and pinned verifier compatibility
+name: CP449 repair sparse support and audit merged local semantic bridge
 on:
   push:
     branches:
@@ -20,20 +20,20 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp448
+          mkdir -p /tmp/cp449
           fetch() {
             local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
-            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp448/artifacts.json
-            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp448/artifacts.json)
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp449/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp449/artifacts.json)
             [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
             if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
             gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
             echo "$sha  $dest" | sha256sum --check --strict
           }
-          fetch 49466506915 16845725191 /tmp/cp448/source.zip cp433-clean-frozen-source-candidate
-          fetch 49463944926 16847719871 /tmp/cp448/checkpoint.zip cp421-fresh-49463944926-1-slice11 70e24cdcb37f4693fccf7a3c14d7864a69d0e8ac8a10a0c378c1dd4ef179b798
-          unzip -q /tmp/cp448/source.zip -d /tmp/cp448/source
-          w=$(find /tmp/cp448/source -type d -name cp433-clean-source)
+          fetch 49466506915 16845725191 /tmp/cp449/source.zip cp433-clean-frozen-source-candidate
+          fetch 49463944926 16849086734 /tmp/cp449/checkpoint.zip cp421-fresh-49463944926-1-slice13 11b7b631d6bb5c223b270766d54d58fe315435a922119a35b235cc0db1650407
+          unzip -q /tmp/cp449/source.zip -d /tmp/cp449/source
+          w=$(find /tmp/cp449/source -type d -name cp433-clean-source)
           test -n "$w"
           mv "$w" prototype-workspace
           (cd prototype-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
@@ -43,28 +43,29 @@ jobs:
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
           w=Path('prototype-workspace')
-          count=restore(w,Path('/tmp/cp448/checkpoint.zip'),'70e24cdcb37f4693fccf7a3c14d7864a69d0e8ac8a10a0c378c1dd4ef179b798','49367255841-1')
-          print('CP448 RESTORED',count,flush=True)
+          count=restore(w,Path('/tmp/cp449/checkpoint.zip'),'11b7b631d6bb5c223b270766d54d58fe315435a922119a35b235cc0db1650407','49367255841-1')
+          print('CP449 RESTORED',count,flush=True)
           assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
           PY
-          fetch 49473994158 16848366675 /tmp/cp448/state.zip cp446-state-rank-evidence ba9c9ebc25ecfab4b092da2ebd679666de968d7b57c1ab39278076307d06c498
-          unzip -q /tmp/cp448/state.zip -d /tmp/cp448/state
+          fetch 49474664942 16847874900 /tmp/cp449/connect.zip cp447-connect-evidence 15053fdc398160f964e1bcecd8d0c13a2041681d427ab558ddc0f76454923d73
+          unzip -q /tmp/cp449/connect.zip -d /tmp/cp449/connect
           mkdir -p prototype-workspace/prototype-build
           python3 - <<'PY'
           from pathlib import Path
           import re,shutil
-          d=Path('/tmp/cp448/state')
-          p=list(d.rglob('state.log'));assert len(p)==1
-          s=p[0].read_text()
-          found=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
-          assert {n for n,_ in found}=={'CP445State.'+n for n in ('bins_supported','same_sound','tail_supported','shifted_supported')}
-          assert 'sorryAx' not in s and 'error:' not in s
-          assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
-          for name in ('CP437Bridge','CP438Polynomial','CP442Prune','CP443Histogram','CP444Support','CP443Coeff','CP443Data','CP445State'):
+          d=Path('/tmp/cp449/connect')
+          for log,names in [('rank.log',{'CP445Rank.'+n for n in ('semRhs_eval','semRhs_congr','checked_lower','sound_prefix')}),('connect.log',{'CP447Connect.'+n for n in ('total_semRhs','links_sound','merged_sound','meta_all','all_values')})]:
+              ps=list(d.rglob(log));assert len(ps)==1
+              s=ps[0].read_text()
+              found=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+              assert {n for n,_ in found}==names and len(found)==len(names)
+              assert 'sorryAx' not in s and 'error:' not in s
+              assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
+          for name in ('CP437Bridge','CP438Polynomial','CP442Prune','CP443Histogram','CP444Support','CP443Coeff','CP443Data','CP445State','CP445Meta','CP446Merge','CP445Rank','CP447Connect'):
               ps=list(d.rglob(name+'.olean'));assert len(ps)==1 and ps[0].stat().st_size>0
               shutil.copy2(ps[0],Path('prototype-workspace/prototype-build')/ps[0].name)
           PY
-          cp verification/optimization/CP448Local.lean prototype-workspace/
+          cp verification/optimization/CP448Local.lean verification/optimization/CP449Step.lean prototype-workspace/
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: prototype-workspace
@@ -74,61 +75,32 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Audit actual sparse recurrence semantics
+      - name: Audit repaired local support and new nonpruned connection
         working-directory: prototype-workspace
         run: |
           set -euo pipefail
-          lake env lean --version | tee /tmp/cp448/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp448/version.txt
+          lake env lean --version | tee /tmp/cp449/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp449/version.txt
           export LEAN_PATH="$PWD/fresh-certification/build:$PWD/prototype-build:${LEAN_PATH:-}"
-          lake env lean -j1 -o "$PWD/prototype-build/CP448Local.olean" CP448Local.lean | tee /tmp/cp448/local.log
+          lake env lean -j1 -o "$PWD/prototype-build/CP448Local.olean" CP448Local.lean | tee /tmp/cp449/local.log
+          lake env lean -j1 -o "$PWD/prototype-build/CP449Step.olean" CP449Step.lean | tee /tmp/cp449/step.log
           python3 - <<'PY'
           import re
           from pathlib import Path
-          s=Path('/tmp/cp448/local.log').read_text()
+          s='\n'.join(Path('/tmp/cp449/'+p).read_text() for p in ('local.log','step.log'))
           names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
-          assert {n for n,_ in names}=={'CP448Local.terms_supported','CP448Local.step_terms'}
+          assert {n for n,_ in names}=={'CP448Local.terms_supported','CP448Local.step_terms','CP449Step.termTotal_eq','CP449Step.nonpruned'}
           assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in names)
           assert 'sorryAx' not in s
-          print('CP448 raw local recurrence and support audit passed')
+          print('CP449 local semantic audit passed')
           PY
-      - name: Pinned toolchain compatibility probe (not project acceptance)
-        if: always()
-        working-directory: prototype-workspace
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/cp448/probe
-          lean --version
-          prefix=$(lean --print-prefix)
-          ls -l "$prefix/bin" | tee /tmp/cp448/probe/binaries.txt
-          lake comparator --help > /tmp/cp448/probe/comparator-help.txt 2>&1 || true
-          lake check --help > /tmp/cp448/probe/check-help.txt 2>&1 || true
-          lake env leanchecker --help > /tmp/cp448/probe/leanchecker-help.txt 2>&1 || true
-          command -v bwrap | tee /tmp/cp448/probe/bwrap.txt || true
-          # Tiny project, no project proofs or Mathlib imported; no sandbox bypass.
-          mkdir -p /tmp/cp448/smoke
-          cp lean-toolchain /tmp/cp448/smoke/
-          cd /tmp/cp448/smoke
-          printf 'name = "smoke"\ndefaultTargets = ["Smoke"]\n[[lean_lib]]\nname = "Smoke"\n' > lakefile.toml
-          printf 'theorem smoke (n : Nat) : n = n := rfl\n' > Smoke.lean
-          unset LEAN_PATH
-          lake update > /tmp/cp448/probe/update.log 2>&1
-          lake build > /tmp/cp448/probe/build.log 2>&1
-          set +e
-          timeout 180 lake env leanchecker --fresh Smoke > /tmp/cp448/probe/fresh.log 2>&1
-          echo "leanchecker_fresh_exit=$?" | tee /tmp/cp448/probe/status.txt
-          rm -rf .lake
-          timeout 180 lake check --paranoid > /tmp/cp448/probe/paranoid.log 2>&1
-          echo "lake_check_paranoid_exit=$?" | tee -a /tmp/cp448/probe/status.txt
-          set -e
-          cat /tmp/cp448/probe/status.txt /tmp/cp448/probe/fresh.log /tmp/cp448/probe/paranoid.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp448-local-evidence
+          name: cp449-step-evidence
           path: |
-            /tmp/cp448/local.log
-            /tmp/cp448/version.txt
-            /tmp/cp448/probe/
+            /tmp/cp449/local.log
+            /tmp/cp449/step.log
+            /tmp/cp449/version.txt
             prototype-workspace/prototype-build/
           if-no-files-found: warn

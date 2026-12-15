@@ -28,7 +28,7 @@ theorem terms_supported (s : State) (d : Bool) (ds : List Bool)
       omega
     by_cases hz : k ≠ 0 ∧ s.h k = 0
     · simp [hz] at ht
-    · simp only [hz,if_false,List.mem_cons,List.mem_singleton] at ht
+    · simp only [hz,if_false,List.mem_cons,List.not_mem_nil,or_false] at ht
       rcases ht with ht | ht
       · subst t
         exact shifted_supported s d ds k (k+degree d) hs hk' (Nat.add_le_add_right hk' _)
