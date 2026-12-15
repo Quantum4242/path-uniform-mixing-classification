@@ -1,4 +1,4 @@
-name: CP485 three further dependency-ready cross-sector certificates
+name: CP486 two dependency-ready Grid aggregates
 on:
   push:
     branches:
@@ -24,11 +24,11 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp485cross
+          mkdir -p /tmp/cp486cross
           fetch() {
             local id="$1" run="$2" name="$3" dest="$4" pin="$5"
-            gh api "repos/$repo/actions/artifacts/$id" > /tmp/cp485cross/artifact-$id.json
-            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' /tmp/cp485cross/artifact-$id.json >/dev/null
+            gh api "repos/$repo/actions/artifacts/$id" > /tmp/cp486cross/artifact-$id.json
+            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' /tmp/cp486cross/artifact-$id.json >/dev/null
             for i in 1 2 3 4 5; do
               if gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part" &&
                  echo "$pin  $dest.part" | sha256sum --check --strict; then
@@ -38,29 +38,30 @@ jobs:
             done
             return 1
           }
-          fetch 16864128774 49512190827 cp475-formal-source-candidate /tmp/cp485cross/source.zip 6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156
-          fetch 16865805727 49512190827 cp475-formal-integration-evidence /tmp/cp485cross/formal.zip 427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7
-          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp485cross/original.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16858788396 49463944926 cp421-fresh-49463944926-1-slice34 /tmp/cp485cross/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
-          fetch 16855693937 49492364315 cp461-integration-evidence /tmp/cp485cross/shared.zip b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089
-          fetch 16866187898 49515644526 cp477-formal-cases-shard-0 /tmp/cp485cross/case0.zip 65d7631edb288f51ab019eef57ac81435aabae81a82a6e077821b36f7ad98077
-          fetch 16866863715 49515644526 cp477-formal-cases-shard-1 /tmp/cp485cross/case1.zip c67372cc2b897ecb7db5fd273f499d8517a9d59574aed3595c3ac6b2d6ae646e
-          fetch 16866018869 49515644526 cp477-formal-cases-shard-2 /tmp/cp485cross/case2.zip 36cb31ae2cdded55c28fb6750fefda9d376ac35f4477309238a1fff2f0524d11
-          fetch 16865809713 49515644526 cp477-formal-cases-shard-3 /tmp/cp485cross/case3.zip a83284a06beb976efc19becf5d880790700ba227bcafd8fdc03ea69a5beb8d45
-          fetch 16867422024 49516843056 cp478-pilot-downstream-evidence /tmp/cp485cross/pilot.zip 95033aa8478a5c7cb74a8497dfa9d171f6ce79d3d7268d8d54ff86f6eccb7b29
-          fetch 16874225947 49521545391 cp479-sector-shard-2-slice5 /tmp/cp485cross/sector2.zip 8712b7d5062e47b3622207dedaa0a312ec4cc46952a0bcfb5359dc84564aaca0
-          fetch 16872499262 49521545391 cp479-sector-shard-3-slice5 /tmp/cp485cross/sector3.zip 70fb5025615ecc67fd2f7715ce2aafb2e3ce18e4965ffc256fe23bf754b0234a
-          fetch 16872624821 49530391835 cp484-q70-pair-evidence /tmp/cp485cross/cross70.zip 457b15e65a54e285882653a7d9de09c0ce0139a535821efb157b71abd5aefb53
-          fetch 16871749652 49530764951 cp484b-cross-evidence /tmp/cp485cross/cross5.zip bc7ad2e418261ff5672bfa47e94bd0336fdd79abdbd46eaf4d8d461f0df69f34
-          fetch 16873211933 49521545391 cp479-sector-shard-4-slice4 /tmp/cp485cross/sector4.zip 4099f003905dcf67565d667f073b19eadb1bf077c4ab50c43c4a26eb9df3e491
-          fetch 16872449413 49521545391 cp479-sector-shard-6-slice4 /tmp/cp485cross/sector6.zip 4ceb7657fc4374a60d0a8f1243a57abcbf5b92b905a90ebf79547d4036107019
-          fetch 16872143842 49521545391 cp479-sector-shard-5-slice4 /tmp/cp485cross/sector5.zip 9d3bd2bfdc556433e7ce7ce6ca524a47ec19048c085883cd4c9e849499a47b82
-          fetch 16871732608 49521545391 cp479-sector-shard-7-slice3 /tmp/cp485cross/sector7.zip 5bd1f33cc29aa7c7b97a1407af09fbe0253e9138ddfb33ce78c0bd8ede5d2850
-          python3 -m py_compile verification/optimization/cp485_cross.py verification/optimization/cp479_sector.py verification/optimization/cp477_cases.py verification/optimization/cp478_pilot_downstream.py
-          python3 verification/optimization/cp477_cases.py /tmp/cp485cross formal-workspace /tmp/cp485cross/evidence restore "$SHARD"
-          python3 verification/optimization/cp478_pilot_downstream.py /tmp/cp485cross formal-workspace /tmp/cp485cross/evidence restore
-          python3 verification/optimization/cp479_sector.py /tmp/cp485cross formal-workspace /tmp/cp485cross/evidence restore "$SECTOR_SHARD"
-          python3 verification/optimization/cp485_cross.py /tmp/cp485cross formal-workspace /tmp/cp485cross/evidence restore
+          fetch 16864128774 49512190827 cp475-formal-source-candidate /tmp/cp486cross/source.zip 6156e82e5f3404a255ee8e300956facef750c4bd88a18b2bc13ca8f5f8dd0156
+          fetch 16865805727 49512190827 cp475-formal-integration-evidence /tmp/cp486cross/formal.zip 427f73f32b7dd00cf14d99b91abc2df2f18bb128a2d297dd73db71915732a4d7
+          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp486cross/original.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16858788396 49463944926 cp421-fresh-49463944926-1-slice34 /tmp/cp486cross/seed.zip 340d44b10d0ab400fbd46f6eb192c6fb6c613f555e7b842eabdfae99094c7abe
+          fetch 16855693937 49492364315 cp461-integration-evidence /tmp/cp486cross/shared.zip b430e8d7e78bbe20a45e7a3834c0eb0c6a853ec0ad5deccf5a7cdd2edbf5f089
+          fetch 16866187898 49515644526 cp477-formal-cases-shard-0 /tmp/cp486cross/case0.zip 65d7631edb288f51ab019eef57ac81435aabae81a82a6e077821b36f7ad98077
+          fetch 16866863715 49515644526 cp477-formal-cases-shard-1 /tmp/cp486cross/case1.zip c67372cc2b897ecb7db5fd273f499d8517a9d59574aed3595c3ac6b2d6ae646e
+          fetch 16866018869 49515644526 cp477-formal-cases-shard-2 /tmp/cp486cross/case2.zip 36cb31ae2cdded55c28fb6750fefda9d376ac35f4477309238a1fff2f0524d11
+          fetch 16865809713 49515644526 cp477-formal-cases-shard-3 /tmp/cp486cross/case3.zip a83284a06beb976efc19becf5d880790700ba227bcafd8fdc03ea69a5beb8d45
+          fetch 16867422024 49516843056 cp478-pilot-downstream-evidence /tmp/cp486cross/pilot.zip 95033aa8478a5c7cb74a8497dfa9d171f6ce79d3d7268d8d54ff86f6eccb7b29
+          fetch 16874225947 49521545391 cp479-sector-shard-2-slice5 /tmp/cp486cross/sector2.zip 8712b7d5062e47b3622207dedaa0a312ec4cc46952a0bcfb5359dc84564aaca0
+          fetch 16872499262 49521545391 cp479-sector-shard-3-slice5 /tmp/cp486cross/sector3.zip 70fb5025615ecc67fd2f7715ce2aafb2e3ce18e4965ffc256fe23bf754b0234a
+          fetch 16872624821 49530391835 cp484-q70-pair-evidence /tmp/cp486cross/cross70.zip 457b15e65a54e285882653a7d9de09c0ce0139a535821efb157b71abd5aefb53
+          fetch 16871749652 49530764951 cp484b-cross-evidence /tmp/cp486cross/cross5.zip bc7ad2e418261ff5672bfa47e94bd0336fdd79abdbd46eaf4d8d461f0df69f34
+          fetch 16875942820 49534227654 cp485-cross-evidence /tmp/cp486cross/cross3.zip df114b240a8c563e5abd38726ea4c207c4e98ebee509b3d4d294bf4100439c64
+          fetch 16873211933 49521545391 cp479-sector-shard-4-slice4 /tmp/cp486cross/sector4.zip 4099f003905dcf67565d667f073b19eadb1bf077c4ab50c43c4a26eb9df3e491
+          fetch 16872449413 49521545391 cp479-sector-shard-6-slice4 /tmp/cp486cross/sector6.zip 4ceb7657fc4374a60d0a8f1243a57abcbf5b92b905a90ebf79547d4036107019
+          fetch 16872143842 49521545391 cp479-sector-shard-5-slice4 /tmp/cp486cross/sector5.zip 9d3bd2bfdc556433e7ce7ce6ca524a47ec19048c085883cd4c9e849499a47b82
+          fetch 16871732608 49521545391 cp479-sector-shard-7-slice3 /tmp/cp486cross/sector7.zip 5bd1f33cc29aa7c7b97a1407af09fbe0253e9138ddfb33ce78c0bd8ede5d2850
+          python3 -m py_compile verification/optimization/cp486_cross.py verification/optimization/cp479_sector.py verification/optimization/cp477_cases.py verification/optimization/cp478_pilot_downstream.py
+          python3 verification/optimization/cp477_cases.py /tmp/cp486cross formal-workspace /tmp/cp486cross/evidence restore "$SHARD"
+          python3 verification/optimization/cp478_pilot_downstream.py /tmp/cp486cross formal-workspace /tmp/cp486cross/evidence restore
+          python3 verification/optimization/cp479_sector.py /tmp/cp486cross formal-workspace /tmp/cp486cross/evidence restore "$SECTOR_SHARD"
+          python3 verification/optimization/cp486_cross.py /tmp/cp486cross formal-workspace /tmp/cp486cross/evidence restore
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: formal-workspace
@@ -70,20 +71,20 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Certify three disjoint ready cross-sector modules
+      - name: Certify two ready Grid aggregates
         working-directory: formal-workspace
         run: |
-          lscpu > /tmp/cp485cross/evidence/cpu.txt
-          free -b > /tmp/cp485cross/evidence/memory.txt
-          lake env python3 ../verification/optimization/cp485_cross.py /tmp/cp485cross . /tmp/cp485cross/evidence compile
+          lscpu > /tmp/cp486cross/evidence/cpu.txt
+          free -b > /tmp/cp486cross/evidence/memory.txt
+          lake env python3 ../verification/optimization/cp486_cross.py /tmp/cp486cross . /tmp/cp486cross/evidence compile
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp485-cross-evidence
+          name: cp486-cross-evidence
           path: |
-            /tmp/cp485cross/evidence/cp485-*.json
-            /tmp/cp485cross/evidence/*.log
-            /tmp/cp485cross/evidence/*.metrics.json
-            /tmp/cp485cross/evidence/*.txt
-            /tmp/cp485cross/evidence/cross-accepted/
+            /tmp/cp486cross/evidence/cp486-*.json
+            /tmp/cp486cross/evidence/*.log
+            /tmp/cp486cross/evidence/*.metrics.json
+            /tmp/cp486cross/evidence/*.txt
+            /tmp/cp486cross/evidence/cross-accepted/
           if-no-files-found: warn
