@@ -1,0 +1,71 @@
+name: CP436 polynomial certificate research
+on:
+  push:
+    branches:
+      - optimization/cp436-polynomial-certificates
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Retrieve immutable clean source and evaluate exact polynomial candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo=Quantum4242/path-uniform-mixing-classification
+          mkdir -p /tmp/cp436
+          gh api "repos/$repo/actions/runs/49466506915/artifacts?per_page=100" > /tmp/cp436/artifacts.json
+          sha=$(jq -er '.artifacts[]|select(.id==16845725191 and .name=="cp433-clean-frozen-source-candidate" and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp436/artifacts.json)
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$repo/actions/artifacts/16845725191/zip" > /tmp/cp436/source.zip
+          echo "$sha  /tmp/cp436/source.zip" | sha256sum --check --strict
+          unzip -q /tmp/cp436/source.zip -d /tmp/cp436/source
+          w=$(find /tmp/cp436/source -type d -name cp433-clean-source)
+          test -n "$w"
+          (cd "$w" && sha256sum --check --strict SHA256SUMS >/dev/null)
+          python3 verification/optimization/cp436_polynomial.py "$w" /tmp/cp436/polynomial.json
+          mkdir -p prototype-workspace
+          cp "$w"/{lean-toolchain,lake-manifest.json,lakefile.toml} prototype-workspace/
+          cp verification/optimization/CP436Prototype.lean prototype-workspace/
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: prototype-workspace
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Audit isolated general soundness lemmas
+        working-directory: prototype-workspace
+        run: |
+          set -euo pipefail
+          lake env lean --version | tee /tmp/cp436/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp436/version.txt
+          lake env lean -j1 CP436Prototype.lean | tee /tmp/cp436/prototype.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path('/tmp/cp436/prototype.log').read_text()
+          names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
+          assert {n for n,_ in names}=={'CP436Prototype.eval_step','CP436Prototype.ranked_sound','CP436Prototype.sparse_sum'}
+          assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in names)
+          assert 'sorryAx' not in s
+          print('CP436 isolated generic kernel audit passed; no project source changed')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cp436-polynomial-prototype-evidence
+          path: |
+            /tmp/cp436/polynomial.json
+            /tmp/cp436/prototype.log
+            /tmp/cp436/version.txt
+          if-no-files-found: warn
