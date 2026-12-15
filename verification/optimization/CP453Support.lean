@@ -117,10 +117,7 @@ theorem all_supported (i : ℕ) : supportedAt i := by
     have hn : ¬ i < CP445Meta.rows.size := by rw [hsize]; exact hi
     unfold supportedAt CP445Meta.rowAt
     have hnone : CP445Meta.rows[i]? = none := by
-      first
-      | exact getElem?_neg hn
-      | exact getElem?_neg _ hn
-      | simp [Array.getElem?_def, hn]
+      exact getElem?_neg CP445Meta.rows i hn
     rw [hnone]
     exact bins_supported false [] 0 0 []
 
