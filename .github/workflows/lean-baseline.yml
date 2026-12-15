@@ -1,4 +1,4 @@
-name: CP490 last pattern-count module and root certification
+name: CP491 final lifted proposition finiteness and root certification
 on:
   push:
     branches:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Recover 1208 audited objects and apply exact pattern-count repair
+      - name: Recover 1208 audited objects and add local PLift finite instance
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -41,7 +41,7 @@ jobs:
             return 1
           }
           fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/cp476-original/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16882917300 49546349240 cp489-original-final-49546349240-1 /tmp/cp476-original/failure.zip e1fef3088b26ef815c63845a9932491be467fe59b099f132e158fe9d032f76c1
+          fetch 16883754543 49552774773 cp490-original-final-49552774773-1 /tmp/cp476-original/failure.zip 0fb23ef48b38a07844f0468aa7ea54ecbd8c9687952362052e7755f2d40942a3
           python3 - <<'PY'
           import sys
           from pathlib import Path
@@ -54,7 +54,7 @@ jobs:
           w.rename(Path('original-workspace'))
           PY
           (cd original-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
-          python3 verification/original-resume/cp490_recover.py original-workspace /tmp/cp476-original/failure.zip
+          python3 verification/original-resume/cp491_recover.py original-workspace /tmp/cp476-original/failure.zip
           (cd original-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
       - name: Checkout pinned independent CP359 ledger checker
         uses: actions/checkout@v4
@@ -97,7 +97,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp491-plift-finite" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -127,7 +127,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp491-plift-finite" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -157,7 +157,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp491-plift-finite" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -187,7 +187,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp491-plift-finite" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -217,7 +217,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp491-plift-finite" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -247,7 +247,7 @@ jobs:
           fi
           jobs=$(python3 ../verification/original-resume/cp476_workers.py .)
           echo "CP476 resume: $jobs workers; 240-second scheduling window"
-          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp490-pattern-repair" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
+          lake env python3 verification/certify.py --all --jobs "$jobs" --timeout 3600 --slice-seconds 240 --lineage "49367255841-1-cp491-plift-finite" 2>&1 | tee -a ../lean-ci-evidence/cp476-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
             echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
@@ -280,7 +280,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cp490-original-final-${{ github.run_id }}-${{ github.run_attempt }}
+          name: cp491-original-final-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             lean-ci-evidence/
             original-workspace/audit/
