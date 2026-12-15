@@ -1,4 +1,4 @@
-name: CP473 four-shard certified integer column expansion
+name: CP474 acyclic core and isolated four-Pilot certificate audit
 on:
   push:
     branches:
@@ -9,12 +9,7 @@ permissions:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: 65
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix:
-        shard: [0, 1, 2, 3]
+    timeout-minutes: 32
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp473
+          mkdir -p /tmp/cp474
           fetch() {
             local id="$1" dest="$2" pin="$3"
             for i in 1 2 3 4 5; do
@@ -37,23 +32,22 @@ jobs:
             done
             return 1
           }
-          python3 -m py_compile verification/optimization/cp473_batch.py verification/optimization/cp462_measure.py
-          fetch 16845725191 /tmp/cp473/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16858420224 /tmp/cp473/seed.zip 7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8
-          unzip -q /tmp/cp473/source.zip -d /tmp/cp473
-          mv /tmp/cp473/cp433-clean-source benchmark-workspace
+          python3 -m py_compile verification/optimization/cp474_pilot.py verification/optimization/cp462_measure.py
+          fetch 16845725191 /tmp/cp474/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16858420224 /tmp/cp474/seed.zip 7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8
+          unzip -q /tmp/cp474/source.zip -d /tmp/cp474
+          mv /tmp/cp474/cp433-clean-source benchmark-workspace
           (cd benchmark-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
           python3 - <<'PY'
           import sys
           from pathlib import Path
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
-          assert restore(Path('benchmark-workspace'),Path('/tmp/cp473/seed.zip'),'7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8','49367255841-1')==966
+          assert restore(Path('benchmark-workspace'),Path('/tmp/cp474/seed.zip'),'7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8','49367255841-1')==966
           assert Path('benchmark-workspace/fresh-certification/build/PathUAM/PathEvenFiniteCases3Q130B1.olean').is_file()
           PY
-          fetch 16862275189 /tmp/cp473/core.zip cfe38c16d62c44b9051e52e45c7af4c767a693bdfef0bc448cc1246e04cb4ead
-          fetch 16863000177 /tmp/cp473/expansion.zip c5ea55603460af490979830ec2cfd9ba6eefb7c3ce39ad756ad3d5ab0587eb7e
-          python3 verification/optimization/cp473_batch.py /tmp/cp473/source.zip /tmp/cp473/core.zip /tmp/cp473/expansion.zip /tmp/cp473/evidence
+          fetch 16862275189 /tmp/cp474/core.zip cfe38c16d62c44b9051e52e45c7af4c767a693bdfef0bc448cc1246e04cb4ead
+          python3 verification/optimization/cp474_pilot.py /tmp/cp474/source.zip /tmp/cp474/core.zip /tmp/cp474/evidence
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: benchmark-workspace
@@ -63,56 +57,50 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Compile only assigned previously uncertified sectors
+      - name: Certify dependency-minimal core and four Pilot columns
         working-directory: benchmark-workspace
-        env:
-          SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/cp473/lib /tmp/cp473/results
-          cp /tmp/cp473/evidence/CP470Core.olean /tmp/cp473/evidence/CP472Merge.olean /tmp/cp473/lib/
-          export LEAN_PATH="$PWD/fresh-certification/build:/tmp/cp473/lib:${LEAN_PATH:-}"
-          lake env lean --version | tee /tmp/cp473/results/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp473/results/version.txt
-          lscpu > /tmp/cp473/results/cpu.txt
-          free -b > /tmp/cp473/results/memory.txt
-          cp /tmp/cp473/evidence/manifest.json /tmp/cp473/evidence/shards.json /tmp/cp473/results/
-          python3 - <<'PY'
-          import json,os
-          from pathlib import Path
-          p=Path('/tmp/cp473/results')
-          print('\n'.join(json.loads((p/'shards.json').read_text())[int(os.environ['SHARD'])]),file=open(p/'assigned.txt','w'))
-          PY
-          while read -r ns; do
-            stem="CP473_$ns"
-            cp "/tmp/cp473/evidence/$stem.lean" "$stem.lean"
-            cp "$stem.lean" /tmp/cp473/results/
+          mkdir -p /tmp/cp474/lib /tmp/cp474/results
+          export LEAN_PATH="$PWD/fresh-certification/build:/tmp/cp474/lib:${LEAN_PATH:-}"
+          lake env lean --version | tee /tmp/cp474/results/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp474/results/version.txt
+          lscpu > /tmp/cp474/results/cpu.txt
+          free -b > /tmp/cp474/results/memory.txt
+          cp /tmp/cp474/evidence/manifest.json /tmp/cp474/evidence/*.snippet.txt /tmp/cp474/results/
+          for stem in CP474Core CP474Pilot; do
+            cp "/tmp/cp474/evidence/$stem.lean" "$stem.lean"
+            cp "$stem.lean" /tmp/cp474/results/
             set +e
-            timeout 600s lake env python3 ../verification/optimization/cp462_measure.py "/tmp/cp473/results/$ns.metrics.json" -- lean -j1 -o "/tmp/cp473/lib/$stem.olean" "$stem.lean" > "/tmp/cp473/results/$ns.log" 2>&1
-            status=$?
+            timeout 600s lake env python3 ../verification/optimization/cp462_measure.py "/tmp/cp474/results/$stem.metrics.json" -- lean -j1 -o "/tmp/cp474/lib/$stem.olean" "$stem.lean" > "/tmp/cp474/results/$stem.log" 2>&1
+            code=$?
             set -e
-            echo "$status" > "/tmp/cp473/results/$ns.exit"
-            cat "/tmp/cp473/results/$ns.log"
-            if [ "$status" = 0 ]; then cp "/tmp/cp473/lib/$stem.olean" /tmp/cp473/results/; fi
-          done < /tmp/cp473/results/assigned.txt
+            echo "$code" > "/tmp/cp474/results/$stem.exit"
+            cat "/tmp/cp474/results/$stem.log"
+            if [ "$code" != 0 ]; then break; fi
+            cp "/tmp/cp474/lib/$stem.olean" /tmp/cp474/results/
+          done
           python3 - <<'PY'
           import hashlib,json,re
           from pathlib import Path
-          p=Path('/tmp/cp473/results')
-          manifest=json.loads((p/'manifest.json').read_text());results={}
-          for ns in (p/'assigned.txt').read_text().split():
-              v=manifest[ns];stem=v['module'];code=int((p/(ns+'.exit')).read_text());s=(p/(ns+'.log')).read_text()
+          p=Path('/tmp/cp474/results')
+          m=json.loads((p/'manifest.json').read_text())
+          results={}
+          for stem,key in [('CP474Core','core_targets'),('CP474Pilot','pilot_targets')]:
+              if not (p/(stem+'.exit')).is_file():continue
+              code=int((p/(stem+'.exit')).read_text());s=(p/(stem+'.log')).read_text()
               a=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s);o=p/(stem+'.olean')
-              ok=code==0 and len(a)==len(v['targets']) and {n for n,_ in a}==set(v['targets']) and all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in a) and o.is_file() and 'sorryAx' not in s
-              results[ns]={'accepted':ok,'exit':code,'audited':len(a),'columns':v['columns']}
-              if ok:results[ns].update(olean_bytes=o.stat().st_size,olean_sha256=hashlib.sha256(o.read_bytes()).hexdigest(),metrics=json.loads((p/(ns+'.metrics.json')).read_text()))
+              target=set(m[key])
+              ok=code==0 and len(a)==len(target) and {n for n,_ in a}==target and all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in a) and o.is_file() and 'sorryAx' not in s
+              results[stem]={'accepted':ok,'exit':code,'audited':len(a)}
+              if ok:results[stem].update(olean_bytes=o.stat().st_size,olean_sha256=hashlib.sha256(o.read_bytes()).hexdigest(),metrics=json.loads((p/(stem+'.metrics.json')).read_text()))
               (p/'results.json').write_text(json.dumps(results,indent=2))
-          print('CP473 RESULTS',json.dumps(results))
-          assert all(x['accepted'] for x in results.values())
+          print('CP474 RESULTS',json.dumps(results))
+          assert len(results)==2 and all(x['accepted'] for x in results.values())
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp473-sector-shard-${{ matrix.shard }}
-          path: /tmp/cp473/results/
+          name: cp474-pilot-evidence
+          path: /tmp/cp474/results/
           if-no-files-found: warn
