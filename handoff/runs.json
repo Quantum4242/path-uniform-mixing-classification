@@ -1,0 +1,79 @@
+{
+  "checkpoint": 438,
+  "production": {
+    "branch": "formalization/final-fresh-cp402",
+    "head": "b93346320ace596210d83d828cf9fb41a071fbae",
+    "run": 49463944926,
+    "job": 152267676958,
+    "status": "in_progress",
+    "slices_saved": 5,
+    "current_slice": 6,
+    "latest_artifact": {
+      "id": 16845004310,
+      "sha256": "d6e161d0ea989ce186004e30bf51287f1e1e0c7a2b34440603d49009fee8250e",
+      "count": null
+    },
+    "last_exact_count": {
+      "count": 692,
+      "slice": 2,
+      "run": 49466945367
+    },
+    "lineage": "49367255841-1",
+    "total_modules": 1209,
+    "original_targets": 8552
+  },
+  "optimization": [
+    {
+      "cp": 432,
+      "run": 49466054638,
+      "status": "success",
+      "artifact": 16844658526
+    },
+    {
+      "cp": 433,
+      "run": 49466506915,
+      "status": "success",
+      "artifact": 16845725191
+    },
+    {
+      "cp": 434,
+      "run": 49466945367,
+      "status": "success",
+      "artifact": 16844599715
+    },
+    {
+      "cp": 435,
+      "run": 49468144711,
+      "status": "success",
+      "artifact": 16845571578
+    },
+    {
+      "cp": 436,
+      "run": 49468683248,
+      "status": "failure",
+      "arithmetic": "367/367",
+      "accepted": [
+        "sparse_sum"
+      ],
+      "rejected": [
+        "eval_step",
+        "ranked_sound"
+      ],
+      "artifact": 16845298733
+    },
+    {
+      "cp": 437,
+      "run": 49469067519,
+      "job": 152284583520,
+      "status": "in_progress",
+      "head": "77f1199a6fe3021dff75c7f4587a08477fd9b75d"
+    },
+    {
+      "cp": 438,
+      "head": "0a21bfd4c7c9328fcac8b8ce25f8af8fe672b170",
+      "status": "draft_not_compiled"
+    }
+  ],
+  "independent_ledger": "pending",
+  "paper_reviews": "0/7 verified"
+}
