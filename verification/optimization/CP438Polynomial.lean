@@ -23,8 +23,7 @@ theorem transfer_compressed (n r : ℤ) (h : IHist) (k l : ℕ) :
   funext j
   by_cases hj : j = 0
   · subst j
-    simp only [iTransfer, CP437Bridge.compressedHist, if_pos rfl, moveRank]
-    ring
+    simp [iTransfer, CP437Bridge.compressedHist, moveRank] <;> ring
   · simp [iTransfer, CP437Bridge.compressedHist, hj]
 
 theorem eval_count (n r : ℤ) (h : IHist) (k : ℕ) :
