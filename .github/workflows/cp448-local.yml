@@ -1,4 +1,4 @@
-name: CP459 assemble optimized source only
+name: CP460 repair source assembly and verify complete inventory
 on:
   push:
     branches:
@@ -32,16 +32,24 @@ jobs:
             done
             return 1
           }
+          python3 -m py_compile verification/optimization/cp459_assemble.py
           fetch 16845725191 /tmp/cp459/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
           fetch 16847287966 /tmp/cp459/dag.zip fe24247ccb75749dbdc527e2ebd4754830d14973b3b9f1a097316738dae96b07
           fetch 16855135021 /tmp/cp459/evidence.zip 64fedabd36242c96ae201b99bea333fda40fdd782f0f70c526bfed9913474a24
-          python3 verification/optimization/cp459_assemble.py /tmp/cp459/source.zip /tmp/cp459/dag.zip /tmp/cp459/evidence.zip cp459-optimized-source | tee /tmp/cp459/assembly.log
+          python3 verification/optimization/cp459_assemble.py /tmp/cp459/source.zip /tmp/cp459/dag.zip /tmp/cp459/evidence.zip cp459-optimized-source 2>&1 | tee /tmp/cp459/assembly.log
           (cd cp459-optimized-source && sha256sum --check --strict SHA256SUMS >/dev/null)
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
-          name: cp459-optimized-source-candidate
+          name: cp460-optimized-source-candidate
           path: |
             cp459-optimized-source/
             /tmp/cp459/assembly.log
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: cp460-assembly-failure-log
+          path: /tmp/cp459/assembly.log
           if-no-files-found: warn

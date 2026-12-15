@@ -65,7 +65,7 @@ subprocess.run([sys.executable,str(here/'cp445_emit_meta.py'),str(dagpath),str(t
 # The root inventory generator also needs the original integer definitions.
 subprocess.run([sys.executable,str(here/'cp453_roots.py'),str(base),str(dagpath),str(temp/'CP453RootData.lean'),str(temp/'original-coefficients.json')],check=True)
 new_targets=[]
-rewrite=lambda s:re.sub(r'^import (CP\d+\w*)[ \t]*,lambda m:'import PathUAM.'+m.group(1) if m.group(1) in shared else m.group(0),s,flags=re.M)
+rewrite=lambda s:re.sub(r'^import (CP\d+\w*)[ \t]*$',lambda m:'import PathUAM.'+m.group(1) if m.group(1) in shared else m.group(0),s,flags=re.M)
 for n in sorted(shared):
     source=(temp if n in generated else here)/(n+'.lean')
     assert source.is_file(),n
