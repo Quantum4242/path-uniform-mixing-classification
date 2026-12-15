@@ -24,7 +24,9 @@ theorem semRhs_congr (n : ℤ) (f g : ℕ → ℤ) (es : List Edge)
 
 theorem checked_lower (values : ℕ → List ℤ) (i : ℕ) (row : Row)
     (hc : checkRow values i row=true) (e : Edge) (he : e ∈ row.edges) : e.1 < i := by
-  have h : row.edges.all (fun e => decide (e.1 < i))=true := (Bool.and_eq_true.mp hc).1
+  have h : row.edges.all (fun e => decide (e.1 < i))=true := by
+    simp only [checkRow, Bool.and_eq_true] at hc
+    exact hc.1
   exact of_decide_eq_true ((List.all_eq_true.mp h) e he)
 
 /-- Consume certified local arithmetic and a separate semantic recurrence.
@@ -35,7 +37,7 @@ theorem sound_prefix (n : ℤ) (m : ℕ) (rows : ℕ → Row) (actual : ℕ → 
     ∀ i, i < m → actual i = eval n (rows i).value := by
   intro i
   induction i using Nat.strong_induction_on with
-  | h i ih =>
+  | ind i ih =>
     intro hi
     have hcongr : semRhs n actual (rows i).edges =
         semRhs n (fun j => eval n (rows j).value) (rows i).edges := by

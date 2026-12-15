@@ -1,4 +1,4 @@
-name: CP446 correct structural witness parser and rank induction
+name: CP447 reuse certified structure and merge, close rank and connection
 on:
   push:
     branches:
@@ -20,20 +20,20 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp446-state
+          mkdir -p /tmp/cp447
           fetch() {
             local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
-            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp446-state/artifacts.json
-            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp446-state/artifacts.json)
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp447/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp447/artifacts.json)
             [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
             if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
             gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
             echo "$sha  $dest" | sha256sum --check --strict
           }
-          fetch 49466506915 16845725191 /tmp/cp446-state/source.zip cp433-clean-frozen-source-candidate
-          fetch 49463944926 16847672709 /tmp/cp446-state/checkpoint.zip cp421-fresh-49463944926-1-slice9 145d7168c5160e5229fbff07960ba3925008d587d2a059b8fd7eab63a2f30322
-          unzip -q /tmp/cp446-state/source.zip -d /tmp/cp446-state/source
-          w=$(find /tmp/cp446-state/source -type d -name cp433-clean-source)
+          fetch 49466506915 16845725191 /tmp/cp447/source.zip cp433-clean-frozen-source-candidate
+          fetch 49463944926 16847719871 /tmp/cp447/checkpoint.zip cp421-fresh-49463944926-1-slice11 70e24cdcb37f4693fccf7a3c14d7864a69d0e8ac8a10a0c378c1dd4ef179b798
+          unzip -q /tmp/cp447/source.zip -d /tmp/cp447/source
+          w=$(find /tmp/cp447/source -type d -name cp433-clean-source)
           test -n "$w"
           mv "$w" prototype-workspace
           (cd prototype-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
@@ -43,22 +43,21 @@ jobs:
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
           w=Path('prototype-workspace')
-          count=restore(w,Path('/tmp/cp446-state/checkpoint.zip'),'145d7168c5160e5229fbff07960ba3925008d587d2a059b8fd7eab63a2f30322','49367255841-1')
-          print('CP446 STATE RESTORED',count,flush=True)
+          count=restore(w,Path('/tmp/cp447/checkpoint.zip'),'70e24cdcb37f4693fccf7a3c14d7864a69d0e8ac8a10a0c378c1dd4ef179b798','49367255841-1')
+          print('CP447 RESTORED',count,flush=True)
           assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
           PY
-          fetch 49473009557 16846594526 /tmp/cp446-state/support.zip cp444-support-evidence 4b26bedb376d8a8ac69eb63ee0230031a8bbfe6afb5182a7cfc2d7898ea19c8a
-          fetch 49472554476 16847288761 /tmp/cp446-state/arithmetic.zip cp443-concrete-checker-evidence 4d154c79eb08331ebb56214a7beb9cee23ee92f8b493d6a3748d9fb17e6cbe9f
-          fetch 49471947256 16847287966 /tmp/cp446-state/dag.zip cp442-compact-dag-evidence fe24247ccb75749dbdc527e2ebd4754830d14973b3b9f1a097316738dae96b07
-          for a in support arithmetic dag; do unzip -q "/tmp/cp446-state/$a.zip" -d "/tmp/cp446-state/$a"; done
+          fetch 49473994158 16848366675 /tmp/cp447/state.zip cp446-state-rank-evidence ba9c9ebc25ecfab4b092da2ebd679666de968d7b57c1ab39278076307d06c498
+          fetch 49473929961 16848271732 /tmp/cp447/merge.zip cp446-merge-evidence d3ee1fcb67c2262399d800a9f132113e72e6108fa29b23e57f321f8f0a7d059b
+          for a in state merge; do unzip -q "/tmp/cp447/$a.zip" -d "/tmp/cp447/$a"; done
           mkdir -p prototype-workspace/prototype-build
           python3 - <<'PY'
           from pathlib import Path
           import re,shutil
           for group,logs,modules in [
-            ('support', [('support.log',{'CP444Support.'+n for n in ('supported_mono','supported_transfer','lower_le_add','read_bound','read_congr_positive','read_sparse')})], ['CP437Bridge','CP438Polynomial','CP442Prune','CP443Histogram','CP444Support']),
-            ('arithmetic',[('checker.log',{'CP443Coeff.'+n for n in ('eval_add','eval_scale','eval_affine','eval_zero','eval_eq','eval_rhs','local_sound')}),('data.log',{'CP443Data.checked_chunk'+str(i) for i in range(26)})],['CP443Coeff','CP443Data'])]:
-              d=Path('/tmp/cp446-state')/group
+            ('state',[('state.log',{'CP445State.'+n for n in ('bins_supported','same_sound','tail_supported','shifted_supported')}),('meta.log',{'CP445Meta.checked_chunk'+str(i) for i in range(26)})],['CP437Bridge','CP438Polynomial','CP442Prune','CP443Histogram','CP444Support','CP443Coeff','CP443Data','CP445State','CP445Meta']),
+            ('merge',[('merge.log',{'CP446Merge.'+n for n in ('fold_bucket','total_by_bucket','bucket_affine','merge_sound')}|{'CP446Readout.chunk_sound','CP446Readout.arithmetic_all'})],['CP446Merge'])]:
+              d=Path('/tmp/cp447')/group
               for log,names in logs:
                   ps=list(d.rglob(log));assert len(ps)==1
                   s=ps[0].read_text()
@@ -70,10 +69,7 @@ jobs:
                   ps=list(d.rglob(name+'.olean'));assert len(ps)==1 and ps[0].stat().st_size>0
                   shutil.copy2(ps[0],Path('prototype-workspace/prototype-build')/ps[0].name)
           PY
-          cp verification/optimization/CP445State.lean verification/optimization/CP445Rank.lean prototype-workspace/
-          d=$(find /tmp/cp446-state/dag -name dag.json)
-          test -n "$d"
-          python3 verification/optimization/cp445_emit_meta.py "$d" prototype-workspace/CP445Meta.lean
+          cp verification/optimization/CP445Rank.lean verification/optimization/CP447Connect.lean prototype-workspace/
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: prototype-workspace
@@ -83,49 +79,33 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Audit new semantic lemmas and structural witness chunks
+      - name: Audit only corrected rank and new semantic connection lemmas
         working-directory: prototype-workspace
         run: |
           set -euo pipefail
-          lake env lean --version | tee /tmp/cp446-state/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp446-state/version.txt
+          lake env lean --version | tee /tmp/cp447/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp447/version.txt
           export LEAN_PATH="$PWD/fresh-certification/build:$PWD/prototype-build:${LEAN_PATH:-}"
-          set +e
-          lake env lean -j1 -o "$PWD/prototype-build/CP445State.olean" CP445State.lean > /tmp/cp446-state/state.log 2>&1
-          a=$?
-          lake env lean -j1 -o "$PWD/prototype-build/CP445Rank.olean" CP445Rank.lean > /tmp/cp446-state/rank.log 2>&1
-          b=$?
-          c=1
-          if test "$a" -eq 0; then
-            lake env lean -j1 -o "$PWD/prototype-build/CP445Meta.olean" CP445Meta.lean > /tmp/cp446-state/meta.log 2>&1
-            c=$?
-          fi
-          set -e
-          cat /tmp/cp446-state/state.log /tmp/cp446-state/rank.log
-          if test -f /tmp/cp446-state/meta.log; then cat /tmp/cp446-state/meta.log; fi
-          test "$a" -eq 0
-          test "$b" -eq 0
-          test "$c" -eq 0
+          lake env lean -j1 -o "$PWD/prototype-build/CP445Rank.olean" CP445Rank.lean | tee /tmp/cp447/rank.log
+          lake env lean -j1 -o "$PWD/prototype-build/CP447Connect.olean" CP447Connect.lean | tee /tmp/cp447/connect.log
           python3 - <<'PY'
           import re
           from pathlib import Path
-          s='\n'.join(Path('/tmp/cp446-state/'+p).read_text() for p in ('state.log','rank.log','meta.log'))
+          s='\n'.join(Path('/tmp/cp447/'+p).read_text() for p in ('rank.log','connect.log'))
           names=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s,re.S)
-          expected={'CP445State.'+n for n in ('bins_supported','same_sound','tail_supported','shifted_supported')}|{'CP445Rank.'+n for n in ('semRhs_eval','semRhs_congr','checked_lower','sound_prefix')}|{'CP445Meta.checked_chunk'+str(i) for i in range(26)}
+          expected={'CP445Rank.'+n for n in ('semRhs_eval','semRhs_congr','checked_lower','sound_prefix')}|{'CP447Connect.'+n for n in ('total_semRhs','links_sound','merged_sound','meta_all','all_values')}
           assert {n for n,_ in names}==expected and len(names)==len(expected)
           assert all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in names)
           assert 'sorryAx' not in s
-          print('CP445 state witness and rank audit passed; semantic step and prune connection pending')
+          print('CP447 structural connections and conditional global readout audit passed')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp446-state-rank-evidence
+          name: cp447-connect-evidence
           path: |
-            /tmp/cp446-state/state.log
-            /tmp/cp446-state/rank.log
-            /tmp/cp446-state/meta.log
-            /tmp/cp446-state/version.txt
-            prototype-workspace/CP445Meta.lean
+            /tmp/cp447/rank.log
+            /tmp/cp447/connect.log
+            /tmp/cp447/version.txt
             prototype-workspace/prototype-build/
           if-no-files-found: warn
