@@ -298,3 +298,10 @@
 - 原代码最终独立验收后、正式重写论文前，实际阅读并分析约10篇或更多同领域顶级同行评议期刊原文，优先 PRL、PRX，辅以高度相关的 Quantum、PR Research、PR A 等；方向聚焦连续时间量子行走、均匀/平均混合、图谱与算术分类、相关严格数学证明。优先相关性，不以期刊名气替代相关性。
 - 必须查阅全文（期刊原文或作者公开预印本，并核对正式发表信息），不以摘要或搜索片段冒充阅读；记录真实标题、作者、期刊、年份、DOI/arXiv、可核查原文链接及阅读范围。至少约10篇实际全文研读；全文不可得者明确标注，不计入完成数。
 - 从每篇提炼科学问题与贡献定位、摘要与引言叙事、定理及证明组织、图表/补充材料、篇幅与术语、与已有成果的边界及引用方法；形成文献阅读与写作规范对照表，归档至仓库后再重写论文。不得模仿或照搬原文表达；引用和优先权均核对原始文献，明确区分 Kang 等既有结果与本项目新增结果，按实际认证证据陈述 Lean 成果。保留七轮审核，不等待化简版，不因此扩题。当前仅记录要求，尚未执行该阅读任务。
+
+
+## CP494 独立题面比较送审（2026-12-15）
+- CP493 run49570038959/job152632776389 实际恢复固定源及1209+根olean、Lean环境成功，官方leanchecker --fresh PathUAM在运行，未生成最终artifact。不得将运行中当通过，不重复启动或重编。CP492原始认证100%保持冻结。
+- 本轮实际读取CP433源码ZIP（SHA256 e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab），1209模块，9957唯一审计目标，原8552名称全部存在，原365个owner；Python近似词法扫描（去嵌套块注释、行注释、字符串，非完整Lean lexer）无axiom命令、sorry/admit、native_decide、decide +native、debug.skipKernelTC/Lean.trustCompiler命中。该扫描只针对CP433固定源，不替代最终公理报告或全面语义审核。当前本地终末artifact副本截断（208175104 bytes，非完整ZIP），不使用它作为新独立证据；CP493远端固定ZIP及全对象核对步骤实际成功，不因此重复编译或重复传输。对照原主定理、PathWalk、PathGridPathReadout、PathClassification及Admissible实际源，明确q≥3、同一Borel概率律、模方、自然数网格、非负权与上界等语义；尚非8552逐项数学审核。
+- 按固定Lean 4.36文档独立构造CP494Statement题面（仅Mathlib依赖、不import项目），3项核心结论：完整iff、任意起点及非零代数步长网格iff、原稿非负起点及正代数步长有限支持存在。独立Challenge的3个sorry仅作官方规范明确要求的题面占位，隔离在验证workflow中，永不进入Solution/原代码/账本。Solution独立写同一数学定义与3个实际证明桥，直接使用冻结PathClassification.olean，不import Challenge、不用占位，不自动从solution提取题面。工作流分独立GitHub runner challenge/solution/compare三个job，分别用leanexport目标闭包导出，compare使用两个export及lake comparator --paranoid，不禁用沙箱；仅允许三标准公理。注意：导出比较仅验证这3个独立规格及传递闭包，不代表8552逐项语义审核；Solution export由独立runner生成但未另在bwrap内执行，不能将其表述为完整原源码沙箱构建；须按实际结果披露威胁模型和限制。新增workflow commit caac7fcc8d2a28a52ba22fbb06eb422a0807c911，run49573752024 queued，未内核认证，不宣称Gold Standard。原生产源码/对象不变。
+- 下一轮CP495优先回收CP493及CP494两条真实审核，修实际独立工具/桥接错误，仅验证新增小桥及独立流程；保持原1209冻结，不重复送审。继续数学语义审核，完整独立验收后按新增用户要求实际全文研读约10篇顶刊同领域论文、形成阅读报告，再重写并七轮审核。文献研读本轮未计入，化简暂停。
