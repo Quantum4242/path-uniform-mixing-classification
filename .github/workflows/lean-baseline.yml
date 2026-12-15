@@ -1,4 +1,4 @@
-name: CP425 stable single-worker fresh recovery from 357 modules
+name: CP430 stable single-worker fresh recovery from 679 modules
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: lean-baseline-${{ github.ref }}-cp425-fresh
+  group: lean-baseline-${{ github.ref }}-cp430-fresh
   cancel-in-progress: false
 
 jobs:
@@ -4336,7 +4336,7 @@ jobs:
           test ! -e fresh-certification
           echo 'Fresh checkpoint lineage starts empty; no development cache imported'
 
-      - name: CP425 restore exact fresh-only slice 16 from stable single-worker lineage
+      - name: CP430 restore exact fresh-only slice 24 from stable single-worker lineage
         working-directory: lean-ci/workspace
         shell: bash
         env:
@@ -4347,12 +4347,12 @@ jobs:
           test ! -e fresh-certification
           test ! -e .dev-cache
           test -z "$(find audit -type f -print -quit)"
-          gh api "repos/$repo/actions/runs/49375703728" > /tmp/cp422-run.json
-          jq -e '.head_sha=="ae359a583a151295cd730541804fb1db87d00e47" and .status=="completed" and .conclusion=="failure"' /tmp/cp422-run.json >/dev/null
-          gh api "repos/$repo/actions/artifacts/16808783654" > /tmp/cp422-artifact.json
-          jq -e '.id==16808783654 and .workflow_run.id==49375703728 and .name=="cp421-fresh-49375703728-1-slice16" and .expired==false and .digest=="sha256:4ee15c43a2db4cc378f24b855d7f23c9fd387b970f3bc6660680e6a5da4230bd"' /tmp/cp422-artifact.json >/dev/null
-          gh api "repos/$repo/actions/artifacts/16808783654/zip" > /tmp/cp422-fresh.zip
-          echo '4ee15c43a2db4cc378f24b855d7f23c9fd387b970f3bc6660680e6a5da4230bd  /tmp/cp422-fresh.zip' | sha256sum -c -
+          gh api "repos/$repo/actions/runs/49440846881" > /tmp/cp422-run.json
+          jq -e '.head_sha=="c4abbbbe7a8166b547426f2328647fa8b88f4302" and .status=="completed" and .conclusion=="failure"' /tmp/cp422-run.json >/dev/null
+          gh api "repos/$repo/actions/artifacts/16843985559" > /tmp/cp422-artifact.json
+          jq -e '.id==16843985559 and .workflow_run.id==49440846881 and .name=="cp421-fresh-49440846881-1-slice24" and .expired==false and .digest=="sha256:072265d1b7031eca36d1de71c7d78554b42b7a34d986bd880b7818719d710cea"' /tmp/cp422-artifact.json >/dev/null
+          gh api "repos/$repo/actions/artifacts/16843985559/zip" > /tmp/cp422-fresh.zip
+          echo '072265d1b7031eca36d1de71c7d78554b42b7a34d986bd880b7818719d710cea  /tmp/cp422-fresh.zip' | sha256sum -c -
           python3 - <<'PY'
           from pathlib import Path,PurePosixPath
           import zipfile,json,stat,shutil
@@ -4370,8 +4370,8 @@ jobs:
                   with z.open(info) as src,dest.open('wb') as dst: shutil.copyfileobj(src,dst)
           state=json.loads(Path('fresh-certification/state.json').read_text())
           assert state['identity']['lineage']=='49367255841-1'
-          assert len(state['status'])==357 and all(v['status']=='passed' for v in state['status'].values())
-          print('CP425 restored exact fresh-only checkpoint: 357 modules; verifier will revalidate every output and audit')
+          assert len(state['status'])==679 and all(v['status']=='passed' for v in state['status'].values())
+          print('CP430 restored exact fresh-only checkpoint: 679 modules; verifier will revalidate every output and audit')
           PY
 
       - name: Fresh kernel certification slice 1
@@ -4384,7 +4384,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4413,7 +4413,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4442,7 +4442,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4471,7 +4471,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4500,7 +4500,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4529,7 +4529,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4558,7 +4558,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4587,7 +4587,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4616,7 +4616,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4645,7 +4645,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4674,7 +4674,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4703,7 +4703,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4732,7 +4732,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4761,7 +4761,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4790,7 +4790,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4819,7 +4819,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4848,7 +4848,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4877,7 +4877,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4906,7 +4906,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4935,7 +4935,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4964,7 +4964,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -4993,7 +4993,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -5022,7 +5022,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -5051,7 +5051,7 @@ jobs:
             echo 'Final aggregate already complete'
             exit 0
           fi
-          echo "CP425 stable single-worker: 1; 360-second scheduling window"
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
           lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
           if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
             test -f fresh-certification/state.json
@@ -5063,6 +5063,586 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice24
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 25
+        id: fresh25
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh25.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice25
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 26
+        id: fresh26
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh26.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice26
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 27
+        id: fresh27
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh27.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice27
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 28
+        id: fresh28
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh28.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice28
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 29
+        id: fresh29
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh29.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice29
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 30
+        id: fresh30
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh30.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice30
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 31
+        id: fresh31
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh31.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice31
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 32
+        id: fresh32
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh32.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice32
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 33
+        id: fresh33
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh33.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice33
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 34
+        id: fresh34
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh34.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice34
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 35
+        id: fresh35
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh35.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice35
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 36
+        id: fresh36
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh36.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice36
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 37
+        id: fresh37
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh37.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice37
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 38
+        id: fresh38
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh38.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice38
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 39
+        id: fresh39
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh39.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice39
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 40
+        id: fresh40
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh40.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice40
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 41
+        id: fresh41
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh41.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice41
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 42
+        id: fresh42
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh42.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice42
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 43
+        id: fresh43
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh43.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice43
+          path: |
+            lean-ci/workspace/fresh-certification/
+            lean-ci/workspace/audit/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 1
+
+      - name: Fresh kernel certification slice 44
+        id: fresh44
+        working-directory: lean-ci/workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if test -f audit/certification-ledger.json && jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            echo 'Final aggregate already complete'
+            exit 0
+          fi
+          echo "CP430 stable single-worker: 1; 360-second scheduling window"
+          lake env python3 ../checkpoint-158/verify_fresh421.py --all --jobs 1 --timeout 3600 --slice-seconds 360 --lineage "49367255841-1" 2>&1 | tee -a ../../lean-ci-evidence/cp402-fresh.log
+          if ! test -f audit/certification-ledger.json || ! jq -e '.complete == true' audit/certification-ledger.json >/dev/null; then
+            test -f fresh-certification/state.json
+            echo 'checkpoint=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve fresh-only checkpoint 1
+        if: steps.fresh44.outputs.checkpoint == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cp421-fresh-${{ github.run_id }}-${{ github.run_attempt }}-slice44
           path: |
             lean-ci/workspace/fresh-certification/
             lean-ci/workspace/audit/
