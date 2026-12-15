@@ -1,0 +1,32 @@
+{
+  "status": "actual passed same-run sample; frozen; not full Cases speedup",
+  "run": 49497315681,
+  "artifact": 16857529147,
+  "sha256": "4564c0a4441a31883ae36d9f4fc41bcc795962c8feccd180490a2073c3d61ca3",
+  "Sparse": {
+    "targets": 7,
+    "wall": 29.60558365199995,
+    "cpu_user": 28.06,
+    "cpu_system": 0.88,
+    "peak_rss_kib": 5859668,
+    "olean_bytes": 749592,
+    "olean_sha256": "d263158aca1f6dc2df50a44cbf98c48287550eec153e03b143af468b629f094c"
+  },
+  "Dense": {
+    "targets": 2,
+    "wall": 53.682402165999974,
+    "cpu_user": 48.83,
+    "cpu_system": 4.83,
+    "peak_rss_kib": 9955712,
+    "olean_bytes": 18264,
+    "olean_sha256": "319d5fe01fd05336bdb663f1aae263cc6ab6290a7fe30035ebe9afef346d7e53"
+  },
+  "production": {
+    "modules": 970,
+    "targets": 9478,
+    "verified_files": 2911,
+    "artifact": 16859380872,
+    "sha256": "8131b4c316dd96c24ff89f63baf40b65487c8282ddbdea2c151db383fb54f13e"
+  },
+  "limitations": "One sample, sparse first; memory/time improved, olean overhead increased; do not replace whole Cases before storage and cross-sector evaluation."
+}

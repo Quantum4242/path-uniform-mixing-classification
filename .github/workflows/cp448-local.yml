@@ -1,4 +1,4 @@
-name: CP464 controlled sparse certificate benchmark
+name: CP465 compact support-set representation benchmark
 on:
   push:
     branches:
@@ -20,7 +20,7 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp464
+          mkdir -p /tmp/cp465
           fetch() {
             local id="$1" dest="$2" pin="$3"
             for i in 1 2 3 4 5; do
@@ -32,21 +32,22 @@ jobs:
             done
             return 1
           }
-          python3 -m py_compile verification/optimization/cp464_sparse_benchmark.py verification/optimization/cp462_measure.py
-          fetch 16845725191 /tmp/cp464/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
-          fetch 16858420224 /tmp/cp464/seed.zip 7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8
-          unzip -q /tmp/cp464/source.zip -d /tmp/cp464
-          mv /tmp/cp464/cp433-clean-source benchmark-workspace
+          python3 -m py_compile verification/optimization/cp465_compact.py verification/optimization/cp462_measure.py
+          fetch 16845725191 /tmp/cp465/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16858420224 /tmp/cp465/seed.zip 7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8
+          unzip -q /tmp/cp465/source.zip -d /tmp/cp465
+          mv /tmp/cp465/cp433-clean-source benchmark-workspace
           (cd benchmark-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
           python3 - <<'PY'
           import sys
           from pathlib import Path
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
-          assert restore(Path('benchmark-workspace'),Path('/tmp/cp464/seed.zip'),'7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8','49367255841-1')==966
+          assert restore(Path('benchmark-workspace'),Path('/tmp/cp465/seed.zip'),'7ecfe2d5c35e403048a53b42c140b012dd2924e006b3fa5c6b0ed148fff359e8','49367255841-1')==966
           assert Path('benchmark-workspace/fresh-certification/build/PathUAM/PathEvenFiniteCases3Q130B1.olean').is_file()
           PY
-          python3 verification/optimization/cp464_sparse_benchmark.py benchmark-workspace /tmp/cp464/evidence
+          fetch 16857529147 /tmp/cp465/baseline.zip 4564c0a4441a31883ae36d9f4fc41bcc795962c8feccd180490a2073c3d61ca3
+          python3 verification/optimization/cp465_compact.py /tmp/cp465/baseline.zip /tmp/cp465/evidence
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: benchmark-workspace
@@ -56,48 +57,41 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Measure candidate then matched dense sample once
+      - name: Measure only the new compact candidate
         working-directory: benchmark-workspace
         run: |
           set -euo pipefail
           export LEAN_PATH="$PWD/fresh-certification/build:${LEAN_PATH:-}"
-          lake env lean --version | tee /tmp/cp464/evidence/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp464/evidence/version.txt
-          lscpu > /tmp/cp464/evidence/cpu.txt
-          free -b > /tmp/cp464/evidence/memory.txt
-          for mode in Sparse Dense; do
-            cp "/tmp/cp464/evidence/CP464$mode.lean" "CP464$mode.lean"
-            set +e
-            timeout 360s lake env python3 ../verification/optimization/cp462_measure.py "/tmp/cp464/evidence/$mode.metrics.json" -- lean -j1 -o "/tmp/cp464/evidence/CP464$mode.olean" "CP464$mode.lean" > "/tmp/cp464/evidence/$mode.log" 2>&1
-            status=$?
-            set -e
-            echo "$status" > "/tmp/cp464/evidence/$mode.exit"
-            cat "/tmp/cp464/evidence/$mode.log"
-            if [ "$status" != 0 ]; then break; fi
-          done
+          lake env lean --version | tee /tmp/cp465/evidence/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp465/evidence/version.txt
+          lscpu > /tmp/cp465/evidence/cpu.txt
+          free -b > /tmp/cp465/evidence/memory.txt
+          cp /tmp/cp465/evidence/CP465Compact.lean CP465Compact.lean
+          set +e
+          timeout 360s lake env python3 ../verification/optimization/cp462_measure.py /tmp/cp465/evidence/Compact.metrics.json -- lean -j1 -o /tmp/cp465/evidence/CP465Compact.olean CP465Compact.lean > /tmp/cp465/evidence/Compact.log 2>&1
+          status=$?
+          set -e
+          echo "$status" > /tmp/cp465/evidence/Compact.exit
+          cat /tmp/cp465/evidence/Compact.log
           python3 - <<'PY'
           import hashlib,json,re
           from pathlib import Path
-          p=Path('/tmp/cp464/evidence')
-          results={}
-          for mode,names in [('Sparse',['sum_support','row_support','basis_support','row_check','basis_check','row_certificate','basis_certificate']),('Dense',['row_certificate','basis_certificate'])]:
-              exitfile=p/(mode+'.exit')
-              if not exitfile.is_file():continue
-              code=int(exitfile.read_text())
-              s=(p/(mode+'.log')).read_text()
-              a=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
-              target={'CP464'+mode+'.'+n for n in names}
-              o=p/('CP464'+mode+'.olean')
-              ok=code==0 and len(a)==len(target) and {n for n,_ in a}==target and all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in a) and o.is_file() and 'sorryAx' not in s
-              results[mode]={'accepted':ok,'exit':code,'audited':len(a)}
-              if ok:results[mode].update(olean_bytes=o.stat().st_size,olean_sha256=hashlib.sha256(o.read_bytes()).hexdigest(),metrics=json.loads((p/(mode+'.metrics.json')).read_text()))
-          (p/'results.json').write_text(json.dumps(results,indent=2))
-          print('CP464 BENCHMARK',json.dumps(results))
-          assert len(results)==2 and all(x['accepted'] for x in results.values())
+          p=Path('/tmp/cp465/evidence')
+          code=int((p/'Compact.exit').read_text())
+          s=(p/'Compact.log').read_text()
+          a=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
+          target={'CP465Compact.'+n for n in ['sum_support','row_support','basis_support','row_check','basis_check','row_certificate','basis_certificate']}
+          o=p/'CP465Compact.olean'
+          ok=code==0 and len(a)==len(target) and {n for n,_ in a}==target and all({x.strip() for x in ax.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,ax in a) and o.is_file() and 'sorryAx' not in s
+          result={'accepted':ok,'exit':code,'audited':len(a),'comparison_limit':'new runner; compare with CP464 only after checking environment; no baseline replay'}
+          if ok:result.update(olean_bytes=o.stat().st_size,olean_sha256=hashlib.sha256(o.read_bytes()).hexdigest(),metrics=json.loads((p/'Compact.metrics.json').read_text()))
+          (p/'results.json').write_text(json.dumps(result,indent=2))
+          print('CP465 COMPACT',json.dumps(result))
+          assert ok
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp464-sparse-benchmark-evidence
-          path: /tmp/cp464/evidence/
+          name: cp465-compact-evidence
+          path: /tmp/cp465/evidence/
           if-no-files-found: warn
