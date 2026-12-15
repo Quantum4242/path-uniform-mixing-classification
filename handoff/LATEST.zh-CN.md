@@ -1,4 +1,4 @@
-# PathUAM 最新交接 — CP445（2026-12-15）
+# PathUAM 最新交接 — CP446（2026-12-15）
  
 用户最新要求：优先并行化简数学代码，原认证继续运行；每轮只更新本文件，[skip ci]，历史由 Git 追溯。旧 runs.json 和 CP 日志保留但不再同步，最新状态以本文件为准。每次先查询在途 run 和 artifact，严格去重；只修实际错误，不扩题，不动冻结源码。
  
@@ -27,7 +27,11 @@
 ## CP444 已完成
 - run 49473009557/job 152297774208/artifact 16846594526 SHA256 4b26bedb376d8a8ac69eb63ee0230031a8bbfe6afb5182a7cfc2d7898ea19c8a 成功；CP444Support 六项全部内核通过（supported_mono/transfer、lower_le_add、read_bound、read_congr_positive、read_sparse）。恢复slice9=753，前置olean及新olean已保存，不重编译。
  
-## CP445 当前攻坚
-- commit 1ef39d4199a4897ce38136e8d498bb2054a88e1f，branch optimization/cp444-state-semantics，run 49473610899，配套算术 run 49473610852（非Lean认证）。CP445State：有界直方图、有限比较的语义正确性、支持保持、实际子节点见证和合并边权检查；CP445Rank：用原 CP443 局部算术证明与语义递推得全局前缀归纳；cp445_emit_meta.py 由已存 DAG 生成817个结构见证，26个分块内核检查。复用CP444及CP443已认证olean和数据，不重复检查局部算术。均为候选，待实际日志。恢复slice9而不是更新在途生产链。
-- 化简里程碑固定7项：1符号递归，2合法直方图/剪枝，3局部算术，4共享状态归一化，5具体DAG语义递推及归纳，6全367系数，7正式替换和性能；已完成4/7=57.14%，等权里程碑比例，非代码压缩率或时间进度。第5项当前结构见证/归纳审核，仍需证明结构检查推出原递归局部语义、有效直方图实现及剪枝条件。
-- 下一轮先核查生产最新持久化及 CP445 实际结果，冻结已通过目标，只修实际错误；继续第5项和系数桥接，不扩题。每轮给实际模块百分比与化简里程碑进度；仅更新本文件。独立账本及七轮论文审查保留。
+## CP445 已回收（部分通过）
+- commit 1ef39d4199a4897ce38136e8d498bb2054a88e1f，run 49473610899/job 152299745148/artifact 16848625723 SHA256 f022246e6d99e2564fade3706142d7e91bb55e73022342e5efecc7ad9b009627。实际恢复slice9=753。817个结构见证生成成功，477剪枝节点、2终点、1627未合并转移、904行/60508 bytes。四个 State 定理 bins_supported/same_sound/tail_supported/shifted_supported、三个 Rank 定理 semRhs_eval/semRhs_congr/checked_lower 的公理报告合格，但模块整体编译失败，未获得合格完整olean，不算整批认证。真实阻塞：j<i/e.1<i/i<m 比较记号解析、meta保留字；sound_prefix与26个结构分块未认证。旧脚本失败门控未立即退出，已修复。
+ 
+## CP446 当前两线
+- A 修复实际解析错误及失败门控，commit 1a94d4128a80511e8bb8dacdb154b0c023aade03，branch optimization/cp444-state-semantics，run 49473994158，配套算术 49473994058。仅改必要语法和workflow，不改已通过数学内容；等待实际审核。
+- B 独立合并及读出，commit 9450f5c42e988abe297ff206832e0d4af82b9790，branch optimization/cp446-merge-readout，run 49473929961/job 152300802136，配套算术 49473929815。CP446Merge.lean 六项候选：fold_bucket、total_by_bucket、bucket_affine、merge_sound、chunk_sound、arithmetic_all；复用已认证CP443算术olean和26个分块，不重复算术检查。恢复生产slice10 artifact 16846304870 SHA256 a1fc9459c814709b4e1faa3f6fb614f7299438b8e37e4d7a7bb71389a76aa788，恢复步骤通过，精确数量待 CP446 RESTORED 日志。
+- 原生产run 49463944926 第11切片运行，第10已持久化，精确下限753/1209=62.28%，剩余至多456。化简固定7里程碑仍4/7=57.14%，第5阶段内有实质部分成果，不能提前算完成。7项：符号递归、合法直方图/剪枝、局部算术、共享状态归一化、具体DAG语义递推及归纳、367系数、正式替换及性能。等权里程碑非时间/压缩率。
+- 下一轮先回收原生产和CP446两线真实结果；冻结通过的定理及有效olean，只处理真实错误。随后合并两条优化分支成果，证明结构见证推出语义递推、剪枝节点合法性，连接367个系数。独立账本、七轮论文审查保留。8552原始声明冻结，不扩题，简单归档仅更新本文件。
