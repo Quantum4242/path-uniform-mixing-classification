@@ -1,22 +1,22 @@
 {
-  "checkpoint": 439,
+  "checkpoint": 440,
   "production": {
     "branch": "formalization/final-fresh-cp402",
     "head": "b93346320ace596210d83d828cf9fb41a071fbae",
     "run": 49463944926,
     "job": 152267676958,
     "status": "in_progress",
-    "slices_saved": 6,
-    "current_slice": 7,
+    "slices_saved": 7,
+    "current_slice": 8,
     "latest_artifact": {
-      "id": 16845529790,
-      "sha256": "b6b5c5c1b5bc5704393700b7afbb404189794cdf5abfa456dd12f76082ed7091",
+      "id": 16846708304,
+      "sha256": "a15e55f3eedb2a371f423897df5be5935e2a5f8ae8862bbe326405baf7b5f5a5",
       "count": null
     },
     "last_exact_count": {
-      "count": 728,
-      "slice": 5,
-      "run": 49469067519
+      "count": 734,
+      "slice": 6,
+      "run": 49470067656
     },
     "lineage": "49367255841-1",
     "total_modules": 1209,
@@ -91,14 +91,33 @@
       "branch": "optimization/cp438-symbolic-equivalence",
       "run": 49470067656,
       "job": 152287900350,
-      "status": "in_progress",
+      "status": "failure_import_path_before_theorem_audit",
       "companion_arithmetic_run": 49470067598,
       "targets": [
         "transfer_compressed",
         "eval_count",
         "read_eval"
       ],
-      "restores_artifact": 16845529790
+      "restores_artifact": 16845529790,
+      "artifact": 16846207378,
+      "artifact_sha256": "23897362d1a860a50c353a767d3ab572882c7b862ec17311cc84e1fad294c244",
+      "restored_modules": 734
+    },
+    {
+      "cp": 440,
+      "head": "4b8155c465abe024f2b0fbd90fbd2c2bcfd291df",
+      "branch": "optimization/cp438-symbolic-equivalence",
+      "run": 49471243755,
+      "job": 152291891268,
+      "status": "in_progress",
+      "companion_arithmetic_run": 49471243762,
+      "targets": [
+        "transfer_compressed",
+        "eval_count",
+        "read_eval"
+      ],
+      "restores_artifact": 16846708304,
+      "change": "LEAN_PATH order and isolated olean output only"
     }
   ],
   "independent_ledger": "pending",

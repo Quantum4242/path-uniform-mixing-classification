@@ -1,4 +1,4 @@
-# PathUAM 最新交接入口 — CP439
+# PathUAM 最新交接入口 — CP440
 日期：2026-12-15。此文件是实际状态快照，不是认证结论。下一轮开始先重新查询所有在途 run/artifact，再做任何提交。
 
 ## 交接顺序（每次对话均执行）
@@ -11,8 +11,8 @@
 ## 冻结主线
 - 原始声明 8552，原根目标 8579；最终源码 1209 模块、9957 模块目标、9984 根目标。Lean 4.36.0 commit 611c117b。
 - CP417 原始最终分类前置核验成功：49354211306，head f20f5d9654491446ad9dbdcb5b1ec89520eac33f。不是全新完整认证。
-- CP430 生产分支 formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae，run 49463944926，verify job 152267676958。679模块恢复成功，切片1–6均通过并保存，切片7执行中；44切片、单 worker、360秒调度窗、3600秒模块超时。不要手动 rerun 旧任务。
-- 最新保存 slice6 artifact 16845529790，sha256 b6b5c5c1b5bc5704393700b7afbb404189794cdf5abfa456dd12f76082ed7091，原始 lineage 49367255841-1。CP437 实际恢复 slice5 = 728/1209（较679新增49，60.22%）；slice6 精确数量待 CP439 RESTORED 日志，禁止推算。
+- CP430 生产分支 formalization/final-fresh-cp402，head b93346320ace596210d83d828cf9fb41a071fbae，run 49463944926，verify job 152267676958。679模块恢复成功，切片1–7均通过并保存，切片8执行中；44切片、单 worker、360秒调度窗、3600秒模块超时。不要手动 rerun 旧任务。
+- 最新保存 slice7 artifact 16846708304，sha256 a15e55f3eedb2a371f423897df5be5935e2a5f8ae8862bbe326405baf7b5f5a5，原始 lineage 49367255841-1。CP439 实际恢复 slice6 = 734/1209（较679新增55，60.71%）；slice7 精确数量待 CP440 RESTORED 日志，禁止推算。
 - 之前 CP425 run 49440846881 持久化679/1209，最终失败是未完成全量账本，不是 Lean 数学失败。3-worker 路线有 runner 中断历史；不要无证据重启并行。保持当前认证链、固定 verifier SHA256 13c14fc28f1cffa26c6bc7c1fa36765fb3f2fa4923e4ebd7def0e92b654f75b9。
 - 独立 CP359 账本与七轮论文审查均未结项；最终发布待定。禁止 sorry/admit/自设公理/native_decide。允许公理 propext、Classical.choice、Quot.sound。
 
@@ -25,7 +25,9 @@
 - CP437 run 49469067519 / job 152284583520，head 77f1199a6fe3021dff75c7f4587a08477fd9b75d。实际成功，七项定理全部通过：eval_step、ranked_sound、sparse_sum、step_exact、zero_move、nonzero_move、move_to_zero；仅标准公理，无 sorryAx。artifact 16845572434 / sha256 8fe43ddb014aa78b7185919dc9a4e871995a5a8d39845105e27397982e2f2065。CP437 RESTORED 728。此前失败已闭合，禁止重复开发。
 - CP438 新候选：optimization/cp438-symbolic-equivalence，commit 0a21bfd4c7c9328fcac8b8ce25f8af8fe672b170，verification/optimization/CP438Polynomial.lean。定义无维数符号多项式递归，统一 moveRank 转移；候选 read_eval 通过对 word 归纳连接原 iScaledRead。未编译，[skip ci]，依赖 CP437Bridge.step_exact。CP437 已通过；CP439 已提交独立审核，不改候选 Lean 源码。还需证明剪枝、有限支持/模式与直方图桥接、证书检查器正确性及实际编译性能，不可提前声称压缩率。
 
-- CP439 实际送审 commit 8cc3d42117584606a4bf0682e41210075cd55a08，branch optimization/cp438-symbolic-equivalence，run 49470067656，当前 in_progress。仅为 import 重新编译 CP437Bridge.olean（上次未持久化该 olean），再编译 CP438Polynomial.lean；不重跑其他已认证模块。恢复生产 slice6 以同时核实精确模块数量。配套算术 CI run 49470067598 不算 Lean 认证。三项新目标 transfer_compressed、eval_count、read_eval 尚待审计。
+- CP439 实际送审 commit 8cc3d42117584606a4bf0682e41210075cd55a08，branch optimization/cp438-symbolic-equivalence，run 49470067656，实际失败，原因是 CP437Bridge.lean 导入 PathUAM.PathEvenFiniteInteger 时 LEAN_PATH 根目录优先导致 .olean 查找错误；尚未进入三个新定理认证。仅为 import 重新编译 CP437Bridge.olean（上次未持久化该 olean），再编译 CP438Polynomial.lean；不重跑其他已认证模块。恢复生产 slice6 以同时核实精确模块数量。配套算术 CI run 49470067598 不算 Lean 认证。三项新目标 transfer_compressed、eval_count、read_eval 未实际送入 Lean；artifact 16846207378 / sha256 23897362d1a860a50c353a767d3ab572882c7b862ec17311cc84e1fad294c244。实际恢复734模块。CP440 修复环境，不改数学候选。
  
-## 下一轮 CP440
-先读取本入口、runs.json、CP439 日志，核查 CP439 run 49470067656 的真实结果和 CP439 RESTORED 数量、CP430 run 49463944926 最新持久化成果。若 read_eval 通过，则冻结并推进有效直方图/非零模式关联、剪枝正确性、共享证书检查器；若失败只修实际报错。勿把未剪枝符号递归等价性直接当作高效压缩算法已证。保持原始8552项冻结，不扩题、不重复开发、独立账本和七轮论文审查待最终执行。轮末更新三个交接文件。[skip ci]。
+- CP440 修复提交 4b8155c465abe024f2b0fbd90fbd2c2bcfd291df，branch optimization/cp438-symbolic-equivalence，run 49471243755，当前 in_progress。只修改 .github/workflows/cp439-symbolic.yml：fresh-certification/build 优先，新增独立 prototype-build，CP437Bridge.olean 和 CP438Polynomial.olean 输出至该目录，纳入 artifact；恢复 slice7 并核实精确数量。配套算术 CI 49471243762 不算 Lean 认证。未改数学源码，未重复生产认证。
+ 
+## 下一轮 CP441
+先回收 CP440 run 49471243755 真实日志、CP440 RESTORED 精确数和最新生产 artifact。若 read_eval 通过，冻结三项并推进有效直方图/非零模式关联、度数剪枝及共享证书检查器；若失败只修实际诊断。注意 CP440 修复的是导入路径问题，不代表数学证明已证；禁止重复送审未修改的失败配置。保留8552冻结声明、独立账本及七轮论文审查，轮末更新三个交接文件。[skip ci]。
