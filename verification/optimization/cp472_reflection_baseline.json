@@ -1,0 +1,31 @@
+{
+  "status": "CP471 core and sector fully accepted, local artifact digest and 15 exact axiom reports verified",
+  "run": 49504523824,
+  "artifact": 16862275189,
+  "sha256": "cfe38c16d62c44b9051e52e45c7af4c767a693bdfef0bc448cc1246e04cb4ead",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "core": {
+    "targets": 9,
+    "wall_seconds": 2.9784889299999975,
+    "cpu_seconds": 2.53,
+    "rss_kib": 3999364,
+    "olean_bytes": 297520,
+    "sha256": "1a567cb78611c7b22ec69e55215f4aa87b092c701ba3c488d9de3c6720883c00"
+  },
+  "sector": {
+    "targets": 6,
+    "wall_seconds": 95.51769090300002,
+    "cpu_seconds": 95.52,
+    "rss_kib": 4494368,
+    "olean_bytes": 5068504,
+    "sha256": "0e3fd987d6293e16f88e1fb4188d06f5004c01fd84d87b1d24cf41e7ff402d17"
+  },
+  "comparison": "CP468 EPYC7763 differs; measured totals are not a controlled cross-CPU speedup. Core must be restored, never rebuilt for incremental tests.",
+  "fuel_replay": {
+    "columns": 504,
+    "all_zero": true,
+    "profile_sha256": "5341ef99faf0c0f6a590885aa7915131d164502a82469d81d76e9e818659cf69",
+    "comparisons": 265558,
+    "original_comparisons": 1885726
+  }
+}
