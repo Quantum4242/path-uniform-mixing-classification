@@ -1,0 +1,114 @@
+{
+  "status": "CP479 local exact artifact and source DAG verification: 417 reusable modules and 8681 targets",
+  "pins": {
+    "case0": [
+      16866187898,
+      49515644526,
+      "cp477-formal-cases-shard-0",
+      "65d7631edb288f51ab019eef57ac81435aabae81a82a6e077821b36f7ad98077"
+    ],
+    "case1": [
+      16866863715,
+      49515644526,
+      "cp477-formal-cases-shard-1",
+      "c67372cc2b897ecb7db5fd273f499d8517a9d59574aed3595c3ac6b2d6ae646e"
+    ],
+    "case2": [
+      16866018869,
+      49515644526,
+      "cp477-formal-cases-shard-2",
+      "36cb31ae2cdded55c28fb6750fefda9d376ac35f4477309238a1fff2f0524d11"
+    ],
+    "case3": [
+      16865809713,
+      49515644526,
+      "cp477-formal-cases-shard-3",
+      "a83284a06beb976efc19becf5d880790700ba227bcafd8fdc03ea69a5beb8d45"
+    ],
+    "pilot": [
+      16867422024,
+      49516843056,
+      "cp478-pilot-downstream-evidence",
+      "95033aa8478a5c7cb74a8497dfa9d171f6ce79d3d7268d8d54ff86f6eccb7b29"
+    ]
+  },
+  "shards": [
+    [
+      "140b0"
+    ],
+    [
+      "140b1"
+    ],
+    [
+      "130b0",
+      "40b1",
+      "50b1",
+      "56b1"
+    ],
+    [
+      "130b1",
+      "40b0",
+      "50b0",
+      "56b0"
+    ],
+    [
+      "110b0",
+      "112b0",
+      "98b0"
+    ],
+    [
+      "110b1",
+      "70b0",
+      "112b1"
+    ],
+    [
+      "100b0",
+      "80b0",
+      "98b1"
+    ],
+    [
+      "100b1",
+      "70b1",
+      "80b1"
+    ]
+  ],
+  "module_counts": [
+    166,
+    110,
+    81,
+    80,
+    82,
+    83,
+    82,
+    81
+  ],
+  "target_counts": [
+    264,
+    198,
+    129,
+    127,
+    153,
+    202,
+    168,
+    174
+  ],
+  "pilot": {
+    "modules": 22,
+    "targets": 28,
+    "wall_seconds": 66.11503693399959,
+    "cpu_seconds": 65.45,
+    "olean_bytes": 1456144,
+    "peak_rss_kib": 7821108
+  },
+  "cross": {
+    "modules": 16,
+    "targets": 29,
+    "pre_final": 13,
+    "final": 3
+  },
+  "unaffected_waiting": {
+    "modules": 39,
+    "targets": 192
+  },
+  "policy": "Eight disjoint sectors shards, single Lean process per runner, durable cumulative checkpoints after each 720s scheduling window. No repeated certified modules. Actual runtime only; shard balancing by module count, not guaranteed timing."
+}
