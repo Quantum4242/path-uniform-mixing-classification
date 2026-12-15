@@ -1,0 +1,75 @@
+{
+  "status": "verified successful CP472 artifact and exact theorem heads against frozen source",
+  "artifact": 16863000177,
+  "sha256": "c5ea55603460af490979830ec2cfd9ba6eefb7c3ce39ad756ad3d5ab0587eb7e",
+  "accepted": {
+    "q112_b1": {
+      "columns": 27,
+      "targets": 6,
+      "wall": 14.098358377,
+      "cpu": 13.96,
+      "olean": "697c1269a25bd577f00b7e66e01786b5b7168a7b4e417e288efacc24fbc701ad"
+    },
+    "merge_core": {
+      "targets": 5,
+      "wall": 1.929314191,
+      "cpu": 1.93,
+      "olean": "c4e1c535fd2d37bcefd45e8c4ff7f4a9fd850fa992cb7a1d17400aa90769ace7"
+    },
+    "q140_b1": {
+      "columns": 34,
+      "targets": 6,
+      "wall": 77.060697328,
+      "cpu": 77.06,
+      "olean": "bbd2a8a2c42f7d2fde3940f09638e2d6fab996c3189e76fbe21658e3d9ec6d85"
+    }
+  },
+  "profile": {
+    "q112_b1": {
+      "tactic_execution_seconds": 1.2,
+      "type_checking_seconds": 8.62
+    },
+    "q140_b1": {
+      "tactic_execution_seconds": 29.8,
+      "norm_num_seconds": 12.9,
+      "type_checking_seconds": 17.2
+    },
+    "caution": "Profiler categories may overlap. Different sectors cannot directly establish a merge speedup."
+  },
+  "batch": {
+    "sectors": 19,
+    "columns": 389,
+    "shared_libraries_reused": 2,
+    "shards": [
+      [
+        "q130_b0",
+        "q100_b1",
+        "q56_b1",
+        "q40_b1"
+      ],
+      [
+        "q140_b0",
+        "q112_b0",
+        "q98_b1",
+        "q56_b0",
+        "q50_b0"
+      ],
+      [
+        "q110_b0",
+        "q70_b0",
+        "q100_b0",
+        "q80_b1",
+        "q50_b1"
+      ],
+      [
+        "q110_b1",
+        "q70_b1",
+        "q98_b0",
+        "q80_b0",
+        "q40_b0"
+      ]
+    ],
+    "pilot_deferred": 4,
+    "selective_quotient_trial": "q130_b0"
+  }
+}
