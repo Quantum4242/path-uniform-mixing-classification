@@ -12,13 +12,17 @@ theorem extend (m t : ℕ) (s : State) (hv : Realized m s) :
   rcases hv with ⟨v,hr,hh,hk,hw⟩
   let u : Fin (m+t) → ℤ := Fin.addCases v (fun _ => 0)
   have hz : iCounts u 0 = iCounts v 0 + (t : ℤ) := by
-    simp [iCounts, u, Fin.sum_univ_add, iIndicator]
+    unfold iCounts
+    rw [Fin.sum_univ_add]
+    simp [u, iIndicator]
   refine ⟨u, ?_, ?_, ?_, ?_⟩
   · rw [hz, Nat.cast_add, hr]
     ring
   · intro j hj
     rw [hh j hj]
-    simp [iCounts, u, Fin.sum_univ_add, iIndicator, Ne.symm hj]
+    unfold iCounts
+    rw [Fin.sum_univ_add]
+    simp [u, iIndicator, hj, Ne.symm hj]
   · intro i
     refine Fin.addCases (fun j => ?_) (fun j => ?_) i
     · simpa [u] using hk j

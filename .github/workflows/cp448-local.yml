@@ -1,4 +1,4 @@
-name: CP452 dimension legality and nonzero edge certificates
+name: CP453 recover edge certificate and close support and root identity
 on:
   push:
     branches:
@@ -20,20 +20,20 @@ jobs:
         run: |
           set -euo pipefail
           repo=Quantum4242/path-uniform-mixing-classification
-          mkdir -p /tmp/cp452
+          mkdir -p /tmp/cp453
           fetch() {
             local run="$1" id="$2" dest="$3" name="$4" pin="${5:-}"
-            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp452/artifacts.json
-            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp452/artifacts.json)
+            gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" > /tmp/cp453/artifacts.json
+            sha=$(jq -er --argjson id "$id" --arg n "$name" '.artifacts[]|select(.id==$id and .name==$n and .expired==false)|.digest|sub("^sha256:";"")' /tmp/cp453/artifacts.json)
             [[ "$sha" =~ ^[0-9a-f]{64}$ ]]
             if [[ -n "$pin" ]]; then test "$sha" = "$pin"; fi
             gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest"
             echo "$sha  $dest" | sha256sum --check --strict
           }
-          fetch 49466506915 16845725191 /tmp/cp452/source.zip cp433-clean-frozen-source-candidate
-          fetch 49463944926 16852245973 /tmp/cp452/checkpoint.zip cp421-fresh-49463944926-1-slice20 11349c667a6e4d37ffdb6a98ca2ad8d222b1cfbb0805c5c03928701c1b910a52
-          unzip -q /tmp/cp452/source.zip -d /tmp/cp452/source
-          w=$(find /tmp/cp452/source -type d -name cp433-clean-source)
+          fetch 49466506915 16845725191 /tmp/cp453/source.zip cp433-clean-frozen-source-candidate
+          fetch 49463944926 16852263100 /tmp/cp453/checkpoint.zip cp421-fresh-49463944926-1-slice21 8da180bc19f8911467d08064a5f2c59f509f3f51573e1c23a44d71b45a85e5f4
+          unzip -q /tmp/cp453/source.zip -d /tmp/cp453/source
+          w=$(find /tmp/cp453/source -type d -name cp433-clean-source)
           test -n "$w"
           mv "$w" prototype-workspace
           (cd prototype-workspace && sha256sum --check --strict SHA256SUMS >/dev/null)
@@ -43,29 +43,32 @@ jobs:
           sys.path.insert(0,'verification/optimization')
           from cp434 import restore
           w=Path('prototype-workspace')
-          count=restore(w,Path('/tmp/cp452/checkpoint.zip'),'11349c667a6e4d37ffdb6a98ca2ad8d222b1cfbb0805c5c03928701c1b910a52','49367255841-1')
-          print('CP452 RESTORED',count,flush=True)
+          count=restore(w,Path('/tmp/cp453/checkpoint.zip'),'8da180bc19f8911467d08064a5f2c59f509f3f51573e1c23a44d71b45a85e5f4','49367255841-1')
+          print('CP453 RESTORED',count,flush=True)
           assert (w/'fresh-certification/build/PathUAM/PathEvenFiniteInteger.olean').is_file()
           PY
-          fetch 49483625111 16852327096 /tmp/cp452/connect.zip cp451-semantic-evidence 52592959c00fde9739bf5b6a8be3db99d23470766200f75dd9069045cff0ff29
-          unzip -q /tmp/cp452/connect.zip -d /tmp/cp452/connect
+          fetch 49484740264 16853112078 /tmp/cp453/connect.zip cp452-legality-evidence 4e3273cc4ee523387a0cf0443710a3e7a4f4d93015d33522fc619c75cfe4afcc
+          unzip -q /tmp/cp453/connect.zip -d /tmp/cp453/connect
           mkdir -p prototype-workspace/prototype-build
           python3 - <<'PY'
           from pathlib import Path
           import re,shutil
-          d=Path('/tmp/cp452/connect')
-          for log,names in [('local.log',{'CP448Local.terms_supported','CP448Local.step_terms'}),('step.log',{'CP449Step.termTotal_eq','CP449Step.nonpruned'}),('prune.log',{'CP451Prune.realized_zero','CP451Prune.pruned_row'}),('restricted.log',{'CP451Restricted.congr_nonzero','CP451Restricted.sound_prefix_on','CP451Restricted.dag_on'})]:
+          d=Path('/tmp/cp453/connect')
+          for log,names in [('local.log',{'CP448Local.terms_supported','CP448Local.step_terms'}),('edges.log',{'CP452Edges.edge_legal','CP452Edges.checked_all'}|{'CP452Edges.checked_chunk'+str(i) for i in range(26)})]:
               ps=list(d.rglob(log));assert len(ps)==1
               s=ps[0].read_text()
               found=re.findall(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",s)
               assert {n for n,_ in found}==names and len(found)==len(names)
               assert 'sorryAx' not in s and 'error:' not in s
               assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
-          for name in ('CP437Bridge','CP438Polynomial','CP442Prune','CP443Histogram','CP444Support','CP443Coeff','CP443Data','CP445State','CP445Meta','CP446Merge','CP445Rank','CP447Connect','CP448Local','CP449Step','CP451Prune','CP451Restricted'):
+          for name in ('CP437Bridge','CP438Polynomial','CP442Prune','CP443Histogram','CP444Support','CP443Coeff','CP443Data','CP445State','CP445Meta','CP446Merge','CP445Rank','CP447Connect','CP448Local','CP449Step','CP451Prune','CP451Restricted','CP452Edges'):
               ps=list(d.rglob(name+'.olean'));assert len(ps)==1 and ps[0].stat().st_size>0
               shutil.copy2(ps[0],Path('prototype-workspace/prototype-build')/ps[0].name)
           PY
-          cp verification/optimization/{CP452Witness,CP452Base,CP452Edges,CP452Close}.lean prototype-workspace/
+          cp verification/optimization/{CP452Witness,CP452Base,CP452Close,CP453Support,CP453KeyBridge,CP453Roots,CP453Close}.lean prototype-workspace/
+          fetch 49471947256 16847287966 /tmp/cp453/dag.zip cp442-compact-dag-evidence fe24247ccb75749dbdc527e2ebd4754830d14973b3b9f1a097316738dae96b07
+          unzip -q /tmp/cp453/dag.zip -d /tmp/cp453/dag
+          python3 verification/optimization/cp453_roots.py prototype-workspace "$(find /tmp/cp453/dag -name dag.json -type f)" prototype-workspace/CP453RootData.lean /tmp/cp453/original-coefficients.json
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: prototype-workspace
@@ -75,20 +78,20 @@ jobs:
           lint: "false"
           use-mathlib-cache: "true"
           use-github-cache: "false"
-      - name: Audit only new dimension and edge legality modules
+      - name: Audit new support, root mapping and repaired dimension extension
         working-directory: prototype-workspace
         run: |
           set -euo pipefail
-          lake env lean --version | tee /tmp/cp452/version.txt
-          grep -E '4\.36\.0,.*611c117b' /tmp/cp452/version.txt
+          lake env lean --version | tee /tmp/cp453/version.txt
+          grep -E '4\.36\.0,.*611c117b' /tmp/cp453/version.txt
           export LEAN_PATH="$PWD/fresh-certification/build:$PWD/prototype-build:${LEAN_PATH:-}"
-          cp "$(find /tmp/cp452/connect -name local.log -type f)" /tmp/cp452/local.log
+          cp "$(find /tmp/cp453/connect -name local.log -type f)" /tmp/cp453/local.log
           failed=0
           audit() {
             local module="$1" log="$2"
             shift 2
-            if lake env lean -j1 -o "$PWD/prototype-build/$module.olean" "$module.lean" 2>&1 | tee "/tmp/cp452/$log.log"; then
-              if python3 - "/tmp/cp452/$log.log" "$@" <<'PY'
+            if lake env lean -j1 -o "$PWD/prototype-build/$module.olean" "$module.lean" 2>&1 | tee "/tmp/cp453/$log.log"; then
+              if python3 - "/tmp/cp453/$log.log" "$@" <<'PY'
           import re,sys
           from pathlib import Path
           s=Path(sys.argv[1]).read_text()
@@ -96,21 +99,33 @@ jobs:
           assert len(found)==len(sys.argv[2:]) and {n for n,_ in found}==set(sys.argv[2:])
           assert 'sorryAx' not in s and 'error:' not in s
           assert all({x.strip() for x in a.split(',') if x.strip()}<={'propext','Classical.choice','Quot.sound'} for _,a in found)
-          print('CP452 accepted',sys.argv[2:])
+          print('CP453 accepted',sys.argv[2:])
           PY
               then return 0; fi
             fi
             rm -f "$PWD/prototype-build/$module.olean"
             return 1
           }
-          audit CP452Edges edges CP452Edges.edge_legal CP452Edges.checked_chunk0 CP452Edges.checked_chunk1 CP452Edges.checked_chunk2 CP452Edges.checked_chunk3 CP452Edges.checked_chunk4 CP452Edges.checked_chunk5 CP452Edges.checked_chunk6 CP452Edges.checked_chunk7 CP452Edges.checked_chunk8 CP452Edges.checked_chunk9 CP452Edges.checked_chunk10 CP452Edges.checked_chunk11 CP452Edges.checked_chunk12 CP452Edges.checked_chunk13 CP452Edges.checked_chunk14 CP452Edges.checked_chunk15 CP452Edges.checked_chunk16 CP452Edges.checked_chunk17 CP452Edges.checked_chunk18 CP452Edges.checked_chunk19 CP452Edges.checked_chunk20 CP452Edges.checked_chunk21 CP452Edges.checked_chunk22 CP452Edges.checked_chunk23 CP452Edges.checked_chunk24 CP452Edges.checked_chunk25 CP452Edges.checked_all || failed=1
+          cp "$(find /tmp/cp453/connect -name edges.log -type f)" /tmp/cp453/edges.log
+          audit CP453KeyBridge key CP453KeyBridge.compressed_exact CP453KeyBridge.read_at_bound || failed=1
+          if audit CP453Roots roots CP453Roots.root_sound; then
+            audit CP453RootData rootdata CP453RootData.checked_chunk0 CP453RootData.checked_chunk1 CP453RootData.checked_chunk2 CP453RootData.checked_chunk3 CP453RootData.checked_chunk4 CP453RootData.checked_chunk5 CP453RootData.checked_chunk6 CP453RootData.checked_chunk7 CP453RootData.checked_chunk8 CP453RootData.checked_chunk9 CP453RootData.checked_chunk10 CP453RootData.checked_chunk11 CP453RootData.checked_chunk12 CP453RootData.checked_chunk13 CP453RootData.checked_chunk14 CP453RootData.checked_chunk15 CP453RootData.checked_chunk16 CP453RootData.checked_chunk17 CP453RootData.checked_all || failed=1
+          else
+            failed=1
+          fi
           if audit CP452Witness witness CP452Witness.extend CP452Witness.extend_le CP452Witness.base_sound; then
             audit CP452Base base CP452Base.checked_chunk0 CP452Base.checked_chunk1 CP452Base.checked_chunk2 CP452Base.checked_chunk3 CP452Base.checked_chunk4 CP452Base.checked_chunk5 CP452Base.checked_chunk6 CP452Base.checked_chunk7 CP452Base.checked_chunk8 CP452Base.checked_chunk9 CP452Base.checked_chunk10 CP452Base.checked_chunk11 CP452Base.checked_chunk12 CP452Base.checked_chunk13 CP452Base.checked_chunk14 CP452Base.checked_chunk15 CP452Base.checked_chunk16 CP452Base.checked_chunk17 CP452Base.checked_chunk18 CP452Base.checked_chunk19 CP452Base.checked_chunk20 CP452Base.checked_chunk21 CP452Base.checked_chunk22 CP452Base.checked_chunk23 CP452Base.checked_chunk24 CP452Base.checked_chunk25 CP452Base.checked_all || failed=1
           else
             failed=1
           fi
-          if [[ -f prototype-build/CP452Edges.olean && -f prototype-build/CP452Base.olean ]]; then
+          if [[ -f prototype-build/CP452Base.olean ]]; then
             audit CP452Close close CP452Close.all_legal || failed=1
+          else
+            failed=1
+          fi
+          audit CP453Support support CP453Support.chunk0 CP453Support.chunk1 CP453Support.chunk2 CP453Support.chunk3 CP453Support.chunk4 CP453Support.chunk5 CP453Support.chunk6 CP453Support.chunk7 CP453Support.chunk8 CP453Support.chunk9 CP453Support.chunk10 CP453Support.chunk11 CP453Support.chunk12 CP453Support.chunk13 CP453Support.chunk14 CP453Support.chunk15 CP453Support.chunk16 CP453Support.chunk17 CP453Support.chunk18 CP453Support.chunk19 CP453Support.chunk20 CP453Support.chunk21 CP453Support.chunk22 CP453Support.chunk23 CP453Support.chunk24 CP453Support.chunk25 CP453Support.all_supported || failed=1
+          if [[ -f prototype-build/CP452Close.olean && -f prototype-build/CP453Support.olean ]]; then
+            audit CP453Close final CP453Close.all_legal || failed=1
           else
             failed=1
           fi
@@ -118,9 +133,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cp452-legality-evidence
+          name: cp453-semantic-evidence
           path: |
-            /tmp/cp452/*.log
-            /tmp/cp452/version.txt
+            /tmp/cp453/*.log
+            /tmp/cp453/version.txt
+            /tmp/cp453/original-coefficients.json
+            prototype-workspace/CP453RootData.lean
             prototype-workspace/prototype-build/
           if-no-files-found: warn
