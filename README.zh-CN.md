@@ -1,41 +1,34 @@
-# 路径图均匀平均混合的算术分类
+# 开放量子自旋链上均匀平均混合的算术分类
 
-论文仍为 v0.1.0（2026-11-27）；本资源包为全量研究归档候选版 **v0.2.0-rc1**。[英文主稿](paper/paper-en.pdf) · [中文配套稿](paper/paper-zh.pdf) · [完整详细证明](paper/detailed-proof.md) · [复现日志](records/release-rerun/summary.log)
+**PathUAM · v1.0.0 · 2026 年 12 月 16 日**
 
-研究对象是路径图 `P_N` 上的连续时间邻接量子行走。设 `q=N+1>=3`，目标是寻找同一随机读出时间分布，使所有初态的平均位置概率均为 `1/N`。候选分类：当且仅当 q 不被 15 或 21 整除，并且 q 不被 6 整除或 q=6 时，均匀平均混合存在。
+[English](README.md) · [最新发行版](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/latest)
 
-否定方向、强制相干矩与素数/两倍素数/2 的幂次的正例属于 Kang 已有结果。本项目拟贡献剩余充分性的统一 Fourier 密度证明；附加结论为代数时间网格、统一 Haar 成分及已知时间噪声补偿。一般短关系归约和局部分类仍须独立专业审查。**本包不是已经同行评议的论文，也不是完整 Lean 4 证明。**
+## 论文与复现资料
 
-![分类示意](figures/classification-zh.png)
+| 内容 | 文件 |
+|---|---|
+| 英文论文 | [PDF（4 页）](publication/PathUAM-CP524-main-en.pdf) |
+| 中文论文 | [PDF（6 页）](publication/PathUAM-CP524-main-zh.pdf) |
+| 完整数学补充证明 | [PDF（25 页）](publication/PathUAM-CP524-supplement.pdf) · [文本](publication/supplement.md) |
+| 冻结 Lean 4 源码及复现脚本 | [源码 ZIP](publication/code/PathUAM-CP514-source-release-candidate.zip) |
+| 论文与代码完整联合包 | [下载 ZIP](publication/PathUAM-CP524-bilingual-research-release.zip) |
+| 复现规范和完整性校验 | [说明](publication/REPRODUCIBILITY.md) · [SHA-256 清单](publication/SHA256SUMS) |
 
-## 全量研究档案（本版新增）
+## 核心结果
 
-- [成果总账](docs/CONTRIBUTIONS.md)：明确每项成果的范围、证据与学术归属。
-- [A–H 八份补充研究索引](supplements/README.md)：随机匹配、生成树、张量插值、校验列、严格权重证书、有效时间界、鲁棒性及形式化。
-- [原始研究历史](research-history/README.md)：保留历史原稿、证明、数据、验证程序和日志。P8 已恢复中文 PDF，完整复现代码仍链接至独立仓库。
-- [发布后审查](research-history/21-postrelease-audit/README.md) 与 [Lean 第一阶段](lean/stage1/README.md)（未编译）。
+对无权路径 $P_N$，其中 $N=q-1\ge 2$，存在一个适用于所有初始格点的读出时间概率律，实现精确均匀平均混合，当且仅当
 
-主论文与详细证明保持原版，不将旧稿或 Lean 源级检查包装成已获独立认证的定理。
+$$15\nmid q,\qquad 21\nmid q,\qquad (6\nmid q\ \text{或}\ q=6).$$
 
-## 使用方法
+对每个允许链长、任意实数起点与非零实代数步长（归一化时间），在指定单侧网格上可精确实现该平均，支持点数不超过 $\lfloor N^2/4\rfloor+1$。
 
-1. 先阅读两份 PDF，详细数学证明以英文主稿与 `paper/detailed-proof.md` 合读为准；中文稿概述完整证明链，并非英文附录逐字翻译。
-2. 安装 Python 及支持 C++17 的 `g++`（Windows 可用 MinGW-w64），在目录中执行：
+本文新增贡献为任意允许链长下的统一正向证明及指定网格存在性定理。已有谱障碍归属 Kang，同期有限精确证书归属 Viren；不对重叠成果主张优先权。
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python verification/run_checks.py
-```
+## 实际验收边界
 
-Linux/macOS 虚拟环境使用 `source .venv/bin/activate`。当前包中十一项检查已在 Linux/Python 3.13.5/SymPy 1.14.0 实际跑通。Windows 复现步骤已准备但未实际测试。`--quick` 只执行两项轻量检查。不要使用 `python -O`。
+- 历史生产认证：1209/1209 模块、9957/9957 模块审计目标、9984/9984 聚合根审计目标通过（Lean 4.36.0，依赖固定）。
+- 三个核心端点的独立命题比对及允许公理检查通过；完整增强独立内核复验、第三方全新项目源码重放未完成，从源码重建全部依赖未建立。
+- 七轮内部论文审查完成。本文为 AI 协助研究，尚未经期刊同行评审；英文 PDF 为本地 PRL 风格排版，原生 REVTeX 版式未验收。
 
-3. `records/release-rerun/summary.log` 是实际运行摘要；`docs/REVIEW.md` 记录仍需外部审查的环节；`docs/PRIORITY.md` 保存检索范围和文献；`lean/` 保存此前 P19 的有限证书，与一般定理严格分开。
-4. 重新作图：安装 `requirements-figures.txt`，运行 `python figures/generate.py`。重新排版需 XeLaTeX 和 CJK 字体；详见 `docs/REPRODUCIBILITY.md`。
-
-可选补充检查：`python verification/run_supplement_checks.py`。这执行两项有限枚举及一项 Lean 源级算术检查，不编译 Lean。见[本版实际复现日志](records/v0.2.0-rc1-rerun/)。
-
-## 公开发布前
-
-本次未新增个人署名、DOI 或修改 GitHub。建议保留已公开的 v0.1.0 历史标签，并将本归档候选版标记 `v0.2.0-rc1` pre-release。务必阅读 [本版发布说明](docs/RELEASE-v0.2.0-rc1.md) 与 [许可方案](docs/LICENSING.md)，确认许可证和署名政策。允许同行报告错误、补充在先研究及提出严格反例。公开仓库并不等于正式期刊发表或完整形式化验证。
+原始源码及历史认证证据全部冻结，源码 ZIP 与 CP514 字节完全一致。许可：原创代码 MIT（Quantum4242），原创论文与文档 CC BY 4.0，Mathlib 兼容性回移 Apache-2.0 并保留原署名。未增加个人身份信息。
