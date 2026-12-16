@@ -1,0 +1,172 @@
+% SPDX-License-Identifier: CC-BY-4.0
+% CP519 working draft, 2026-12-16; reviews 1--3 complete, review 4 in progress. Author and submission venue not yet decided.
+\documentclass[aps,prl,reprint,longbibliography]{revtex4-2}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{hyperref}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\T}{\mathbb T}
+\newcommand{\ri}{\operatorname{ri}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\Rea}{\operatorname{Re}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\begin{document}
+\title{Arithmetic Classification of Uniform Average Mixing on Quantum Spin Chains}
+\author{Author information withheld in working draft}
+\date{December 16, 2026}
+\begin{abstract}
+Can a uniformly coupled quantum spin chain spread an excitation exactly uniformly over all sites using only randomness in the readout time, with the same time distribution for every initial site? We establish a complete arithmetic classification for the continuous-time adjacency walk on a path: for $N=q-1\ge2$, uniform average mixing is possible precisely when $q$ is divisible by neither $15$ nor $21$ and is not a multiple of $6$ greater than $6$. The known obstructions arise from incompatible mirror-parity coherences at coincident Bohr frequencies. To establish sufficiency at all remaining lengths, we construct positive phase distributions using low-degree Fourier polynomials and exact bounds on short cyclotomic relations. For every allowed length, every real grid origin, and every nonzero real algebraic step in the normalized time variable, a finite probability law on the one-sided grid realizes uniformity exactly. Its support has at most $\lfloor N^2/4\rfloor+1$ points. A detailed mathematical supplement and a frozen Lean formalization accompany the result; the status of independent verification is specified below.
+\end{abstract}
+\maketitle
+
+\paragraph{Readout as the control.}
+A uniform spin chain offers a simple setting in which quantum transport is constrained by arithmetic \cite{christandl,numbertheoretic}. Consider the excitation-number-preserving uniform nearest-neighbor $XY$ chain with open boundaries. Restrict to the single-excitation sector and use the hopping energy $g>0$ as the energy unit, so that the restricted Hamiltonian in these units is the adjacency matrix $A$ of the path $P_N$. Here $t=g\tau/\hbar$ is dimensionless time for physical time $\tau$; all algebraicity conditions below refer to this normalized variable. Prepare a localized excitation at an arbitrary site $x$, draw a time $t$ from a distribution $\mu$ independent of $x$, evolve under the fixed Hamiltonian, and measure the site $y$. The conditional probability is
+\begin{equation}
+ M_{yx}(t)=\abs{[e^{itA}]_{yx}}^2.
+\end{equation}
+Since $A$ is real, $e^{-itA}=\overline{e^{itA}}$ and the sign of the evolution does not affect these probabilities. For unrestricted time laws, pushing the measure forward by $t\mapsto |t|$ preserves the matrix average. Uniform average mixing (UAM) is the condition
+\begin{equation}
+ \widehat M[\mu]\coloneqq\int_\R M(t)\,d\mu(t)=J_N/N ,
+ \label{eq:uam}
+\end{equation}
+where $\mu$ is a Borel probability measure and $J_N$ is the all-ones matrix. This is a statement about the entire classical transition matrix, not about equilibration of an arbitrary quantum state. Neither the couplings nor the dynamics during a run are randomized. The distribution can be designed using the chain length but cannot depend on the input site.
+
+The usual infinite-time Ces\`aro average \cite{godsil} is a limit of uniform laws on increasing finite time intervals; it is not a probability measure uniform on the real line. Arbitrary time laws give a different problem. Baptista, Coutinho, and Marques introduced this general averaging framework, established UAM for $P_3$ and $P_4$, and asked whether all paths have UAM \cite{baptista}. Kang's preprint identified the forced mirror-parity coherences, classified the conflicting-frequency obstructions, and established positive results (including finite time laws) for prime, twice-prime, and power-of-two values of $N+1$ \cite[Theorems S13, S18, and S24]{kang}. Viren's contemporaneous preprint constructs exact positive-weight certificates on rational sampling times for $P_8$ and sixteen further paths, completing the classification up to $63$ vertices together with Kang's results \cite[Theorems 1.1--1.2 and Corollary 1.3]{viren}. It also derives compactly supported smooth time densities for the certified cases and conjectures that parity collisions are the only obstruction at arbitrary sizes \cite[Proposition 3.7 and Conjecture 1.5]{viren}. These finite certificates are exact existence results; their verification uses algebra and interval arithmetic. The remaining mathematical issue is to turn the consistency of the required coherences into a nonnegative probability law at arbitrary length.
+
+\paragraph{Classification and exact readout grids.}
+Write $q=N+1\ge3$. The main result is
+\begin{equation}
+ \boxed{\quad \mathrm{UAM}(P_{q-1})
+ \ \Longleftrightarrow\
+ \begin{gathered}
+ 15\nmid q,\quad21\nmid q,\\
+ 6\nmid q\ \text{or}\ q=6 .
+ \end{gathered}\quad}
+ \label{eq:classification}
+\end{equation}
+Moreover, for every admitted $q$, every $t_0\in\R$, and every nonzero real algebraic $\delta$, a realizing law can be chosen as
+\begin{equation}
+ \mu=\sum_{j=1}^{L}p_j\,\delta_{t_0+k_j\delta},
+ \qquad k_j\in\Z_{\ge0},\quad p_j\ge0,\quad\sum_jp_j=1 .
+ \label{eq:grid}
+\end{equation}
+Here $\delta_s$ denotes a unit point mass at $s$, distinct from the step parameter $\delta$. The integer $L$ counts terms in a finite probability representation; zero weights and duplicate indices can only reduce the number of distinct atoms. With $m=\lfloor(q-1)/2\rfloor$ the bound is
+\begin{equation}
+ L\le
+ \begin{cases}
+ m^2+1,&q\text{ odd},\\
+ m(m+1)+1,&q\text{ even}.
+ \end{cases}
+ \label{eq:bound}
+\end{equation}
+In either parity, the right-hand side is $\lfloor N^2/4\rfloor+1$. Conversely, a probability law of this form is a Borel probability measure on $\R$, so Eq.~(\ref{eq:classification}) is necessary on each such prescribed grid. For physical nonnegative evolution take $t_0\ge0$ and $\delta>0$; in physical units the spacing is $\hbar\delta/g$. There is no bound here on the last grid index, the largest time, the minimum support size, or the precision needed to implement the weights.
+
+The impossibility direction of Eq.~(\ref{eq:classification}) is Kang's Theorem S18 \cite{kang}. The contribution here is a proof of sufficiency at arbitrary admitted moduli, by controlling positivity despite spectral relations, and a prescribed-grid existence theorem valid at every admitted modulus. Kang already uses relative interiors and Carath\'eodory's theorem to obtain finite time laws in his positive families; Viren's finite certificates already use $\lfloor N^2/4\rfloor+1$ rational times. The distinction in Eqs.~(\ref{eq:grid})--(\ref{eq:bound}) is the universal quantification over the grid origin and nonzero algebraic spacing, including lengths outside those prior cases, not finite support or the convexity method alone. Combined with Kang's collision classification, Eq.~(\ref{eq:classification}) proves the mathematical statement of Viren's Conjecture 1.5; we make no priority claim for overlapping results.
+
+\paragraph{Why a frequency collision forbids uniformity.}
+The spectrum and normalized real eigenvectors are
+\begin{equation}
+ \theta_r=2\cos(r\pi/q),\qquad
+ v_r(x)=\sqrt{2/q}\sin(rx\pi/q),\quad 1\le r,x<q.
+\end{equation}
+For $E_r=v_rv_r^{\mathsf T}$ and entrywise product $\circ$,
+\begin{align}
+ M(t)&=D_0+2\sum_{r<s}\cos[(\theta_r-\theta_s)t]E_r\circ E_s,\\
+ D_0&=\sum_r E_r\circ E_r=\frac{2J_N+I+R}{2q},
+ \label{eq:baseline}
+\end{align}
+where $R$ reverses the sites \cite[Lemma 4.3]{godsil}. The mirror parity of $v_r$ is $(-1)^{r-1}$. Since the two parity projectors are $(I\pm R)/2$, the sum of their entrywise squares is $(I+R)/2$. Consequently the real cosine targets
+\begin{equation}
+ y_{rs}\coloneqq\int\cos[(\theta_r-\theta_s)t]\,d\mu(t)
+ =
+ \begin{cases}
+ -1/N,& r\equiv s\pmod 2,\\
+ 0,& r\not\equiv s\pmod2
+ \end{cases}\quad(r<s)
+ \label{eq:target}
+\end{equation}
+give $D_0-N^{-1}[(I+R)/2-D_0]=J_N/N$. The converse is Kang's forced-coherence theorem (Theorem S13) \cite{kang}. For completeness, the Supplement gives the alternative folded-cosine proof used in the formalization: the product of two sine waves is a difference of two cosine modes, indexed by $\abs{r-s}$ and $\min(r+s,2q-r-s)$. The resulting coefficient matrix is a weighted graph Laplacian in an invertible cosine basis. Its off-diagonal entries recover all coherence differences, after accounting for reflection and interchange of the two modes. Hence if two equal gaps have different parity classes, one Fourier moment must take two incompatible values. In Kang's illustrative $q=12$ collision \cite[Fig.~1]{kang}, $\theta_1-\theta_5=\theta_3-\theta_6=\sqrt 2$, while $5-1$ is even and $6-3$ odd. Kang also attributes the earlier $P_{11}$ nonexistence result to a dual certificate (Ref.~8 therein). Theorem S18 of Ref.~\cite{kang} gives exactly the forbidden moduli in Eq.~(\ref{eq:classification}). The absence of such a collision guarantees consistency, not the positivity of a realizing law. We address the latter next.
+
+\paragraph{Positive laws on the actual phase group.}
+Choose one energy $\alpha_j$ per nonzero pair $\theta,-\theta$: for odd $q$ take $\alpha_j=2\cos(2\pi j/q)$, which need not be positive, while for even $q$ use $\alpha_j=\theta_j$, $1\le j<q/2$. Set
+\begin{equation}
+ H=\overline{\{t\alpha\bmod 2\pi:t\in\R\}}\subseteq\T^m,\quad
+ \Lambda=\{c\in\Z^m:c\cdot\alpha=0\}.
+\end{equation}
+On $H$ write $z_j=e^{i\phi_j}$, $z^c=\prod_jz_j^{c_j}$, and $h$ for normalized Haar probability. Translation invariance and the dense energy flow imply $\int_H z^c\,dh=\mathbf 1_{c\in\Lambda}$. The diagonal, reflection, and zero-mode identities reduce Eq.~(\ref{eq:target}) to a finite list of real characters.
+
+For a list of nontrivial characters $V$ distinct up to inversion on $H$, the functions $C_v=\Rea z^v$ have zero mean and Gram matrix $\tfrac12 I$. Let $F\ge0$ be a real Fourier polynomial, $Z_H=\E_hF$, $M_v=\E_h(FC_v)$, and $y_v$ the required moments. For any $T>0$ put
+\begin{equation}
+ f=\frac{F+T-Z_H+2\sum_{v\in V}(Ty_v-M_v)C_v}{T}.
+ \label{eq:correction}
+\end{equation}
+Orthogonality implies $\int_H f\,dh=1$ and $\int_H fC_v\,dh=y_v$. In particular $f>0$ if
+\begin{equation}
+ T-Z_H>2\sum_{v\in V}\abs{Ty_v-M_v}.
+ \label{eq:slack}
+\end{equation}
+We use models in which the moments can be extracted explicitly, then bound the deviation from the actual Haar moments. The key point is to retain a positive reserve after every correction, rather than merely solving a linear system of moments.
+
+The polynomials below have Fourier length at most eight; multiplying by a target cosine raises the relevant length to at most ten. Each zero-energy relation yields a signed cyclotomic root array of absolute weight at most twenty. The Conway--Jones bound for an inclusion-minimal vanishing subset with rational coefficients restricts the reduced order to a squarefree integer $d$ and bounds its number of distinct terms below by $2+\sum_{p\mid d}(p-2)$ \cite{cj,lenstra}. Inversion pairs the noncentral cosets; even moduli additionally admit an antipodal sign reduction. The resulting finite inventories, with charge restrictions and exact coefficient extraction, control the moments uniformly. Sections S1--S4 of the Supplement give the full arithmetic proof, including the mixed conductors; the inventories are essential to the theorem.
+
+\paragraph{Odd moduli.}
+For odd $q$, the representative target list has $m^2$ entries before any additional identification by equal frequencies: $\E\Rea(z_i\bar z_j)=-1/(2m)$ for $i<j$ and $\E\Rea(z_i z_j)=0$ for $i\le j$. For $3\nmid q$ take the nonnegative polynomial
+\begin{equation}
+ X=\frac{\abs{\sum_j z_j}^2}{m},\qquad F=(100-60X+7X^2)^2 .
+ \label{eq:oddF}
+\end{equation}
+On independent circles its mass $Z$ and moment $Y=\E(XF)$ follow from multinomial coefficient extraction. With $T=2m(Z-Y)/(m-1)$, $m\ge3$, the reserve is
+\begin{equation}
+ G=T-Z=696+\frac{7704}{m}-\frac{17346}{m^2}
+       +\frac{46305}{m^3}\ge696 .
+\end{equation}
+Rotation invariance fixes the ordinary-product moments at zero in the model. The short-relation inventory gives zero mass deviation and a total correction cost below $G$: for $q\ge55$ with $35\nmid q$ the cost is below $160$; for proper multiples of $35$ it is below $25$; at $q=25$ the exact cost is $1225/18$ (in particular below $392$); at $q=35$ it is $31239432/83521$. The remaining smaller moduli in this branch are relation-free for the relevant monomials or covered by the known prime cases. The positive reserve therefore survives every admissible relation (Supplement S2).
+
+When $3\mid q$ and $q$ is odd, Eq.~(\ref{eq:classification}) requires $5\nmid q$ and $7\nmid q$. The order-three cosets now force triples $z_1z_2z_3=1$, so using independent circles would miss systematic correlations. The correct baseline retains all these triples and one singleton, with $m=3b+1$, $b=(q/3-1)/2$. Using Eq.~(\ref{eq:oddF}) on this block model, exact extraction gives separate within-triple, between-triple, and singleton moments. Taking $T=-2mV_{\rm cross}$, one bounds the remaining short-relation corrections by the positive reserve; the generic inequalities are given in Supplement S3. At $q=39$ the frozen proof gives a residual reserve of at least $6373601/130321>0$. At $q=33$ a pointwise square-completion bound, rather than the separate absolute-value bound, gives a numerator floor of at least $7815681473/172470272>0$. Both bounds are sufficient without the tighter historical exact-error calculations. For $q=9$ an explicit phase law using cube roots, mixed with Haar measure of weight $1/8$, attains the moments. The latter is a phase-space proof of a case also established by Viren's actual-time certificates; it is not a new claim of first existence for that length.
+
+\paragraph{Even moduli.}
+The remaining even moduli satisfy $3\nmid q$, except for the known case $q=6$. If $\zeta=e^{i\pi/q}$, the field automorphism $\zeta\mapsto-\zeta$ multiplies $\theta_r$ by $(-1)^r$. Thus each rational spectral relation splits by parity, and $H$ factors as two parity groups. Within either group of $n$ positive modes set $b=1$ if its parity matches the zero mode and $b=0$ otherwise. Conjugation-symmetric, independent group laws suffice provided
+\begin{align}
+ \E\cos\phi_i&=-b/N,\qquad \E\cos2\phi_i=-1/N,\\
+ \E\cos(\phi_i\pm\phi_j)&=-1/N\quad(i<j).
+\end{align}
+The absence of cross-group sine means and the zero first moment in the unbiased group enforce the opposite-parity target. Define $S=\sum_i\cos\phi_i$, $T_2=\sum_i\cos2\phi_i$, $X=2(S+b/2)^2/n$, and
+\begin{equation}
+ F=\bigl(10000-3707X+254X^2-1336T_2/n\bigr)^2 .
+\end{equation}
+Marked independent-circle moment extraction gives explicit rational functions of $n$ for its mass and first and second moments. Writing $Z,U,D,W$ for the model mass, distinct cosine product, doubled cosine, and first cosine moments, the choice $T=-NU$ leaves
+\begin{equation}
+ T-Z-2n(\abs{U-D}+\abs{bU-W})>14\,500\,000
+ \quad(n\ge2).
+\end{equation}
+The full signed-relation error is smaller than this for $n\ge35$, and the relation-free branch covers additional smaller groups. The remaining thirteen moduli
+\begin{equation*}
+ 20,28,40,50,56,70,80,98,100,110,112,130,140
+\end{equation*}
+are handled by the same density with exact rational coefficients and complete bounded integer-relation checks for both parity groups; the positive margins for all twenty-six groups appear in Supplement S4. No numerical optimization or assumed finite-size pattern is needed for the general implication. The known positive classes and $q=6$ use Kang's phase-ramp probability with a positive Haar component (Propositions S22--S23 and Theorem S24); the $q=3$ case follows directly by Haar averaging. These three branches and the known cases exhaust the admitted moduli.
+
+\paragraph{From phases to actual grid times.}
+Following the relative-interior method used for the earlier positive families in Ref.~\cite[Theorem S24]{kang}, we use the full-support phase laws constructed above to pass from the continuous phase group to actual times. The convex-geometric step is standard; the arithmetic density argument below applies it to each prescribed algebraic grid. Let $C$ be the compact convex hull of the real cosine image of $H$. Its full-support mean lies in $\ri C$: otherwise a nonconstant supporting linear functional on the affine span of $C$ would attain its extreme value at an expectation of values strictly below that extreme on a nonempty open set of positive measure. This argument also applies to the special-case phase laws with a Haar component.
+
+All entries of $\alpha$ are algebraic. For any $c\in\Z^m$, $\delta\,c\cdot\alpha$ is algebraic and can equal a multiple of $2\pi$ only if it is zero. The character criterion for density of a subgroup of a torus therefore implies that the orbit generated by $\delta\alpha$ has closure $H$. Nonnegative iterates have the same closure by compact-group recurrence; translation by $t_0\alpha\in H$ leaves that closure unchanged. Thus the convex hull of the actual grid cosine vectors is dense in $C$ and, by the relative-interior theorem for convex sets \cite[Theorem 6.3]{rockafellar}, contains $\ri C$. This is a statement about the convex hull itself, not merely its closure. The prescribed moments are consequently obtained by a finite convex combination of actual grid-time vectors.
+
+For odd $q$ the cosine vector has at most $m^2$ components; for even $q$ the $m$ additional gaps involving the zero mode enlarge that bound to $m^2+m$. Carath\'eodory's theorem \cite[Theorem 17.1]{rockafellar} gives Eq.~(\ref{eq:bound}). Discard zero weights and combine repeated points. The result is exact randomness over finitely many readout times, without a claim of short waiting times or resistance to timing errors.
+
+\paragraph{Scope and reproducibility.}
+The classification concerns the fixed, uniform, unweighted path Hamiltonian and localized site preparations. It does not imply uniform instantaneous mixing, perfect state transfer, thermalization, a mixing-time bound, or generalization to other graphs or weighted chains. The Supplement is integral to the proof; it includes the detailed short-relation and positivity arguments and exact finite arithmetic data. The earlier global Haar-floor and conditional timing-noise statements are not part of the present theorem set.
+
+The three formal endpoints in \texttt{PathUAM.Classification} are \texttt{uniform\_average\_mixing\_iff}, \texttt{grid\_sufficient}, and \texttt{grid\_classification} (Lean 4.36.0, fixed Mathlib dependency). The frozen production certification recorded 1209/1209 modules, 9957/9957 module audit targets, and 9984/9984 root audit targets. The original production audit and the CP498 independent specification-comparison and permitted-axiom stages are distinct: the latter stages were reached and passed, but the subsequent paranoid-kernel run was interrupted (exit 143), so the complete independent comparator did not succeed. Its three matched statements allow only propext, Classical.choice, and Quot.sound. Enhanced independent kernel replay and full third-party clean-source replay have not been completed. The original production grid sufficiency statement permits arbitrary real $t_0$ and nonzero real algebraic $\delta$; its independently stated manuscript counterpart is restricted to $t_0\ge0$ and $\delta>0$, while the independently stated grid classification retains the broader time domain. The manuscript-to-theorem map and retained actual certification evidence are documented with the CP514 source-release candidate. That package is prepared for release with the manuscript; it is not yet represented as a publicly deposited final artifact. The present text is an AI-assisted working draft, not a peer-reviewed article; the first two manuscript reviews concern attribution and statement semantics; the five remaining reviews, including the detailed proof-text audit, are not yet complete.
+
+\begin{thebibliography}{99}
+\bibitem{christandl} M. Christandl, N. Datta, A. Ekert, and A. J. Landahl, Perfect State Transfer in Quantum Spin Networks, Phys. Rev. Lett. \textbf{92}, 187902 (2004), \href{https://doi.org/10.1103/PhysRevLett.92.187902}{doi:10.1103/PhysRevLett.92.187902}.
+\bibitem{numbertheoretic} C. Godsil, S. Kirkland, S. Severini, and J. Smith, Number-Theoretic Nature of Communication in Quantum Spin Systems, Phys. Rev. Lett. \textbf{109}, 050502 (2012), \href{https://doi.org/10.1103/PhysRevLett.109.050502}{doi:10.1103/PhysRevLett.109.050502}.
+\bibitem{godsil} C. Godsil, Average Mixing of Continuous Quantum Walks, J. Combin. Theory Ser. A \textbf{120}, 1649--1662 (2013), \href{https://doi.org/10.1016/j.jcta.2013.05.006}{doi:10.1016/j.jcta.2013.05.006}.
+\bibitem{baptista} P. Baptista, G. Coutinho, and V. Marques, Unexpected Averages of Mixing Matrices, Quantum Inf. Process. \textbf{23}, 272 (2024), \href{https://doi.org/10.1007/s11128-024-04480-0}{doi:10.1007/s11128-024-04480-0}.
+\bibitem{kang} M. Kang, Arithmetic of Bohr Frequencies Governs Uniform Mixing in Randomly Timed Quantum Spin Chains, \href{https://arxiv.org/abs/2609.14463v1}{arXiv:2609.14463v1} (September 13, 2026).
+\bibitem{viren} S. Viren, Uniform Average Mixing on Paths: Computer-Assisted Certificates and Classification up to 63 Vertices, \href{https://arxiv.org/abs/2612.12347v2}{arXiv:2612.12347v2} (December 10, 2026; v1 December 8, 2026).
+\bibitem{cj} J. H. Conway and A. J. Jones, Trigonometric diophantine equations (On vanishing sums of roots of unity), Acta Arith. \textbf{30}, 229--240 (1976), \href{https://doi.org/10.4064/aa-30-3-229-240}{doi:10.4064/aa-30-3-229-240}.
+\bibitem{lenstra} H. W. Lenstra, Jr., Vanishing sums of roots of unity, in \emph{Proceedings Bicentennial Congress Wiskundig Genootschap}, edited by P. C. Baayen, D. van Dulst, and J. Oosterhoff, Math. Centre Tracts 100/101 (Mathematisch Centrum, Amsterdam, 1979), pp. 249--268, Theorem 2.6, \href{https://pub.math.leidenuniv.nl/~lenstrahw/PUBLICATIONS/1979d/art.pdf}{author-hosted scan}.
+\bibitem{rockafellar} R. T. Rockafellar, \emph{Convex Analysis} (Princeton University Press, 1970), Theorems 6.3 and 17.1.
+\end{thebibliography}
+\end{document}
