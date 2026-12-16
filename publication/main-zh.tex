@@ -1,13 +1,14 @@
 % SPDX-License-Identifier: CC-BY-4.0
-% CP524 Chinese companion to the English manuscript; common mathematical supplement.
+% CP526 illustrated Chinese companion to the English manuscript; common mathematical supplement.
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=24mm]{geometry}
+\usepackage[margin=23mm]{geometry}
 \usepackage{fontspec}
 \setmainfont[AutoFakeSlant=0.2]{Noto Serif CJK SC}
 \setsansfont{Noto Sans CJK SC}
 \XeTeXlinebreaklocale "zh"
 \XeTeXlinebreakskip=0pt plus 0.8pt
 \usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
 \usepackage[hidelinks,pdfauthor={},pdftitle={开放量子自旋链上均匀平均混合的算术分类}]{hyperref}
 \usepackage{fancyhdr}
 \pagestyle{fancy}
@@ -18,10 +19,11 @@
 \setlength{\headheight}{15pt}
 \setlength{\parindent}{2em}
 \setlength{\parskip}{3pt}
-\linespread{1.20}
+\linespread{1.17}
 \setlength{\emergencystretch}{2em}
 \raggedbottom
 \renewcommand{\refname}{参考文献}
+\renewcommand{\figurename}{图}
 \newcommand{\E}{\mathbb E}
 \newcommand{\R}{\mathbb R}
 \newcommand{\Z}{\mathbb Z}
@@ -50,7 +52,14 @@
  \widehat M[\mu]\coloneqq\int_\R M(t)\,d\mu(t)=J_N/N ,
  \label{eq:uam}
 \end{equation}
-其中 $\mu$ 为 Borel 概率测度，$J_N$ 为全一矩阵。这是对整个经典转移矩阵的要求，并不涉及任意量子态的平衡化。每次实验的耦合和演化动力学均不随机化；概率律可以依赖链长，但必须对所有初始格点相同。
+其中 $\mu$ 为 Borel 概率测度，$J_N$ 为全一矩阵。这是对整个经典转移矩阵的要求，并不涉及任意量子态的平衡化。每次实验的耦合和演化动力学均不随机化；概率律可以依赖链长，但必须对所有初始格点相同。图~\ref{fig:protocol} 给出读出协议及三格点链的精确示例。
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig1-protocol-zh.pdf}
+  \caption{读出时间控制与 $P_3$ 的精确示例。(a) 对所有初态格点使用同一概率律 $\mu$，仅将读出时间随机化。(b) 令 $\phi=\arccos(1/\sqrt3)$、$t_1=\phi/\sqrt2$、$t_2=(\pi-\phi)/\sqrt2$、$a=1/3+1/(2\sqrt3)$、$b=1/3-1/(2\sqrt3)$。直接代入三格点链转移矩阵得到图示两矩阵，等权平均严格等于 $J_3/3$。这说明已知正例的无约束时间 UAM\cite{baptista}，并非任何特定预设网格的时间证书。}
+  \label{fig:protocol}
+\end{figure}
+
 
 通常的无限时间 Cesàro 平均\cite{godsil}是不断延长的有限时间区间上均匀概率律的极限，并非实数轴上的均匀概率测度。允许任意时间概率律形成了不同的问题。Baptista、Coutinho 和 Marques 引入这一一般化框架，证明 $P_3$、$P_4$ 具有 UAM，并询问是否所有路径均具有 UAM\cite{baptista}。Kang 的预印本确定了镜像奇偶性所强制的相干项，分类了频率冲突障碍，并对 $N+1$ 为素数、二倍素数或二的幂的情况建立正向结果（含有限时间概率律）\cite[定理 S13、S18、S24]{kang}。Viren 的同期预印本对 $P_8$ 和另外十六条路径构造了基于有理采样时间的精确正权证书，与 Kang 的结果共同完成了至多 $63$ 个顶点的分类\cite[定理 1.1--1.2、推论 1.3]{viren}，并对已认证的情况建立紧支撑光滑时间密度，猜想任意规模的唯一障碍是奇偶性冲突\cite[命题 3.7、猜想 1.5]{viren}。这些有限证书利用代数和区间算术进行严格验证。剩余数学问题在于：能否将相干项的一致性转化为任意链长下的非负概率律？
 
@@ -80,7 +89,14 @@
  \end{cases}
  \label{eq:bound}
 \end{equation}
-两种奇偶性的右端均为 $\lfloor N^2/4\rfloor+1$。反过来，此有限概率律诱导 $\R$ 上的 Borel 概率测度，故式~(\ref{eq:classification}) 对任一此类预设网格仍为必要条件。物理上的非负演化时间可取 $t_0\ge0,\delta>0$，物理时间间隔为 $\hbar\delta/g$。这里不对最大网格索引、最长时间、最小支持数或权重实施精度作出界定。
+两种奇偶性的右端均为 $\lfloor N^2/4\rfloor+1$。反过来，此有限概率律诱导 $\R$ 上的 Borel 概率测度，故式~(\ref{eq:classification}) 对任一此类预设网格仍为必要条件。物理上的非负演化时间可取 $t_0\ge0,\delta>0$，物理时间间隔为 $\hbar\delta/g$。这里不对最大网格索引、最长时间、最小支持数或权重实施精度作出界定。图~\ref{fig:classification} 给出完整算术周期。
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig2-classification-zh.pdf}
+  \caption{完整周期算术分类。对于 $q\ge3$ 且 $q\ne6$，取 $r=q\bmod210$（行基数与列偏移之和）；打叉格对应 $6\mid q$、$15\mid q$ 或 $21\mid q$。描边标记唯一允许例外 $q=6$，而同余的更大模数均不允许。其余格按三个正向证明分支着色。该图为式~(\ref{eq:classification}) 的可视化，而非有限规模数值外推；障碍分类归功于 Kang\cite{kang}。}
+  \label{fig:classification}
+\end{figure}
+
 
 式~(\ref{eq:classification}) 的不可能方向属于 Kang 的定理 S18\cite{kang}。本文的贡献在于：控制谱关系带来的扰动以保持概率密度正性，证明所有允许模数下的充分性，并建立普适的预设网格存在定理。Kang 已经使用相对内部与 Carathéodory 定理为其正向族构造有限时间概率律；Viren 的有限证书已经在有理时间上实现 $\lfloor N^2/4\rfloor+1$ 的支持上界。式~(\ref{eq:grid})--(\ref{eq:bound}) 的区别是对网格起点和非零代数步长的全称量化，涵盖既有结果之外的链长，而非有限支持或凸几何方法本身。结合 Kang 的冲突分类，式~(\ref{eq:classification}) 证明了 Viren 猜想 1.5 的数学陈述；本文不对重叠成果主张优先权。
 
@@ -169,12 +185,19 @@
 \begin{equation*}
  20,28,40,50,56,70,80,98,100,110,112,130,140
 \end{equation*}
-使用同一个密度，针对两个奇偶性组实施精确有理系数和完整有界整数关系核查。补充材料 S4 给出全部二十六组的正裕量，并区分历史保守界和冻结形式化的带符号能隙证书。全尺度正向结论不依赖数值优化或小规模模式外推。已有正向族及 $q=6$ 采用 Kang 含正 Haar 成分的相位斜坡概率（命题 S22--S23、定理 S24）；$q=3$ 直接由 Haar 平均得到。三个分支和已知情形穷尽全部允许模数。
+使用同一个密度，针对两个奇偶性组实施精确有理系数和完整有界整数关系核查。补充材料 S4 给出全部二十六组的正裕量，并区分历史保守界和冻结形式化的带符号正性裕量证书（图~\ref{fig:proof}(a)）。全尺度正向结论不依赖数值优化或小规模模式外推。已有正向族及 $q=6$ 采用 Kang 含正 Haar 成分的相位斜坡概率（命题 S22--S23、定理 S24）；$q=3$ 直接由 Haar 平均得到。三个分支和已知情形穷尽全部允许模数。
 
 \section{从相位群返回实际时间网格}
 沿用文献\cite[定理 S24]{kang}对已有正向族使用的相对内部方法，以满支撑相位概率律过渡到实际时间。凸几何步骤本身是标准方法，而以下算术稠密性论证使其适用于每一预设代数网格。令 $C$ 为 $H$ 的实余弦像的紧凸包，满支撑概率律的均值属于 $C$ 且位于 $\ri C$：否则相对边界上的均值具有非恒定支撑仿射泛函，该泛函在某个具有正概率的非空开集上严格低于支撑值，与均值恒等式矛盾。此论证也适用于含 Haar 成分的特殊情形相位律。
 
-$\alpha$ 的所有分量均为代数数。任意 $c\in\Z^m$ 下，$\delta c\cdot\alpha$ 为代数数，只有为零时才可能等于 $2\pi$ 的整数倍。因此，由 $\delta\alpha$ 生成的闭循环子群与 $H$ 具有相同的 Haar 特征标积分。整数特征标分离点，且它们的共轭封闭代数由 Stone--Weierstrass 定理一致稠密；两个 Haar 概率律一致，故闭循环子群即 $H$。紧群回归性保证非负整数迭代具有相同闭包；由 $t_0\alpha\in H$ 作平移不改变闭包。因此实际网格余弦向量的凸包在 $C$ 中稠密，依据凸集的相对内部定理\cite[定理 6.3]{rockafellar}包含 $\ri C$。此处结论针对凸包本身，而非仅其闭包。于是存在实际网格时间向量的有限凸组合精确实现目标矩。
+$\alpha$ 的所有分量均为代数数。任意 $c\in\Z^m$ 下，$\delta c\cdot\alpha$ 为代数数，只有为零时才可能等于 $2\pi$ 的整数倍。因此，由 $\delta\alpha$ 生成的闭循环子群与 $H$ 具有相同的 Haar 特征标积分。整数特征标分离点，且它们的共轭封闭代数由 Stone--Weierstrass 定理一致稠密；两个 Haar 概率律一致，故闭循环子群即 $H$。紧群回归性保证非负整数迭代具有相同闭包；由 $t_0\alpha\in H$ 作平移不改变闭包。因此实际网格余弦向量的凸包在 $C$ 中稠密，依据凸集的相对内部定理\cite[定理 6.3]{rockafellar}包含 $\ri C$。此处结论针对凸包本身，而非仅其闭包。于是存在实际网格时间向量的有限凸组合精确实现目标矩，如图~\ref{fig:proof}(b) 所示。
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig3-proof-zh.pdf}
+  \caption{从正性到实际时间。(a) 全部 26 个有限偶数模数扇区的带符号正性裕量下界 $L_{\mathrm{signed}}=T-Z_H-2\sum_v|Ty_v-M_v|$（补充材料 S4 带符号裕量表）。各点取自冻结证书的正有理数读出，以 $10^6$ 为单位绘制；未归一化裕量既非概率，也非 $f$ 的统一下界。全尺度证明还需解析分支和无关系分支。(b) $y\in\ri C$ 的二维凸几何示意：实际网格像在相位像中稠密，可以选取有限网格点包围目标均值。椭圆及三角形均为示意，不是实际计算的矩向量、网格时间，亦不表明 $C$ 必为椭圆。一般支持数上界见式~(\ref{eq:bound})。}
+  \label{fig:proof}
+\end{figure}
+
 
 奇数 $q$ 的余弦向量至多有 $m^2$ 个分量，偶数 $q$ 因零模式增加 $m$ 项而至多有 $m^2+m$ 个。Carathéodory 定理\cite[定理 17.1]{rockafellar}给出式~(\ref{eq:bound})，也覆盖向量仿射相关的情形。求积直接针对满支撑概率律，不需加入密度或归一化坐标。去除零权重并合并重复点即可。结论是有限多个读出时间上的精确随机化，并不保证等待时间短或抵抗计时误差。
 
@@ -189,6 +212,7 @@ $\alpha$ 的所有分量均为代数数。任意 $c\in\Z^m$ 下，$\delta c\cdot
 本研究使用 AI 工具协助数学探索、Lean 形式化、文献研读及稿件撰写和编辑。实际核验成果及其边界在上文与补充材料中分别报告。
 
 \begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
 \bibitem{christandl} M. Christandl, N. Datta, A. Ekert, and A. J. Landahl, Perfect State Transfer in Quantum Spin Networks, Phys. Rev. Lett. \textbf{92}, 187902 (2004), \href{https://doi.org/10.1103/PhysRevLett.92.187902}{doi:10.1103/PhysRevLett.92.187902}.
 \bibitem{numbertheoretic} C. Godsil, S. Kirkland, S. Severini, and J. Smith, Number-Theoretic Nature of Communication in Quantum Spin Systems, Phys. Rev. Lett. \textbf{109}, 050502 (2012), \href{https://doi.org/10.1103/PhysRevLett.109.050502}{doi:10.1103/PhysRevLett.109.050502}.
 \bibitem{godsil} C. Godsil, Average Mixing of Continuous Quantum Walks, J. Combin. Theory Ser. A \textbf{120}, 1649--1662 (2013), \href{https://doi.org/10.1016/j.jcta.2013.05.006}{doi:10.1016/j.jcta.2013.05.006}.

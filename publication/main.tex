@@ -1,7 +1,8 @@
 % SPDX-License-Identifier: CC-BY-4.0
-% CP524 anonymous bilingual research release, 2026-12-16.
+% CP526 illustrated bilingual research edition, 2026-12-16.
 \documentclass[aps,prl,reprint,longbibliography]{revtex4-2}
 \usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
 \usepackage[hidelinks,pdfauthor={}]{hyperref}
 \newcommand{\E}{\mathbb E}
 \newcommand{\R}{\mathbb R}
@@ -30,7 +31,14 @@ Since $A$ is real, $e^{-itA}=\overline{e^{itA}}$ and the sign of the evolution d
  \widehat M[\mu]\coloneqq\int_\R M(t)\,d\mu(t)=J_N/N ,
  \label{eq:uam}
 \end{equation}
-where $\mu$ is a Borel probability measure and $J_N$ is the all-ones matrix. This is a statement about the entire classical transition matrix, not about equilibration of an arbitrary quantum state. Neither the couplings nor the dynamics during a run are randomized. The distribution can be designed using the chain length but cannot depend on the input site.
+where $\mu$ is a Borel probability measure and $J_N$ is the all-ones matrix. This is a statement about the entire classical transition matrix, not about equilibration of an arbitrary quantum state. Neither the couplings nor the dynamics during a run are randomized. The distribution can be designed using the chain length but cannot depend on the input site. Figure~\ref{fig:protocol} illustrates the protocol and an exact three-site law.
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig1-protocol-en.pdf}
+  \caption{Readout-time control and an exact illustrative $P_3$ law. (a) A common law $\mu$ independent of the preparation site randomizes only the readout time. (b) Let $\phi=\arccos(1/\sqrt 3)$, $t_1=\phi/\sqrt 2$, $t_2=(\pi-\phi)/\sqrt 2$, $a=1/3+1/(2\sqrt3)$, and $b=1/3-1/(2\sqrt3)$. Direct substitution in the three-site transition matrix gives the two matrices shown; their equal-weight average is exactly $J_3/3$. This illustrates unrestricted-time UAM, a known positive case \cite{baptista}, rather than a claimed certificate on any particular prescribed grid.}
+  \label{fig:protocol}
+\end{figure*}
+
 
 The usual infinite-time Ces\`aro average \cite{godsil} is a limit of uniform laws on increasing finite time intervals; it is not a probability measure uniform on the real line. Arbitrary time laws give a different problem. Baptista, Coutinho, and Marques introduced this general averaging framework, established UAM for $P_3$ and $P_4$, and asked whether all paths have UAM \cite{baptista}. Kang's preprint identified the forced mirror-parity coherences, classified the conflicting-frequency obstructions, and established positive results (including finite time laws) for prime, twice-prime, and power-of-two values of $N+1$ \cite[Theorems S13, S18, and S24]{kang}. Viren's contemporaneous preprint constructs exact positive-weight certificates on rational sampling times for $P_8$ and sixteen further paths, completing the classification up to $63$ vertices together with Kang's results \cite[Theorems 1.1--1.2 and Corollary 1.3]{viren}. It also derives compactly supported smooth time densities for the certified cases and conjectures that parity collisions are the only obstruction at arbitrary sizes \cite[Proposition 3.7 and Conjecture 1.5]{viren}. These finite certificates are exact existence results; their verification uses algebra and interval arithmetic. The remaining mathematical issue is to turn the consistency of the required coherences into a nonnegative probability law at arbitrary length.
 
@@ -60,7 +68,14 @@ Here $\delta_s$ denotes a unit point mass at $s$, distinct from the step paramet
  \end{cases}
  \label{eq:bound}
 \end{equation}
-In either parity, the right-hand side is $\lfloor N^2/4\rfloor+1$. Conversely, a probability law of this form is a Borel probability measure on $\R$, so Eq.~(\ref{eq:classification}) is necessary on each such prescribed grid. For physical nonnegative evolution take $t_0\ge0$ and $\delta>0$; in physical units the spacing is $\hbar\delta/g$. There is no bound here on the last grid index, the largest time, the minimum support size, or the precision needed to implement the weights.
+In either parity, the right-hand side is $\lfloor N^2/4\rfloor+1$. Conversely, a probability law of this form is a Borel probability measure on $\R$, so Eq.~(\ref{eq:classification}) is necessary on each such prescribed grid. For physical nonnegative evolution take $t_0\ge0$ and $\delta>0$; in physical units the spacing is $\hbar\delta/g$. There is no bound here on the last grid index, the largest time, the minimum support size, or the precision needed to implement the weights. Figure~\ref{fig:classification} encodes the complete arithmetic period.
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig2-classification-en.pdf}
+  \caption{Complete periodic arithmetic classification. For $q\ge3$ other than $q=6$, use $r=q\bmod210$ (row base plus column offset); the crossed cells are exactly those with $6\mid q$, $15\mid q$, or $21\mid q$. The outlined cell includes the sole exception $q=6$, which is admitted, whereas its larger congruent moduli are forbidden. Colors partition the remaining cells by the three positive-proof regimes. This is a visualization of Eq.~(\ref{eq:classification}), not a finite-size numerical extrapolation; the obstruction classes are due to Kang \cite{kang}.}
+  \label{fig:classification}
+\end{figure*}
+
 
 The impossibility direction of Eq.~(\ref{eq:classification}) is Kang's Theorem S18 \cite{kang}. The contribution here is a proof of sufficiency at arbitrary admitted moduli, by controlling positivity despite spectral relations, and a prescribed-grid existence theorem valid at every admitted modulus. Kang already uses relative interiors and Carath\'eodory's theorem to obtain finite time laws in his positive families; Viren's finite certificates already achieve the bound $\lfloor N^2/4\rfloor+1$ using rational times. The distinction in Eqs.~(\ref{eq:grid})--(\ref{eq:bound}) is the universal quantification over the grid origin and nonzero algebraic spacing, including lengths outside those prior cases, not finite support or the convexity method alone. Combined with Kang's collision classification, Eq.~(\ref{eq:classification}) proves the mathematical statement of Viren's Conjecture 1.5; we make no priority claim for overlapping results.
 
@@ -149,12 +164,19 @@ The full signed-relation error is smaller than this for $n\ge35$, and the relati
 \begin{equation*}
  20,28,40,50,56,70,80,98,100,110,112,130,140
 \end{equation*}
-are handled by the same density with exact rational coefficients and complete bounded integer-relation checks for both parity groups; Supplement S4 gives the positive margins for all twenty-six groups and distinguishes conservative historical bounds from signed-gap certificates in the frozen formalization. No numerical optimization or assumed finite-size pattern is needed for the general implication. The known positive classes and $q=6$ use Kang's phase-ramp probability with a positive Haar component (Propositions S22--S23 and Theorem S24); the $q=3$ case follows directly by Haar averaging. These three branches and the known cases exhaust the admitted moduli.
+are handled by the same density with exact rational coefficients and complete bounded integer-relation checks for both parity groups; Supplement S4 gives the positive margins for all twenty-six groups and distinguishes conservative historical bounds from signed-gap certificates in the frozen formalization (Fig.~\ref{fig:proof}(a)). No numerical optimization or assumed finite-size pattern is needed for the general implication. The known positive classes and $q=6$ use Kang's phase-ramp probability with a positive Haar component (Propositions S22--S23 and Theorem S24); the $q=3$ case follows directly by Haar averaging. These three branches and the known cases exhaust the admitted moduli.
 
 \paragraph{From phases to actual grid times.}
 Following the relative-interior method used for the earlier positive families in Ref.~\cite[Theorem S24]{kang}, we use the full-support phase laws constructed above to pass from the continuous phase group to actual times. The convex-geometric step is standard; the arithmetic density argument below applies it to each prescribed algebraic grid. Let $C$ be the compact convex hull of the real cosine image of $H$. Its full-support mean belongs to $C$ and lies in $\ri C$: a relative-boundary mean would admit a nonconstant supporting affine functional that is strictly below its supporting value on a nonempty open set of positive probability, contradicting the mean identity. This argument also applies to the special-case phase laws with a Haar component.
 
-All entries of $\alpha$ are algebraic. For any $c\in\Z^m$, $\delta\,c\cdot\alpha$ is algebraic and can equal a multiple of $2\pi$ only if it is zero. The closed cyclic subgroup generated by $\delta\alpha$ and $H$ therefore have the same Haar character integrals. Integer characters separate points and their conjugation-closed algebra is uniformly dense by Stone--Weierstrass; the Haar laws coincide, so the closed cyclic subgroup is $H$. Nonnegative iterates have the same closure by compact-group recurrence; translation by $t_0\alpha\in H$ leaves that closure unchanged. Thus the convex hull of the actual grid cosine vectors is dense in $C$ and, by the relative-interior theorem for convex sets \cite[Theorem 6.3]{rockafellar}, contains $\ri C$. This is a statement about the convex hull itself, not merely its closure. The prescribed moments are consequently obtained by a finite convex combination of actual grid-time vectors.
+All entries of $\alpha$ are algebraic. For any $c\in\Z^m$, $\delta\,c\cdot\alpha$ is algebraic and can equal a multiple of $2\pi$ only if it is zero. The closed cyclic subgroup generated by $\delta\alpha$ and $H$ therefore have the same Haar character integrals. Integer characters separate points and their conjugation-closed algebra is uniformly dense by Stone--Weierstrass; the Haar laws coincide, so the closed cyclic subgroup is $H$. Nonnegative iterates have the same closure by compact-group recurrence; translation by $t_0\alpha\in H$ leaves that closure unchanged. Thus the convex hull of the actual grid cosine vectors is dense in $C$ and, by the relative-interior theorem for convex sets \cite[Theorem 6.3]{rockafellar}, contains $\ri C$. This is a statement about the convex hull itself, not merely its closure. The prescribed moments are consequently obtained by a finite convex combination of actual grid-time vectors, as illustrated in Fig.~\ref{fig:proof}(b).
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig3-proof-en.pdf}
+  \caption{From positivity to actual times. (a) Signed-gap lower bounds $L_{\mathrm{signed}}=T-Z_H-2\sum_v|Ty_v-M_v|$ in the 26 finite even-modulus sectors (Supplement S4, signed-gap table). Each point represents a positive exact rational readout of the frozen certificate, plotted in units of $10^6$; the unnormalized margins are not probabilities or uniform lower bounds on $f$. The all-scale proof also requires the analytic and relation-free branches. (b) Schematic two-dimensional illustration of $y\in\ri C$, where the actual grid image is dense in the phase image and finitely many grid points can enclose the target mean. The ellipse and triangle are illustrative, not calculated moment vectors, grid times, or an assertion that $C$ is an ellipse. The general support bound is Eq.~(\ref{eq:bound}).}
+  \label{fig:proof}
+\end{figure*}
+
 
 For odd $q$ the cosine vector has at most $m^2$ components; for even $q$ the $m$ additional gaps involving the zero mode enlarge that bound to $m^2+m$. Carath\'eodory's theorem \cite[Theorem 17.1]{rockafellar} gives Eq.~(\ref{eq:bound}), including when the moment vectors have affine dependencies. The quadrature is taken against the full-support probability itself; no extra density or normalization coordinate is needed. Discard zero weights and combine repeated points. The result is exact randomness over finitely many readout times, without a claim of short waiting times or resistance to timing errors.
 

@@ -1,19 +1,22 @@
 # Arithmetic Classification of Uniform Average Mixing on Open Quantum Spin Chains
 
-**PathUAM · v1.0.1 · 16 December 2026**
+**PathUAM · CP526 illustrated edition · 16 December 2026**
 
-[中文说明](README.zh-CN.md) · [Latest release](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/latest)
+[中文说明](README.zh-CN.md) · [Current illustrated manuscript](publication/PathUAM-CP526-main-en.pdf) · [v1.0.1 release snapshot](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
 
 ## Read and reproduce
 
 | Publication | File |
 |---|---|
-| English paper | [PDF (4 pages)](publication/PathUAM-CP524-main-en.pdf) |
-| Chinese paper | [PDF (6 pages)](publication/PathUAM-CP524-main-zh.pdf) |
+| English paper | [PDF (5 pages, illustrated)](publication/PathUAM-CP526-main-en.pdf) |
+| Chinese paper | [PDF (7 pages, illustrated)](publication/PathUAM-CP526-main-zh.pdf) |
 | Full mathematical supplement | [PDF (25 pages)](publication/PathUAM-CP524-supplement.pdf) · [Text](publication/supplement.md) |
 | Frozen Lean 4 source and scripts | [Source ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP514-source-release-candidate.zip) |
-| Complete research package | [Download ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP524-bilingual-research-release.zip) |
+| Complete research package | [Download ZIP](publication/PathUAM-CP526-bilingual-research-release.zip?raw=true) |
+| Figure sources | [Vector PDFs and plotting script](publication/figures) |
 | Reproducibility and integrity | [Guide](publication/REPRODUCIBILITY.md) · [SHA-256 manifest](publication/SHA256SUMS) |
+
+Three original figures illustrate the exact three-site protocol, the complete arithmetic period, and the positive certificate margins and grid-existence argument. The CP526 illustrated manuscript supersedes the CP524 manuscript on this page; the tagged v1.0.1 snapshot and frozen proof/code remain unchanged.
 
 ## Result
 
