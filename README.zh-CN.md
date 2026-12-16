@@ -1,6 +1,6 @@
 # 开放量子自旋链上均匀平均混合的算术分类
 
-**PathUAM · v1.0.0 · 2026 年 12 月 16 日**
+**PathUAM · v1.0.1 · 2026 年 12 月 16 日**
 
 [English](README.md) · [最新发行版](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/latest)
 

@@ -1,6 +1,6 @@
 # Arithmetic Classification of Uniform Average Mixing on Open Quantum Spin Chains
 
-**PathUAM · v1.0.0 · 16 December 2026**
+**PathUAM · v1.0.1 · 16 December 2026**
 
 [中文说明](README.zh-CN.md) · [Latest release](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/latest)
 
