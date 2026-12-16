@@ -1,5 +1,9 @@
 name: Exact arithmetic verification
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches-ignore: [verification/cp510-bounded-pilot]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
