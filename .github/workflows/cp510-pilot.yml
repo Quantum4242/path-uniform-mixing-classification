@@ -1,0 +1,240 @@
+name: CP510 one bounded independent module replay pilot
+on:
+  push:
+    branches: [verification/cp510-bounded-pilot]
+    paths: ['.github/workflows/cp510-pilot.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LEAN_NUM_THREADS: "1"
+    steps:
+      - name: Establish hard budget
+        shell: bash
+        run: |
+          echo "CP510_START=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Restore fixed certified source and final objects
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          repo=Quantum4242/path-uniform-mixing-classification
+          fetch() {
+            local id="$1" run="$2" name="$3" dest="$4" pin="$5"
+            gh api "repos/$repo/actions/artifacts/$id" > "evidence/artifact-$id.json"
+            jq -e --argjson id "$id" --argjson run "$run" --arg name "$name" --arg digest "sha256:$pin" '.id==$id and .workflow_run.id==$run and .name==$name and .expired==false and .digest==$digest' "evidence/artifact-$id.json" >/dev/null
+            timeout --kill-after=3s 65s gh api "repos/$repo/actions/artifacts/$id/zip" > "$dest.part"
+            echo "$pin  $dest.part" | sha256sum --check --strict
+            mv "$dest.part" "$dest"
+          }
+          fetch 16845725191 49466506915 cp433-clean-frozen-source-candidate /tmp/source.zip e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab
+          fetch 16890318765 49563352030 cp492-original-final-49563352030-1 /tmp/final.zip 54bc34995fb070f185453f8d53264b9912ea46ba5552c55ccbf543702f89b74b
+          python3 - <<'PY' | tee evidence/recovery.log
+          import hashlib,json,zipfile,shutil
+          from pathlib import Path,PurePosixPath
+          def digest(p):
+              with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          def extract(z, prefix, dst):
+              seen=set()
+              for i in z.infolist():
+                  if not i.filename.startswith(prefix): continue
+                  rel=PurePosixPath(i.filename[len(prefix):])
+                  assert not rel.is_absolute() and '..' not in rel.parts
+                  if i.is_dir(): continue
+                  assert rel not in seen
+                  seen.add(rel)
+                  p=dst.joinpath(*rel.parts)
+                  p.parent.mkdir(parents=True,exist_ok=True)
+                  with z.open(i) as a,p.open('wb') as b: shutil.copyfileobj(a,b)
+          w=Path('original-workspace')
+          with zipfile.ZipFile('/tmp/source.zip') as z: extract(z,'cp433-clean-source/',w)
+          with zipfile.ZipFile('/tmp/final.zip') as z: extract(z,'original-workspace/',w)
+          l=w/'audit/certification-ledger.json'
+          assert digest(l)=='0fbc1fddf13f66562b5afead6e4a57b5ea1ccd5f299a25c66cf085ba10c5a5a9'
+          L=json.loads(l.read_text())
+          S=json.loads((w/'fresh-certification/state.json').read_text())
+          assert L['complete'] and L['sources_unchanged'] and L['mode']=='all'
+          assert (L['module_count'],L['module_target_count'],L['root_target_count'])==(1209,9957,9984)
+          assert L['modules']==S['status']==json.loads((w/'audit/status.json').read_text())
+          assert L['source_sha256']==S['identity']['sources']
+          assert len(L['source_sha256'])==1214
+          for p,h in L['source_sha256'].items(): assert digest(w/p)==h,p
+          assert len(S['files'])==3628
+          for p,h in S['files'].items():
+              if p!='audit/status.json': assert digest(w/p)==h,p
+          build=w/'fresh-certification/build'
+          assert len(list((build/'PathUAM').glob('*.olean')))==1209
+          assert digest(build/'PathUAM.olean')=='a198b8a5e3781c75a9b66ab5803c24234c9d46b53991ea585374934c606247b9'
+          print('CP493 fixed source and 1210 project oleans verified; no project build')
+          PY
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        timeout-minutes: 3
+        with:
+          lake-package-directory: original-workspace
+          auto-config: "false"
+          build: "false"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+      - name: Fingerprint inputs and verify exact module names
+        working-directory: original-workspace
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > ../evidence/pilot.py <<'PY'
+          import hashlib, json, os, pathlib, re, shutil, subprocess, sys, time
+          from pathlib import Path
+          E = Path("../evidence")
+          START = int(os.environ["CP510_START"])
+          TARGETS = {"light": "PathUAM.PathWalk", "heavy": "PathUAM.PathEvenFiniteGapQ140B1PosBlock04"}
+          LIMITS = {"light": 40, "heavy": 120}
+          def digest(p):
+              with open(p, "rb") as f:
+                  return hashlib.file_digest(f, "sha256").hexdigest()
+          def dump(p, obj):
+              tmp = p.with_suffix(".tmp")
+              tmp.write_text(json.dumps(obj, indent=2, sort_keys=True)+"\n")
+              os.replace(tmp, p)
+          def canon(obj):
+              return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+          def prepare():
+              prefix = Path(subprocess.check_output(["lean", "--print-prefix"], text=True).strip()).resolve()
+              checker = prefix / "bin/leanchecker"
+              assert checker.is_file(), checker
+              version = subprocess.check_output(["lean", "--version"], text=True).strip()
+              assert "4.36.0," in version and "611c117b" in version, version
+              build = Path("fresh-certification/build").resolve()
+              paths = [Path(x).resolve() for x in os.environ["LEAN_PATH"].split(os.pathsep) if x]
+              assert paths[0] == build, paths[0]
+              paths.append(prefix / "lib/lean")
+              roots = []
+              for i, root in enumerate(paths):
+                  h = hashlib.sha256()
+                  count = 0
+                  if root.is_dir():
+                      for x in sorted(root.rglob("*")):
+                          if x.is_file() and x.name.endswith((".olean", ".olean.server", ".olean.private")):
+                              rel = x.relative_to(root).as_posix()
+                              h.update(rel.encode() + b"\0" + digest(x).encode() + b"\n")
+                              count += 1
+                  roots.append({"index": i, "role": "project" if root == build else "import_path", "leaf": root.name, "exists": root.is_dir(), "count": count, "sha256": h.hexdigest()})
+              target_parts = {}
+              for key, module in TARGETS.items():
+                  rel = Path(*module.split("."))
+                  files = sorted({(root / (str(rel)+".olean")).resolve() for root in paths if (root / (str(rel)+".olean")).is_file()})
+                  assert len(files) == 1 and files[0] == build / (str(rel)+".olean"), (module, files)
+                  assert not any(any((root / rel).rglob("*.olean")) for root in paths if (root / rel).is_dir()), ("prefix collision", module)
+                  target_parts[key] = {str(rel)+s: digest(build / (str(rel)+s)) for s in (".olean", ".olean.server", ".olean.private") if (build / (str(rel)+s)).is_file()}
+              identity = {"mode":"official-leanchecker-replayFromImports", "version":version, "checker_sha256":digest(checker),
+                  "ledger_sha256":digest("audit/certification-ledger.json"), "state_sha256":digest("fresh-certification/state.json"),
+                  "manifest_sha256":digest("lake-manifest.json"), "roots":roots, "target_parts":target_parts, "targets":TARGETS,
+                  "fixed_artifact_zip_sha256":["e7aecb3e7fca8b8ff61105c8205e8cd4ada5269345cda930293bb56c2f9c31ab","54bc34995fb070f185453f8d53264b9912ea46ba5552c55ccbf543702f89b74b"]}
+              dump(E/"identity.json", {"identity":identity, "fingerprint":canon(identity), "prepare_elapsed_s":round(time.time()-START,2)})
+              print("CP510 INPUT IDENTITY", canon(identity), "objects", sum(r["count"] for r in roots), "elapsed", round(time.time()-START,2), flush=True)
+          def sample(key):
+              module = TARGETS[key]
+              ident = json.loads((E/"identity.json").read_text())
+              assert canon(ident["identity"]) == ident["fingerprint"]
+              identity = ident["identity"]
+              prefix = Path(subprocess.check_output(["lean","--print-prefix"],text=True).strip()).resolve()
+              checker = prefix/"bin/leanchecker"
+              assert digest(checker) == identity["checker_sha256"]
+              build = Path("fresh-certification/build").resolve()
+              assert digest("fresh-certification/state.json") == identity["state_sha256"]
+              assert digest("lake-manifest.json") == identity["manifest_sha256"]
+              assert digest("audit/certification-ledger.json") == identity["ledger_sha256"]
+              for rel, sha in identity["target_parts"][key].items():
+                  assert digest(build/rel) == sha
+              dest = E/key
+              dest.mkdir(exist_ok=True)
+              shutil.copyfile(E/"identity.json",dest/"identity.json")
+              log = dest/"checker.log"
+              receipt = dest/"receipt.json"
+              elapsed = time.time()-START
+              budget = min(LIMITS[key], max(0, int(510-elapsed)))
+              result = {"schema":1, "module":module,"mode":identity["mode"],"input_fingerprint":ident["fingerprint"],
+                       "target_olean_sha256":identity["target_parts"][key],"run":os.environ["GITHUB_RUN_ID"],"attempt":os.environ["GITHUB_RUN_ATTEMPT"],"budget_s":budget}
+              if receipt.exists():
+                  old = json.loads(receipt.read_text())
+                  assert old["module"]==module and old["input_fingerprint"]==ident["fingerprint"] and old["validated"] and old["exit_code"]==0
+                  assert digest(log)==old["log_sha256"]
+                  print("CP510 MATCHED PREVIOUS SUCCESS; NO REPLAY",module,flush=True)
+                  return 0
+              if budget < 10:
+                  log.write_text("Insufficient time budget; no checker invocation.\n")
+                  result.update({"status":"not_started_budget","exit_code":None,"validated":False,"elapsed_s":0,"log_sha256":digest(log)})
+                  dump(receipt,result)
+                  print(json.dumps(result),flush=True)
+                  return 1
+              t = time.monotonic()
+              # No --fresh, and never pass the root PathUAM (prefix of all modules).
+              with log.open("wb") as f:
+                  run = subprocess.run(["/usr/bin/time","-v","timeout","--kill-after=3s",f"{budget}s",str(checker),"-v",module],
+                      stdout=f,stderr=subprocess.STDOUT,check=False)
+              output = log.read_text(errors="replace")
+              seen = [s.strip() for s in output.splitlines() if s.strip().startswith("replaying ")]
+              validated = run.returncode == 0 and seen == ["replaying "+module]
+              rss = re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)",output)
+              result.update({"status":"passed" if validated else "timeout" if run.returncode in (124,137) else "failed",
+                   "exit_code":run.returncode,"validated":validated,"elapsed_s":round(time.monotonic()-t,2),"log_sha256":digest(log),
+                   "max_rss_kib":int(rss.group(1)) if rss else None,"replayed_modules":seen,"runner_elapsed_s":round(time.time()-START,2)})
+              dump(receipt,result)
+              print(output[-5000:],flush=True)
+              print("CP510 RECEIPT",json.dumps(result,sort_keys=True),flush=True)
+              # Check persisted metadata and evidence without rerunning the checker.
+              restored = json.loads(receipt.read_text())
+              assert restored==result and restored["log_sha256"]==digest(log) and restored["input_fingerprint"]==ident["fingerprint"]
+              return 0 if validated else 1
+          if sys.argv[1]=="prepare":
+              prepare()
+          else:
+              sys.exit(sample(sys.argv[1]))
+          PY
+          cp ../evidence/pilot.py ../evidence/pilot-source.py
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:$LEAN_PATH"; timeout --kill-after=3s 50s python3 ../evidence/pilot.py prepare'
+      - name: Light sample (at most 40 seconds)
+        id: light
+        working-directory: original-workspace
+        timeout-minutes: 1
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:$LEAN_PATH"; python3 ../evidence/pilot.py light'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 1
+        with:
+          name: cp510-light-result
+          path: |
+            evidence/light/
+            evidence/identity.json
+            evidence/recovery.log
+            evidence/artifact-*.json
+          if-no-files-found: ignore
+      - name: Heavy sample (at most 120 seconds; only after light success)
+        if: steps.light.outcome == 'success' && success()
+        working-directory: original-workspace
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env bash -c 'export LEAN_PATH="$PWD/fresh-certification/build:$LEAN_PATH"; python3 ../evidence/pilot.py heavy'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 1
+        with:
+          name: cp510-heavy-result
+          path: |
+            evidence/heavy/
+            evidence/identity.json
+            evidence/pilot-source.py
+          if-no-files-found: ignore
