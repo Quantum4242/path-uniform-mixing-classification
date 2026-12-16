@@ -1,3 +1,9 @@
+# CP524（2026-12-16）中英文论文与冻结源码联合研究版本
+
+七轮内部审查 7/7（100%）；原始生产 1209/1209、9957/9957、9984/9984。中英文主文、共用完整数学补充证明、原样 CP514 源码及复现说明已形成联合研究版。详见 [CP524 交付记录](CP524-bilingual-delivery.zh-CN.md)。[完整 ZIP](../paper/cp524/PathUAM-CP524-bilingual-research-release.zip)，[英文](../paper/cp524/PathUAM-CP524-main-en.pdf)，[中文](../paper/cp524/PathUAM-CP524-main-zh.pdf)，[补充证明](../paper/cp524/PathUAM-CP524-supplement.pdf)。原始代码和认证证据完全冻结；未重编、不扩题、不化简；增强独立内核及第三方全重放未完成。未增加个人身份信息。独立 GitHub Release 对象状态须根据实际发行记录另查，无期刊投稿。
+
+---
+
 # CP523（2026-12-16）第7轮终稿与联合交付审查完成
 
 当前稿件：paper/cp523/main.tex、paper/cp523/supplement.md；审阅版PDF：paper/cp523/PathUAM-CP523-main-review.pdf（4页）、paper/cp523/PathUAM-CP523-supplement-review.pdf（25页）；复现及交付说明 paper/cp523/REPRODUCIBILITY.md、paper/cp523/DELIVERY.md；详细审查 handoff/CP523-review-7.zh-CN.md。

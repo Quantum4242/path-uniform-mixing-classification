@@ -1,0 +1,203 @@
+% SPDX-License-Identifier: CC-BY-4.0
+% CP524 Chinese companion to the English manuscript; common mathematical supplement.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm]{geometry}
+\usepackage{fontspec}
+\setmainfont[AutoFakeSlant=0.2]{Noto Serif CJK SC}
+\setsansfont{Noto Sans CJK SC}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip=0pt plus 0.8pt
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[hidelinks,pdfauthor={},pdftitle={开放量子自旋链上均匀平均混合的算术分类}]{hyperref}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small PathUAM}
+\fancyhead[R]{\small 中文论文}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{15pt}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{3pt}
+\linespread{1.20}
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+\renewcommand{\refname}{参考文献}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\T}{\mathbb T}
+\newcommand{\ri}{\operatorname{ri}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\Rea}{\operatorname{Re}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\begin{document}
+\title{开放量子自旋链上均匀平均混合的算术分类}
+\author{}
+\date{}
+\begin{center}\LARGE\bfseries 开放量子自旋链上均匀平均混合的算术分类\end{center}\vspace{0.35em}
+\renewcommand{\abstractname}{摘要}
+\begin{abstract}
+对于含 $N=q-1\ge2$ 个格点的均匀开放自旋链单激发量子行走，存在一个读出时间概率律使整个平均转移矩阵均匀，当且仅当 $q$ 既不被 $15$ 也不被 $21$ 整除，且不是大于 $6$ 的 $6$ 的倍数。在已有频率障碍的基础上，我们利用分圆相位群上的正傅里叶密度证明充分性。对每个允许的 $q$、任意实数 $t_0$ 和任意非零实代数数 $\delta$，在归一化时间的单侧网格 $t_0+\delta\mathbb Z_{\ge0}$ 上存在恰好实现均匀性的概率律，其支持至多包含 $\lfloor N^2/4\rfloor+1$ 个点。完整证明见共用数学补充材料，并附冻结的 Lean 形式化成果。
+\end{abstract}
+
+\section{以读出时间为控制变量}
+均匀自旋链为研究量子输运中的算术约束提供了简单的系统\cite{christandl,numbertheoretic}。考虑开放边界、激发数守恒的均匀最近邻 $XY$ 链。限制于单激发子空间，以跃迁能量 $g>0$ 为能量单位，其限制哈密顿量即路径图 $P_N$ 的邻接矩阵 $A$。物理时间 $\tau$ 对应无量纲时间 $t=g\tau/\hbar$；下文的代数数条件均以该归一化时间为准。任取格点 $x$ 制备局域激发，从不依赖 $x$ 的概率律 $\mu$ 抽取时间 $t$，在固定哈密顿量下演化并测量末态格点 $y$。条件概率为
+\begin{equation}
+ M_{yx}(t)=\abs{[e^{itA}]_{yx}}^2.
+\end{equation}
+由于 $A$ 为实矩阵，$e^{-itA}=\overline{e^{itA}}$，演化符号不影响概率。对无时间限制的概率律，映射 $t\mapsto|t|$ 所产生的推前测度保持平均转移矩阵不变。均匀平均混合（uniform average mixing，UAM）的定义是
+\begin{equation}
+ \widehat M[\mu]\coloneqq\int_\R M(t)\,d\mu(t)=J_N/N ,
+ \label{eq:uam}
+\end{equation}
+其中 $\mu$ 为 Borel 概率测度，$J_N$ 为全一矩阵。这是对整个经典转移矩阵的要求，并不涉及任意量子态的平衡化。每次实验的耦合和演化动力学均不随机化；概率律可以依赖链长，但必须对所有初始格点相同。
+
+通常的无限时间 Cesàro 平均\cite{godsil}是不断延长的有限时间区间上均匀概率律的极限，并非实数轴上的均匀概率测度。允许任意时间概率律形成了不同的问题。Baptista、Coutinho 和 Marques 引入这一一般化框架，证明 $P_3$、$P_4$ 具有 UAM，并询问是否所有路径均具有 UAM\cite{baptista}。Kang 的预印本确定了镜像奇偶性所强制的相干项，分类了频率冲突障碍，并对 $N+1$ 为素数、二倍素数或二的幂的情况建立正向结果（含有限时间概率律）\cite[定理 S13、S18、S24]{kang}。Viren 的同期预印本对 $P_8$ 和另外十六条路径构造了基于有理采样时间的精确正权证书，与 Kang 的结果共同完成了至多 $63$ 个顶点的分类\cite[定理 1.1--1.2、推论 1.3]{viren}，并对已认证的情况建立紧支撑光滑时间密度，猜想任意规模的唯一障碍是奇偶性冲突\cite[命题 3.7、猜想 1.5]{viren}。这些有限证书利用代数和区间算术进行严格验证。剩余数学问题在于：能否将相干项的一致性转化为任意链长下的非负概率律？
+
+\section{分类与精确读出网格}
+记 $q=N+1\ge3$，主结果为
+\begin{equation}
+ \boxed{\quad \mathrm{UAM}(P_{q-1})
+ \ \Longleftrightarrow\
+ \begin{gathered}
+ 15\nmid q,\quad21\nmid q,\\
+ 6\nmid q\ \text{or}\ q=6 .
+ \end{gathered}\quad}
+ \label{eq:classification}
+\end{equation}
+进一步，对每个允许的 $q$、任意 $t_0\in\R$ 及任意非零实代数数 $\delta$，可取实现 UAM 的概率律
+\begin{equation}
+ \mu=\sum_{j=1}^{L}p_j\,\delta_{t_0+k_j\delta},
+ \qquad k_j\in\Z_{\ge0},\quad p_j\ge0,\quad\sum_jp_j=1 .
+ \label{eq:grid}
+\end{equation}
+其中 $\delta_s$ 为位于 $s$ 的单位点质量，区别于步长参数 $\delta$。$L$ 为有限概率表示的项数；删除零权重并合并重复索引只会减少不同原子数。令 $m=\lfloor(q-1)/2\rfloor$，则
+\begin{equation}
+ L\le
+ \begin{cases}
+ m^2+1,&q\text{ odd},\\
+ m(m+1)+1,&q\text{ even}.
+ \end{cases}
+ \label{eq:bound}
+\end{equation}
+两种奇偶性的右端均为 $\lfloor N^2/4\rfloor+1$。反过来，此有限概率律诱导 $\R$ 上的 Borel 概率测度，故式~(\ref{eq:classification}) 对任一此类预设网格仍为必要条件。物理上的非负演化时间可取 $t_0\ge0,\delta>0$，物理时间间隔为 $\hbar\delta/g$。这里不对最大网格索引、最长时间、最小支持数或权重实施精度作出界定。
+
+式~(\ref{eq:classification}) 的不可能方向属于 Kang 的定理 S18\cite{kang}。本文的贡献在于：控制谱关系带来的扰动以保持概率密度正性，证明所有允许模数下的充分性，并建立普适的预设网格存在定理。Kang 已经使用相对内部与 Carathéodory 定理为其正向族构造有限时间概率律；Viren 的有限证书已经在有理时间上实现 $\lfloor N^2/4\rfloor+1$ 的支持上界。式~(\ref{eq:grid})--(\ref{eq:bound}) 的区别是对网格起点和非零代数步长的全称量化，涵盖既有结果之外的链长，而非有限支持或凸几何方法本身。结合 Kang 的冲突分类，式~(\ref{eq:classification}) 证明了 Viren 猜想 1.5 的数学陈述；本文不对重叠成果主张优先权。
+
+\section{为何频率冲突排除均匀性}
+谱及归一化实本征向量为
+\begin{equation}
+ \begin{aligned}
+ \theta_r&=2\cos(r\pi/q),\\
+ v_r(x)&=\sqrt{2/q}\sin(rx\pi/q),\quad 1\le r,x<q.
+ \end{aligned}
+\end{equation}
+令 $E_r=v_rv_r^{\mathsf T}$，$\circ$ 表示逐元素乘积，则
+\begin{align}
+ M(t)&=D_0+2\sum_{r<s}\cos[(\theta_r-\theta_s)t]E_r\circ E_s,\\
+ D_0&=\sum_r E_r\circ E_r=\frac{2J_N+I+R}{2q},
+ \label{eq:baseline}
+\end{align}
+其中 $R$ 为格点反演矩阵\cite[引理 4.3]{godsil}。$v_r$ 的镜像奇偶性为 $(-1)^{r-1}$。两个奇偶投影矩阵为 $(I\pm R)/2$，其逐元素平方之和为 $(I+R)/2$。因此实余弦目标
+\begin{equation}
+ \begin{aligned}
+ y_{rs}&\coloneqq\int\cos[(\theta_r-\theta_s)t]\,d\mu(t)\\
+ &=\begin{cases}
+ -1/N,& r\equiv s\pmod 2,\\
+ 0,& r\not\equiv s\pmod2
+ \end{cases}\quad(r<s).
+ \end{aligned}
+ \label{eq:target}
+\end{equation}
+给出 $D_0-N^{-1}[(I+R)/2-D_0]=J_N/N$。其逆向结论为 Kang 的强制相干项定理（定理 S13）\cite{kang}。补充材料给出形式化所采用的另一种折叠余弦证明：两正弦模式之积是两个余弦模式之差，其索引分别为 $|r-s|$ 与 $\min(r+s,2q-r-s)$。由此产生的系数矩阵是在可逆余弦基底下的加权图 Laplacian；计及反演和模式交换后，非对角项确定全部相干项之差。故若两个相等的能隙具有不同奇偶类别，同一傅里叶矩将被迫取两个不相容的值。例如 Kang 的 $q=12$ 冲突\cite[图 1]{kang}满足 $\theta_1-\theta_5=\theta_3-\theta_6=\sqrt2$，但 $5-1$ 为偶数、$6-3$ 为奇数。Kang 早先利用对偶证书证明 $P_{11}$ 不存在 UAM\cite{kangP11}。文献\cite{kang}的定理 S18 恰好给出式~(\ref{eq:classification}) 所排除的模数。无此类冲突保证一致性，但仍需证明实现概率律的正性。
+
+\section{实际相位群上的正概率律}
+从每对非零能量 $\theta,-\theta$ 选取一个代表 $\alpha_j$：奇数 $q$ 时取 $\alpha_j=2\cos(2\pi j/q)$（未必为正）；偶数 $q$ 时取 $\alpha_j=\theta_j$，$1\le j<q/2$。定义
+\begin{equation}
+ \begin{aligned}
+ H&=\overline{\{t\alpha\bmod 2\pi:t\in\R\}}\subseteq\T^m,\\
+ \Lambda&=\{c\in\Z^m:c\cdot\alpha=0\}.
+ \end{aligned}
+\end{equation}
+在 $H$ 上令 $z_j=e^{i\phi_j}$、$z^c=\prod_jz_j^{c_j}$，$h$ 为归一化 Haar 概率测度。平移不变性和稠密能量流给出 $\int_H z^c\,dh=\mathbf 1_{c\in\Lambda}$。对角、反演和零模式恒等式将式~(\ref{eq:target}) 化为有限个实特征标的矩条件。
+
+对于在 $H$ 上非平凡且在取逆意义下互异的特征标集合 $V$，函数 $C_v=\Rea z^v$ 的均值为零，Gram 矩阵为 $\tfrac12I$。令 $F\ge0$ 为实傅里叶多项式，$Z_H=\E_hF$，$M_v=\E_h(FC_v)$，$y_v$ 为目标矩。对任意 $T>0$ 置
+\begin{equation}
+ f=\frac{F+T-Z_H+2\sum_{v\in V}(Ty_v-M_v)C_v}{T}.
+ \label{eq:correction}
+\end{equation}
+正交性给出 $\int_H f\,dh=1$ 及 $\int_H f C_v\,dh=y_v$。特别地，若
+\begin{equation}
+ T-Z_H>2\sum_{v\in V}\abs{Ty_v-M_v}.
+ \label{eq:slack}
+\end{equation}
+则 $f>0$。我们在矩可明确提取的模型上进行计算，再估计实际 Haar 矩相对模型的偏差。关键是保证每次矩校正后的严格正性裕量，而非仅求解矩的线性方程组。
+
+下述多项式的傅里叶长度不超过八，乘以一个目标余弦后不超过十。每个零能量关系对应一个绝对权重不超过二十的带符号单位根数组。Conway--Jones 对有理系数的包含极小消失子集所给的界，将约化阶限制在无平方因子的整数 $d$，并要求互异项数至少为 $2+\sum_{p\mid d}(p-2)$\cite{cj,lenstra}。取逆使非中心陪集成对；偶数模数还可进行反极点符号约化。结合电荷限制和精确系数提取，所得有限关系清单给出统一的矩控制。补充材料 S1--S4 保留完整算术证明，特别是混合导子和必要的关系清单。
+
+\section{奇数模数}
+奇数 $q$ 的代表性目标在进一步合并相等频率之前有 $m^2$ 项：$\E\Rea(z_i\bar z_j)=-1/(2m)$（$i<j$），$\E\Rea(z_i z_j)=0$（$i\le j$）。当 $3\nmid q$ 时取非负多项式
+\begin{equation}
+ X=\frac{\abs{\sum_j z_j}^2}{m},\qquad F=(100-60X+7X^2)^2 .
+ \label{eq:oddF}
+\end{equation}
+在独立圆周模型中，质量 $Z$ 与矩 $Y=\E(XF)$ 由多项式系数提取得到。取 $T=2m(Z-Y)/(m-1)$，$m\ge3$，正性裕量为
+\begin{equation}
+ G=T-Z=696+\frac{7704}{m}-\frac{17346}{m^2}
+       +\frac{46305}{m^3}\ge696 .
+\end{equation}
+旋转不变性使模型的普通乘积矩为零。短关系清单给出零质量偏差以及低于 $G$ 的总校正代价：$q\ge55$ 且 $35\nmid q$ 时小于 $160$；$35$ 的真倍数时小于 $25$；$q=25$ 的精确代价为 $1225/18$（尤其小于 $392$）；$q=35$ 时为 $31239432/83521$。这一分支剩余的小模数对于相关单项式无额外关系，或由已有素数情形覆盖。因此正性裕量在所有允许关系下均得以保留（补充材料 S2）。
+
+当 $q$ 为奇数且 $3\mid q$ 时，式~(\ref{eq:classification}) 要求 $5\nmid q$、$7\nmid q$。三阶陪集强制三元组满足 $z_1z_2z_3=1$，独立圆周模型会遗漏这些系统关联。正确的基准保留所有三元组及一个单独变量，$m=3b+1$、$b=(q/3-1)/2$。利用式~(\ref{eq:oddF}) 进行精确提取，分别计算组内、组间及单变量矩；取 $T=-2mV_{\mathrm{cross}}$，即可将剩余短关系的校正控制在正性裕量之内（一般不等式见 S3）。$q=39$ 的冻结证明给出至少 $6373601/130321>0$ 的残余裕量；$q=33$ 采用逐点配方而非分别取绝对值，给出至少 $7815681473/172470272>0$ 的分子下界。不必使用历史上更紧的精确误差计算，两界已足够。$q=9$ 采用三次单位根构造与权重为 $1/8$ 的 Haar 测度混合的显式相位概率律。Viren 的实际时间证书已建立此例，本文不主张首次给出其存在性。
+
+\section{偶数模数}
+除已知的 $q=6$ 外，其余允许偶数模数满足 $3\nmid q$。令 $\zeta=e^{i\pi/q}$，域自同构 $\zeta\mapsto-\zeta$ 将 $\theta_r$ 乘以 $(-1)^r$。每个有理谱关系因而按奇偶性分裂，$H$ 分解为两个奇偶相位群的积。对包含 $n$ 个正能模式的任一组，若其奇偶性与零模式相同则置 $b=1$，否则 $b=0$。只需构造共轭对称且组间独立的概率律，满足
+\begin{align}
+ \E\cos\phi_i&=-b/N,\qquad \E\cos2\phi_i=-1/N,\\
+ \E\cos(\phi_i\pm\phi_j)&=-1/N\quad(i<j).
+\end{align}
+组间正弦均值为零且无偏组的一阶矩为零，从而满足异奇偶性目标。定义 $S=\sum_i\cos\phi_i$、$T_2=\sum_i\cos2\phi_i$、$X=2(S+b/2)^2/n$，以及
+\begin{equation}
+ F=\bigl(10000-3707X+254X^2-1336T_2/n\bigr)^2 .
+\end{equation}
+独立圆周模型上的带标记矩提取给出质量及一、二阶矩关于 $n$ 的显式有理函数。以 $Z,U,D,W$ 分别表示模型质量、不同余弦乘积矩、倍角余弦矩及一阶余弦矩，取 $T=-NU$，则
+\begin{equation}
+ T-Z-2n(\abs{U-D}+\abs{bU-W})>14\,500\,000
+ \quad(n\ge2).
+\end{equation}
+当 $n\ge35$ 时，完整带符号关系导致的误差小于这一裕量，无关系分支覆盖其他若干小规模组。其余十三个模数
+\begin{equation*}
+ 20,28,40,50,56,70,80,98,100,110,112,130,140
+\end{equation*}
+使用同一个密度，针对两个奇偶性组实施精确有理系数和完整有界整数关系核查。补充材料 S4 给出全部二十六组的正裕量，并区分历史保守界和冻结形式化的带符号能隙证书。全尺度正向结论不依赖数值优化或小规模模式外推。已有正向族及 $q=6$ 采用 Kang 含正 Haar 成分的相位斜坡概率（命题 S22--S23、定理 S24）；$q=3$ 直接由 Haar 平均得到。三个分支和已知情形穷尽全部允许模数。
+
+\section{从相位群返回实际时间网格}
+沿用文献\cite[定理 S24]{kang}对已有正向族使用的相对内部方法，以满支撑相位概率律过渡到实际时间。凸几何步骤本身是标准方法，而以下算术稠密性论证使其适用于每一预设代数网格。令 $C$ 为 $H$ 的实余弦像的紧凸包，满支撑概率律的均值属于 $C$ 且位于 $\ri C$：否则相对边界上的均值具有非恒定支撑仿射泛函，该泛函在某个具有正概率的非空开集上严格低于支撑值，与均值恒等式矛盾。此论证也适用于含 Haar 成分的特殊情形相位律。
+
+$\alpha$ 的所有分量均为代数数。任意 $c\in\Z^m$ 下，$\delta c\cdot\alpha$ 为代数数，只有为零时才可能等于 $2\pi$ 的整数倍。因此，由 $\delta\alpha$ 生成的闭循环子群与 $H$ 具有相同的 Haar 特征标积分。整数特征标分离点，且它们的共轭封闭代数由 Stone--Weierstrass 定理一致稠密；两个 Haar 概率律一致，故闭循环子群即 $H$。紧群回归性保证非负整数迭代具有相同闭包；由 $t_0\alpha\in H$ 作平移不改变闭包。因此实际网格余弦向量的凸包在 $C$ 中稠密，依据凸集的相对内部定理\cite[定理 6.3]{rockafellar}包含 $\ri C$。此处结论针对凸包本身，而非仅其闭包。于是存在实际网格时间向量的有限凸组合精确实现目标矩。
+
+奇数 $q$ 的余弦向量至多有 $m^2$ 个分量，偶数 $q$ 因零模式增加 $m$ 项而至多有 $m^2+m$ 个。Carathéodory 定理\cite[定理 17.1]{rockafellar}给出式~(\ref{eq:bound})，也覆盖向量仿射相关的情形。求积直接针对满支撑概率律，不需加入密度或归一化坐标。去除零权重并合并重复点即可。结论是有限多个读出时间上的精确随机化，并不保证等待时间短或抵抗计时误差。
+
+\section{适用范围与可复现性}
+分类仅针对固定、均匀、无权路径哈密顿量和局域格点初态，不涉及瞬时均匀混合、完美态转移、热化、混合时间界、其他图或非均匀链。共用英文数学补充材料是证明的组成部分，保留短关系、正性论证和精确有限算术数据。早期全局 Haar 下限和条件计时噪声陈述不属于现有定理集。
+
+冻结的 Lean 4.36.0 形式化在 \texttt{PathUAM.Classification} 命名空间中证明了无约束分类、网格充分性和网格分类。历史生产认证记录：1209 个模块全部通过，9957 项模块审计目标及 9984 项聚合根审计目标全部通过。三项最终声明的独立陈述比对与许可公理检查已通过，但后续 paranoid kernel 运行中断（退出码 143）；完整增强独立内核重验与第三方从干净项目源码重放均未完成。补充材料 S6 区分冻结生产网格声明与更窄的独立网格充分性规格，并详细说明验收边界。
+
+\section{代码可获得性与 AI 协助}
+随附的 CP514 源码包保留精确冻结源码、固定依赖清单、历史账本、定理映射、许可证说明和复现脚本。配置使用固定 Mathlib 依赖缓存；从新项目源码运行不等于从源码重编全部依赖。静态审查已对照保留证据核对源码包和生产账本的字节一致性。本版本随附未变更的 CP514 压缩包、SHA-256、完整数学补充材料和复现指南，实际发布状态以交付清单为准。不主张同行评审或完整独立重放已经完成。
+
+本研究使用 AI 工具协助数学探索、Lean 形式化、文献研读及稿件撰写和编辑。实际核验成果及其边界在上文与补充材料中分别报告。
+
+\begin{thebibliography}{99}
+\bibitem{christandl} M. Christandl, N. Datta, A. Ekert, and A. J. Landahl, Perfect State Transfer in Quantum Spin Networks, Phys. Rev. Lett. \textbf{92}, 187902 (2004), \href{https://doi.org/10.1103/PhysRevLett.92.187902}{doi:10.1103/PhysRevLett.92.187902}.
+\bibitem{numbertheoretic} C. Godsil, S. Kirkland, S. Severini, and J. Smith, Number-Theoretic Nature of Communication in Quantum Spin Systems, Phys. Rev. Lett. \textbf{109}, 050502 (2012), \href{https://doi.org/10.1103/PhysRevLett.109.050502}{doi:10.1103/PhysRevLett.109.050502}.
+\bibitem{godsil} C. Godsil, Average Mixing of Continuous Quantum Walks, J. Combin. Theory Ser. A \textbf{120}, 1649--1662 (2013), \href{https://doi.org/10.1016/j.jcta.2013.05.006}{doi:10.1016/j.jcta.2013.05.006}.
+\bibitem{baptista} P. Baptista, G. Coutinho, and V. Marques, Unexpected Averages of Mixing Matrices, Quantum Inf. Process. \textbf{23}, 272 (2024), \href{https://doi.org/10.1007/s11128-024-04480-0}{doi:10.1007/s11128-024-04480-0}.
+\bibitem{kang} M. Kang, Arithmetic of Bohr Frequencies Governs Uniform Mixing in Randomly Timed Quantum Spin Chains, \href{https://arxiv.org/abs/2609.14463v1}{arXiv:2609.14463v1} (September 13, 2026).
+\bibitem{viren} S. Viren, Uniform Average Mixing on Paths: Computer-Assisted Certificates and Classification up to 63 Vertices, \href{https://arxiv.org/abs/2612.12347v2}{arXiv:2612.12347v2} (December 10, 2026; v1 December 8, 2026).
+\bibitem{kangP11} M. Kang, An Exact Obstruction to Uniform Average Mixing on $P_{11}$, \href{https://arxiv.org/abs/2607.25490v1}{arXiv:2607.25490v1} (July 28, 2026).
+\bibitem{cj} J. H. Conway and A. J. Jones, Trigonometric diophantine equations (On vanishing sums of roots of unity), Acta Arith. \textbf{30}, 229--240 (1976), \href{https://doi.org/10.4064/aa-30-3-229-240}{doi:10.4064/aa-30-3-229-240}.
+\bibitem{lenstra} H. W. Lenstra, Jr., Vanishing sums of roots of unity, in \emph{Proceedings Bicentennial Congress Wiskundig Genootschap}, edited by P. C. Baayen, D. van Dulst, and J. Oosterhoff, Math. Centre Tracts 100/101 (Mathematisch Centrum, Amsterdam, 1979), pp. 249--268, Theorem 2.6, \href{https://pub.math.leidenuniv.nl/~lenstrahw/PUBLICATIONS/1979d/art.pdf}{author-hosted scan}.
+\bibitem{rockafellar} R. T. Rockafellar, \emph{Convex Analysis} (Princeton University Press, 1970), Theorems 6.3 and 17.1.
+\end{thebibliography}
+\end{document}
