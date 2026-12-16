@@ -1,0 +1,35 @@
+# CP521 第5轮实际时间网格证明审查闭合
+
+2026-12-16（北京时间）。读取 handoff/pathuam-latest 实际 head 9efab08029062a2bc7d5bce8c6cfcb42709ed55a（compare identical）、CP520 审查记录、主文、S1–S6完稿及 LATEST。CP514 ZIP 的 SHA256 bd4e7c29a4188344fd1ab21c2431b726f638cf04e55b3901b1ce80b2f959ad11 与冻结值吻合；ledger SHA256 0fbc1fddf13f66562b5afead6e4a57b5ea1ccd5f299a25c66cf085ba10c5a5a9 吻合。1209模块原字节SHA256与各模块生产账本全部匹配，status passed、exit0、audited=expected、rejected=[]；独立核对聚合根 PathUAM.lean SHA256 738dccf4326937c46a192046775ddd28fe3ae20dbcc5bd0b2832673cbb82c060 及 aggregate 9984/9984、exit0/无拒绝。只读原始源码、历史账本与稿件，未执行 Lean/TeX、原checker、CI或新认证；不扩题、不化简、不修改任何原始成果。
+
+## 1. S5.1: 真实相位概率
+
+- PathGridWeighted.weightedLaw=(Phase.law).withDensity(ofReal ρ)，weighted_probability 用∫ρ=1，weighted_open_pos 用严格正密度得Haar对加权律绝对连续，weighted_integral 精确连接密度矩。weighted_grid 直接对加权概率做正权求积，**不加入额外ρ或质量坐标**。
+- PathGridFullSupport.weighted_open_pos_dense 只要求非负连续密度且正值集稠密，任意非空开集交正值集是非空开集，由 Haar 开集正测度得到 full support；weighted_grid_full_support 调用同一精确网格定理。q3 root odd_uniform_grid_two 用实际单能量−1及Haar；q5/7专用端点 odd_uniform_grid_five_seven 取ρ=1+2Σ y_x C_x、2Σ|y_x|≤1。q7在恒等相位可为0，不能误写生产路线要求所有点严格正。dense_cosine_lt_one 实际用真实连续流在开集内选择时刻，小位移 s>0、0<|s f|<2π使非零频率余弦严格小于1；负的校正系数给严格下界，正值集稠密。根 q5 调该端点、q7按Part I通用分派也已证。
+- q4/6/8生产证书 SmallFourier.p4/p6/p8 的正性及p4_check/p6_check/p8_check 已被 grid_of_poly、even_grid_small 调用，历史稿引用Kang Haar混合是同目标的另一数学路线，不说两者逐字相同。q9是原独立 polynomial budget 经真实 trial_eq_free 运输而非稿件显式立方根混合；q33/39直接复用 CP520 已审正性证据。补文明确差别及归属。
+
+## 2. S5.2: 代数网格，无额外量词假设
+
+- Phase.orbit 实数流群、group 为其闭包、on_flow 给 χ_c(γ(t))=exp(it c·α)；annihilator 两向（非零频率选 t=π/f 反证，零频率由闭包连续性）。GridSpectrum.cosine_energy_algebraic 将原根和拟合到2cos并以代数整数闭性证 IsAlgebraic ℤ，odd_energy_algebraic/spectrum_value_algebraic 与偶组 even_energy_algebraic 覆盖实际能量。没有假设能量线性无关。
+- GridArithmetic.algebraic_freq 实际整数线性频率，period_no_alias 用非零2k及 Real.transcendental_pi；step_exp_eq_one_iff 对 Complex.exp_eq_one_iff 取得整数周期，乘积 δf=0 及 δ≠0 反推 f=0。该断言适用于所有整数谱向量，不仅有限目标标记。PathLindemannBasic 的真实回移证明提供 π 超越性（此前三份Mathlib回移的许可和冻结边界保持）。IsAlgebraic ℤ 等价于有非零整数多项式，δ实代数非零即可，t0无代数或符号要求。
+- 手稿原有消去子判据正确但简略。本轮补写与实际 Lean 对齐的中间链：Phase.haar_character / GridDensity.cyclic_character 比较 H 和闭循环子群 K 的归一 Haar 字符积分，频率0时1、非零时由左不变性乘非1消失；GridCharacters.monomial_zero/add/neg/single/separates/span_dense 由坐标分离、乘法闭合与共轭闭合经 Stone–Weierstrass；GridMeasure.integralMap 的连续性及 integral_eq_of_characters / measure_eq_of_characters 确保所有连续函数积分相等，从而 pushed_eq_haar。K闭补集若非空则 Phase.law 开集正测度，与推前律补集质量0矛盾，dense_zpow 得K=H。
+- GridOrbit.dense_grid_of_dense_zpow 调用 denseRange_zpow_iff_pow，并以 Phase.flow a t0 左乘满射与连续性连接自然数 j。英文补证：紧性得到收敛幂子列，取递增且间隔趋于无穷的子列，g^(n_{l+1}−n_l)→1；对固定r用其−r的非负幂近似 g^−r（周期情况也包含）。任意实 t0 的流点位于H，从而平移H仍H。δ<0只代表朝负实时间推进；j∈ℕ的非负不等同于所有实际时间非负，物理取t0≥0、δ>0。取绝对值一般不保留指定网格。全文未增加任何新的步长条件或等待时间估计。
+
+## 3. S5.3–S5.4: 相对内点到精确物理矩及支持界
+
+- 补原稿两处严谨性细节：C=conv B(H) 紧凸，先由分离证明均值∈C；仿射包零维情形直接成立。非退化相对边界的非恒定支撑泛函给≤最大值，连续和full support使某非空开集严格，积分矛盾。对于真实单侧网格图像凸包Q，Q⊆C；稠密性给B(H)⊆closure Q，故closure Q=C；Rockafellar相对内部定理得 y∈ri C=ri Q⊆Q。关键确保实际凸组合而非逼近极限。
+- 实际 PathFiniteReadout.finite_quadrature 未机械调用英文相对内部等式，而是在选定网格像b₀后考虑 W=span(B(grid)−b₀)，有限维W闭合且整个B(H)−b₀落入W。grid centered hull含0且仿射跨度全W，非空内部；full_span_mean 用 geometric_hahn_banach_open_point，弱分离延拓闭包与实际H，积分等式推出ae相等，以 μ.IsOpenPosMeasure 和连续性推出全部点相等，违反内部严格分离。平移回原空间时使用 Σw=1。这是包含退化仿射关系的等价直接证明，英文补入此实现差异。PathReadoutBounds.bounded_quadrature 在实际 range 内用 eq_pos_convex_span_of_mem_convexHull 选仿射独立点、finrank≤ambient，保留T=ℕ及同一权重；非负/正权与质量1，不需另行调整目标或近似。
+- OddMoments.Target m 的严格三角差与闭三角和（含双频）经 oddEquiv 对应 Fin m×Fin m，card=m²；EvenCorrection.Mark m 经 evenEquiv 对应 (Fin m×Fin m)⊕Fin m，card=m(m+1)，包含2个±异指标与双频、对零模单频。手算 odd q=2m+1,N=2m → floor(N²/4)=m²；even q=2m+2,N=2m+1 → floor(N²/4)=m(m+1)。根 supportBound 用自然除法、减一，q≥3排除截断陷阱。故 L≤D+1。压缩不假设字符线性无关；重复索引和零权只减少实际支持点数。至少一权非零由Σw=1。
+- GridPathReadout.cosine_grid/cosine_grid_full_support 用连续实部 character map，vector integral 的坐标投影精确给同一组 weights；odd_grid_moments/even_grid_moments 使用精确 card。odd_uniform_grid_of_moments 连接 OddSpectrum.gap_moments_of_odd_moments（实谱符号翻折、同指标零频/双频）；even_uniform_grid_of_moments 和 EvenSpectrum.gap_moments_of_positive_moments 检查正/零/负九种有序组合。同一 even physicalDensity 产品测度先在完整H匹配全部mark，再做一次网格求积，不是将两个独立网格拼接；跨sector矩保留。grid_of_gap_moments 用真实 Spectrum.mixing_expansion、target_uniform 和有限求和交换得到每个实际矩阵元；UniformGridMixing 定义量词显示k,j,w先于所有x,y，j∈ℕ,w∈ℝ≥0,Σ=1，N物理路径，Walk.of_finite_readout 的加权Dirac和严格Borel概率。
+- 分派：odd PartI m≥3 用 relationBall实际完备+已有 S2 budget 和q35专证（q25专证也存在但根走统一小尺度预算）；odd PartII b≥16通用、b≥4无额外11/13或q33、q39，b=0 q3,b=1 q9，b=2,3由h5/h7排除。even m=1,2,3实际q4/6/8；m≥4且3∤q走 CP520 的large/free/13组exception；每个 q_grid 检查双组完整与正性（沿用CP520逐项静态对账）。PathOddGridClassification、PathEvenDispatch、PathClassification 将 scope 闭合，非把已证明非网格版本直接冒充网格版本。
+
+## 4. S6: 三根声明、独立规格及真实验收边界
+
+- 逐读 PathWalk.adjacency/evolution/mixing/UniformAverageMixing，PathGridPathReadout.UniformGridMixing，PathOddClassification.Admissible，PathClassification.supportBound、grid_sufficient、grid_classification、uniform_average_mixing_iff。三根声明实际 q≥3；grid_sufficient 参数 h : Admissible q、t0 δ : ℝ、IsAlgebraic ℤ δ、δ≠0，无t0≥0或δ>0加强；grid_classification 双向，必要性由grid_implies_uniform与Necessity.necessary_arithmetic，充分由grid_sufficient。unrestricted iff 的正向选(0,1)代数网格，反向是实际必要性。原命题、定义、时间归一尺度、同一概率、所有站点、三类障碍均未弱化。三根名称同时存在模块3/3和聚合9984/9984 accepted_targets；根raw及独立bridge.log分别实际三行，只列 propext、Classical.choice、Quot.sound。未重跑 #print axioms。
+- CP496Spec 与 Challenge 的5个定义前缀逐字匹配，Challenge 与 CP496Solution 的三个 theorem header 经空白规范化3/3相同；CP496Solution只导入CP496Spec和已证明的 PathUAM.PathClassification；对project所有 Lean 文件检查没有 import Challenge。Challenge 的三个 sorry 是独立题面占位，不进入生产或Solution。CP494Statement.classification/ grid_classification 与两个根声明同scope，CP494Statement.manuscript_grid 独立规格额外要求t0≥0/δ>0，生产grid_sufficient更强。独立桥实际通过声明比较及许可公理门，但CP498 paranoid kernel exit143，未完成整体比较；CP493新环境、CP500完整paranoid以及第三方干净源码全重放未通过/完成的历史边界不改变。CP359的原8552模块与8579根目标投影在CP512已归档，通过并非本轮新执行。本文不声称独立比较成功。
+- 36个重点生产模块（135个原审计目标）对账名单：PhaseHaar,FiniteReadout,TimeReadout,ReadoutBounds,GridSpectrum,GridArithmetic,GridCharacters,GridMeasure,GridOrbit,GridDensity,GridWeighted,GridFullSupport,GridPathReadout,GridOddTransport,GridEvenTransport,EvenSpectrumGridBridge,GridOddCertificates,GridSmallOdd,GridPartI,GridPartII,OddGridClassification,SmallEvenFourier,SmallEvenReadout,GridFiniteEven,GridFiniteEvenCases0/1/2/3Early/3Late,GridFiniteEvenDispatch,EvenDispatch,Walk,Classification,LindemannBasic,OddReadout,SpectrumReadout（实际文件前缀Path，后两含Z）。全历史135目标通过，源码哈希匹配。没有新认证任何目标，也不声称私有依赖逐行重验。
+- 修订新主文只改网格论证的实际 Haar/字符与相对内部表达、无额外密度坐标、审查状态；S5从一段式扩充成四个小节，S6改为3根声明/独立规格表及统一准确边界，消除仍称“第4轮未完”、“剩余5轮”的陈旧状态。S1–S4数学正文逐字保留；CP520旧62行Markdown表格逐行保留；8条补充参考文献逐字保留，主文9个bibitem/9个label无未定义cite/ref。未编译TeX，未生成新PDF，未正式发布；不视为终审。
+
+## 5. 进度与下一步
+
+第5轮实际网格数学正文及关键生产根证据链完成，七轮5/7。生产1209/1209、9957/9957、9984/9984保持。第6轮CP522：复现与许可/隐私/真实验收边界，核查CP514候选包的文件清单、固定Lean/Mathlib manifest、脚本命令/依赖、三份历史配套包、独立比较日志与合法授权；禁止重编和重新执行认证，不改变证据，检查后提出可独立复现的交付说明及剩余实际未验收事项；第7轮英文PRL/PRX风格终稿、引文、排版与投递前核查。作者身份待确认，不自动公开正式release。
