@@ -1,3 +1,13 @@
+# CP523（2026-12-16）第7轮终稿与联合交付审查完成
+
+当前稿件：paper/cp523/main.tex、paper/cp523/supplement.md；审阅版PDF：paper/cp523/PathUAM-CP523-main-review.pdf（4页）、paper/cp523/PathUAM-CP523-supplement-review.pdf（25页）；复现及交付说明 paper/cp523/REPRODUCIBILITY.md、paper/cp523/DELIVERY.md；详细审查 handoff/CP523-review-7.zh-CN.md。
+
+七轮内部审查 7/7，完成论文、完整补充证明及固定 CP514 源码联合交付候选。实际本地 XeLaTeX 审阅版排版通过，无原生 REVTeX 类文件，正式期刊排版/投稿检查仍待定。联合 ZIP SHA-256 9c8a5fa059425235f459bb52e3440b99003bec3204efb7549c61b33835972ec5，内嵌CP514原始ZIP字节完全一致；未公开发布联合或源码包。全部1209原始模块及实际认证证据冻结，未重编、不扩题、不化简。独立增强内核和第三方完整重放仍未完成。
+
+下一步 CP524 交付核定（署名、目标期刊、正式原生排版及发行方式需用户确认）。如未获授权，不发布、不投稿、不扩大研究范围。
+
+---
+
 # CP522（2026-12-16）第6轮独立复现及验收规范审查完成
 
 当前稿件：paper/cp522/main.tex、paper/cp522/supplement.md；复现交付说明 paper/cp522/REPRODUCIBILITY.md；审查记录 handoff/CP522-review-6.zh-CN.md。
