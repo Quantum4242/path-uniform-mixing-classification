@@ -1,3 +1,9 @@
+# CP525（2026-12-16）正式公开交付
+
+GitHub Research Release **[v1.0.1](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)** 已实际标记 Latest；公开默认分支设为 publication，最终提交 730bce1ed9f956f91860252f8688d88b5f811d99，仅公开论文、源码包、复现规范及双语首页。五项命名 GitHub Release 附件的服务端 SHA-256 与 CP524/CP514 原件逐一吻合。联合包 SHA-256 d29b1a76e9b47360a93c6fc4b712e92ba0cbb18aa2ff1b65cf3d6733e30bd07b。GitHub 标签 UI 将自动 Source code 归档绑定旧 main 提交 8a4655f，故发行页明确提醒使用已校验的命名附件及固定出版提交，不声称自动归档正确。此前 v1.0.0 标签保留，不删除记录。所有旧分支原样保留，未重编、未扩题、未化简。1209/1209 生产、9957/9957 模块及 9984/9984 根审计目标冻结；独立增强内核、第三方全重放未完成。本研究未投稿、未经同行评审。默认克隆和 Pull Request 基准现为 publication；后续研究必须显式指定旧研究分支。
+
+---
+
 # CP524（2026-12-16）中英文论文与冻结源码联合研究版本
 
 七轮内部审查 7/7（100%）；原始生产 1209/1209、9957/9957、9984/9984。中英文主文、共用完整数学补充证明、原样 CP514 源码及复现说明已形成联合研究版。详见 [CP524 交付记录](CP524-bilingual-delivery.zh-CN.md)。[完整 ZIP](../paper/cp524/PathUAM-CP524-bilingual-research-release.zip)，[英文](../paper/cp524/PathUAM-CP524-main-en.pdf)，[中文](../paper/cp524/PathUAM-CP524-main-zh.pdf)，[补充证明](../paper/cp524/PathUAM-CP524-supplement.pdf)。原始代码和认证证据完全冻结；未重编、不扩题、不化简；增强独立内核及第三方全重放未完成。未增加个人身份信息。独立 GitHub Release 对象状态须根据实际发行记录另查，无期刊投稿。
