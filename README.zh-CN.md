@@ -11,8 +11,8 @@
 | 英文论文 | [PDF（4 页）](publication/PathUAM-CP524-main-en.pdf) |
 | 中文论文 | [PDF（6 页）](publication/PathUAM-CP524-main-zh.pdf) |
 | 完整数学补充证明 | [PDF（25 页）](publication/PathUAM-CP524-supplement.pdf) · [文本](publication/supplement.md) |
-| 冻结 Lean 4 源码及复现脚本 | [源码 ZIP](publication/code/PathUAM-CP514-source-release-candidate.zip) |
-| 论文与代码完整联合包 | [下载 ZIP](publication/PathUAM-CP524-bilingual-research-release.zip) |
+| 冻结 Lean 4 源码及复现脚本 | [源码 ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP514-source-release-candidate.zip) |
+| 论文与代码完整联合包 | [下载 ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP524-bilingual-research-release.zip) |
 | 复现规范和完整性校验 | [说明](publication/REPRODUCIBILITY.md) · [SHA-256 清单](publication/SHA256SUMS) |
 
 ## 核心结果

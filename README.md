@@ -11,8 +11,8 @@
 | English paper | [PDF (4 pages)](publication/PathUAM-CP524-main-en.pdf) |
 | Chinese paper | [PDF (6 pages)](publication/PathUAM-CP524-main-zh.pdf) |
 | Full mathematical supplement | [PDF (25 pages)](publication/PathUAM-CP524-supplement.pdf) · [Text](publication/supplement.md) |
-| Frozen Lean 4 source and scripts | [Source ZIP](publication/code/PathUAM-CP514-source-release-candidate.zip) |
-| Complete research package | [Download ZIP](publication/PathUAM-CP524-bilingual-research-release.zip) |
+| Frozen Lean 4 source and scripts | [Source ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP514-source-release-candidate.zip) |
+| Complete research package | [Download ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP524-bilingual-research-release.zip) |
 | Reproducibility and integrity | [Guide](publication/REPRODUCIBILITY.md) · [SHA-256 manifest](publication/SHA256SUMS) |
 
 ## Result
