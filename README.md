@@ -1,22 +1,22 @@
 # Arithmetic Classification of Uniform Average Mixing on Open Quantum Spin Chains
 
-**PathUAM · CP527 refined figure edition · 18 December 2026**
+**PathUAM · CP528 revised manuscript · 18 December 2026**
 
-[中文说明](README.zh-CN.md) · [Current illustrated manuscript](publication/PathUAM-CP527-main-en.pdf) · [v1.0.1 release snapshot](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
+[中文说明](README.zh-CN.md) · [Current manuscript](publication/PathUAM-CP528-main-en.pdf) · [v1.0.1 release snapshot](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
 
 ## Read and reproduce
 
 | Publication | File |
 |---|---|
-| English paper | [PDF (5 pages, illustrated)](publication/PathUAM-CP527-main-en.pdf) |
-| Chinese paper | [PDF (7 pages, illustrated)](publication/PathUAM-CP527-main-zh.pdf) |
+| English paper | [PDF (5 pages, illustrated)](publication/PathUAM-CP528-main-en.pdf) |
+| Chinese paper | [PDF (7 pages, illustrated)](publication/PathUAM-CP528-main-zh.pdf) |
 | Full mathematical supplement | [PDF (25 pages)](publication/PathUAM-CP524-supplement.pdf) · [Text](publication/supplement.md) |
 | Frozen Lean 4 source and scripts | [Source ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP514-source-release-candidate.zip) |
-| Complete research package | [Download ZIP](publication/PathUAM-CP527-bilingual-research-release.zip?raw=true) |
+| Complete research package | [Download ZIP](publication/PathUAM-CP528-bilingual-research-release.zip?raw=true) |
 | Figure sources | [Vector PDFs and plotting script](publication/figures) |
 | Reproducibility and integrity | [Guide](publication/REPRODUCIBILITY.md) · [SHA-256 manifest](publication/SHA256SUMS) |
 
-Three original figures illustrate the exact three-site protocol, the complete arithmetic period, and the positive certificate margins and grid-existence argument. The CP527 manuscript refines the three original figures with publication-oriented vector design, accessible marker shapes and consistent typography; it supersedes the CP526 and CP524 manuscripts on this page; the tagged v1.0.1 snapshot and frozen proof/code remain unchanged.
+Three original figures illustrate the exact three-site protocol, the complete arithmetic period, and the positive certificate margins and grid-existence argument. CP528 revises the scientific narrative, attribution, proof exposition and physical interpretation of both manuscripts, retaining the refined vector figures of CP527. The AI assistance statement explicitly names OpenAI GPT-6.2. The tagged v1.0.1 snapshot and frozen proof/code remain unchanged.
 
 ## Result
 
