@@ -1,22 +1,22 @@
 # 开放量子自旋链上均匀平均混合的算术分类
 
-**PathUAM · CP526 图件修订版 · 2026 年 12 月 16 日**
+**PathUAM · CP527 学术图件精修版 · 2026 年 12 月 18 日**
 
-[English](README.md) · [当前图件修订论文](publication/PathUAM-CP526-main-zh.pdf) · [v1.0.1 发行快照](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
+[English](README.md) · [当前图件修订论文](publication/PathUAM-CP527-main-zh.pdf) · [v1.0.1 发行快照](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
 
 ## 论文与复现资料
 
 | 内容 | 文件 |
 |---|---|
-| 英文论文 | [PDF（5 页，含图）](publication/PathUAM-CP526-main-en.pdf) |
-| 中文论文 | [PDF（7 页，含图）](publication/PathUAM-CP526-main-zh.pdf) |
+| 英文论文 | [PDF（5 页，含图）](publication/PathUAM-CP527-main-en.pdf) |
+| 中文论文 | [PDF（7 页，含图）](publication/PathUAM-CP527-main-zh.pdf) |
 | 完整数学补充证明 | [PDF（25 页）](publication/PathUAM-CP524-supplement.pdf) · [文本](publication/supplement.md) |
 | 冻结 Lean 4 源码及复现脚本 | [源码 ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP514-source-release-candidate.zip) |
-| 论文与代码完整联合包 | [下载 ZIP](publication/PathUAM-CP526-bilingual-research-release.zip?raw=true) |
+| 论文与代码完整联合包 | [下载 ZIP](publication/PathUAM-CP527-bilingual-research-release.zip?raw=true) |
 | 图件源码 | [矢量图及绘图脚本](publication/figures) |
 | 复现规范和完整性校验 | [说明](publication/REPRODUCIBILITY.md) · [SHA-256 清单](publication/SHA256SUMS) |
 
-三张原创图件分别解释三格点精确读出、完整算术分类周期、正性证书裕量及网格存在性证明。CP526 图件修订稿为本首页最新论文；v1.0.1 发行快照及冻结证明、代码保持不变。
+三张原创图件分别解释三格点精确读出、完整算术分类周期、正性证书裕量及网格存在性证明。CP527 对三张原创图件进行统一矢量排版、色彩及无障碍形状编码精修，为本首页最新论文；v1.0.1 发行快照及冻结证明、代码保持不变。
 
 ## 核心结果
 
