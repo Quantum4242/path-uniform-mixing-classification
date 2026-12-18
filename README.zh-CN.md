@@ -1,22 +1,24 @@
 # 开放量子自旋链上均匀平均混合的算术分类
 
-**PathUAM · CP528 论文叙事修订版 · 2026 年 12 月 18 日**
+**PathUAM · CP529 文献更新与完整预印本 · 2026 年 12 月 18 日**
 
-[English](README.md) · [当前最新版论文](publication/PathUAM-CP528-main-zh.pdf) · [v1.0.1 发行快照](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
+[English](README.md) · [完整投稿预印本](publication/PathUAM-CP529-AI-Track-preprint.pdf) · [v1.0.1 发行快照](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
 
 ## 论文与复现资料
 
 | 内容 | 文件 |
 |---|---|
-| 英文论文 | [PDF（5 页，含图）](publication/PathUAM-CP528-main-en.pdf) |
-| 中文论文 | [PDF（7 页，含图）](publication/PathUAM-CP528-main-zh.pdf) |
+| AI Track 投稿版（主文与完整证明） | [PDF（31 页）](publication/PathUAM-CP529-AI-Track-preprint.pdf) |
+| 英文论文 | [PDF（6 页，含图）](publication/PathUAM-CP529-main-en.pdf) |
+| 中文论文 | [PDF（8 页，含图）](publication/PathUAM-CP529-main-zh.pdf) |
 | 完整数学补充证明 | [PDF（25 页）](publication/PathUAM-CP524-supplement.pdf) · [文本](publication/supplement.md) |
 | 冻结 Lean 4 源码及复现脚本 | [源码 ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP514-source-release-candidate.zip) |
-| 论文与代码完整联合包 | [下载 ZIP](publication/PathUAM-CP528-bilingual-research-release.zip?raw=true) |
+| 论文与代码完整联合包 | [下载 ZIP](publication/PathUAM-CP529-bilingual-research-release.zip?raw=true) |
+| 投稿元数据 | [AI Track 准备](publication/AI-TRACK-SUBMISSION.md) |
 | 图件源码 | [矢量图及绘图脚本](publication/figures) |
 | 复现规范和完整性校验 | [说明](publication/REPRODUCIBILITY.md) · [SHA-256 清单](publication/SHA256SUMS) |
 
-三张原创图件分别解释三格点精确读出、完整算术分类周期、正性证书裕量及网格存在性证明。CP528 修订中英文论文的科学叙事、原创贡献定位、证明衔接与物理解释，保留 CP527 精修矢量图件，并在 AI 协助声明中明确列入 OpenAI GPT-6.2；v1.0.1 发行快照及冻结证明、代码保持不变。
+三张原创图件分别解释三格点精确读出、完整算术分类周期、正性证书裕量及网格存在性证明。CP529 补充截至 12 月 18 日的同期研究与 11 月 27 日候选稿的公开时间线，将英文主文与完整数学补充证明合为单一投稿 PDF。保留 OpenAI GPT-6.2 声明及精修矢量图，v1.0.1 发行快照与冻结证明、代码保持不变；不声称已向外部预印本平台投稿。
 
 ## 核心结果
 
@@ -26,7 +28,7 @@ $$15\nmid q,\qquad 21\nmid q,\qquad (6\nmid q\ \text{或}\ q=6).$$
 
 对每个允许链长、任意实数起点与非零实代数步长（归一化时间），在指定单侧网格上可精确实现该平均，支持点数不超过 $\lfloor N^2/4\rfloor+1$。
 
-本文新增贡献为任意允许链长下的统一正向证明及指定网格存在性定理。已有谱障碍归属 Kang，同期有限精确证书归属 Viren；不对重叠成果主张优先权。
+本文新增贡献为任意允许链长下的统一正向证明及指定网格存在性定理。已有谱障碍归属 Kang，有限精确证书归属 Viren，并补引 soorig、vinnor、Kuprel 等同期重叠工作；不对重叠成果主张优先权。
 
 ## 实际验收边界
 

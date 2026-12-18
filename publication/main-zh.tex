@@ -1,5 +1,5 @@
 % SPDX-License-Identifier: CC-BY-4.0
-% CP528 narrative-revised Chinese companion to the English manuscript; common mathematical supplement.
+% CP529 literature-updated Chinese companion to the English manuscript; common mathematical supplement.
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=23mm]{geometry}
 \usepackage{fontspec}
@@ -39,7 +39,7 @@
 \begin{center}\LARGE\bfseries 开放量子自旋链上均匀平均混合的算术分类\end{center}\vspace{0.35em}
 \renewcommand{\abstractname}{摘要}
 \begin{abstract}
-能否仅通过读出时间随机化，使固定均匀量子链的输出格点概率精确均匀？对于含 $N=q-1\ge2$ 个格点的开放自旋链单激发子空间，我们证明存在对所有初始格点同时实现精确均匀平均混合的共同时间概率律，当且仅当 $q$ 既不被 $15$ 也不被 $21$ 整除，且不是大于 $6$ 的 $6$ 的倍数。新增的充分性证明通过控制分圆谱关系引起的傅里叶矩校正，构造满支撑相位概率律。对每个允许的 $q$，任意实数 $t_0$ 及非零实代数数 $\delta$ 所定义的归一化时间网格 $t_0+\delta\mathbb Z_{\ge0}$ 上均可精确实现均匀性，支持点数不超过 $\lfloor N^2/4\rfloor+1$。随文附完整数学补充证明及 Lean 形式化成果。
+能否仅通过读出时间随机化，使固定均匀量子链的输出格点概率精确均匀？对于含 $N=q-1\ge2$ 个格点的开放自旋链单激发子空间，我们证明存在对所有初始格点同时实现精确均匀平均混合的共同时间概率律，当且仅当 $q$ 既不被 $15$ 也不被 $21$ 整除，且不是大于 $6$ 的 $6$ 的倍数。本文的充分性证明通过控制分圆谱关系引起的傅里叶矩校正，构造满支撑相位概率律。对每个允许的 $q$，任意实数 $t_0$ 及非零实代数数 $\delta$ 所定义的归一化时间网格 $t_0+\delta\mathbb Z_{\ge0}$ 上均可精确实现均匀性，支持点数不超过 $\lfloor N^2/4\rfloor+1$。随文附完整数学补充证明及 Lean 形式化成果。
 \end{abstract}
 
 \section{以读出时间为控制变量}
@@ -98,7 +98,9 @@
 \end{figure}
 
 
-不可能方向属于 Kang 的定理 S18\cite{kang}。本文的第一项贡献是证明所有允许模数的充分性，结合 Kang 的障碍定理，建立 Viren 猜想 1.5 的陈述\cite{viren}。第二项贡献是在每个预设代数步长网格上的精确可实现性。Kang 已经使用相对内部与 Carathéodory 定理为其正向族构造有限时间概率律，Viren 的有理时间证书也已在所认证的有限情形中达到上述支持数上界。本文的区别在于全尺度正性证明与网格的全称量化，而非有限支持或凸几何方法本身。不对重叠成果主张优先权。
+不可能方向属于 Kang 的定理 S18\cite{kang}。本研究路线已于 2026 年 11 月 27 日以候选证明公开\cite{pathuamEarly}，当时尚未完成全尺度 Lean 认证。同期工作又给出了奇素数幂、$5p$ 及 $2^a p^k$ 等正向族的证明主张\cite{omega,patel,gadagkar}。12 月 13 日，soorig 公布了有限时间律形式的全尺度 Lean 分类\cite{soorig}；15 日，vinnor 公布含精确 Python 核查的 Borel 概率律分类证明\cite{vinnor}；16 日，Kuprel 公布 Borel 概率律分类及正时间有限支持上界的 Lean 证明\cite{kuprel}。这些同期成果与本文存在实质重叠。例如，vinnor 的奇数分支试探多项式与本文式~(\ref{eq:oddF}) 仅相差整体常数因子，后者已经出现在早期候选稿中。
+
+本文给出早期候选路线的完整三分支正性证明及其形式化，并证明每个允许链长在任意实数起点、非零实代数步长的预设单侧网格上精确实现均匀平均混合。Kang 已使用相对内部与 Carathéodory 定理，Viren 的有限证书已达到上述支持数上界。本文着重给出显式正性裕量及指定网格的全称量化，而非声称有限支持、凸几何方法或无约束分类是本稿独有。对重叠成果不主张优先权；其他工作的完整独立核验不属于本文范围。
 
 证明分三步：首先通过谱约化确定所需干涉矩及其算术障碍；随后针对 $q$ 的奇偶性与是否被三整除，选取三种分圆谱关系模型，构造满支撑相位概率律，这是证明的主要工作；最后利用满支撑性质和预设单侧网格的算术稠密性，将相位空间构造转化为实际时间上的精确有限概率律。详细估计见补充材料。
 
@@ -211,11 +213,12 @@ $\alpha$ 的所有分量均为代数数。由于 $\pi$ 为超越数，对于非�
 共用英文数学补充材料是证明的组成部分，给出短关系、正性论证、网格过渡及精确有限算术数据。Lean 4.36.0 形式化在 \texttt{PathUAM.Classification} 命名空间中包含无约束分类、网格充分性和网格分类。留存的生产认证记录覆盖全部 1209 个模块、9957 项模块审计目标和 9984 项聚合根审计目标。三个端点的独立陈述比对及许可公理检查通过；增强独立内核重验中断，第三方从干净源码重放尚未完成。补充材料 S6 详细记录以上边界及各端点规格。
 
 \section{代码可获得性与 AI 协助}
-随附的不可变源码归档（CP514）、校验和、固定依赖清单、定理映射、认证记录与复现脚本均可从\href{https://github.com/Quantum4242/path-uniform-mixing-classification}{项目仓库}获得。配置使用固定 Mathlib 依赖缓存；从项目源码重建不等同于从源码重建全部依赖。复现指南与补充材料 S6 给出验证流程以及未完成的独立检查。
+随附的不可变源码归档（CP514）、校验和、固定依赖清单、定理映射、认证记录与复现脚本均可从\href{https://github.com/Quantum4242/path-uniform-mixing-classification}{项目仓库}获得。配置使用固定 Mathlib 依赖缓存；从项目源码重建不等同于从源码重建全部依赖。复现指南与补充材料 S6 给出验证流程以及未完成的独立检查。补充材料提及的历史 Python 算术核查程序另存于\href{https://github.com/Quantum4242/path-uniform-mixing-classification/tree/709df4e890f4ad234500c359839275c844611e27/verification}{早期固定版本}，未包含在 CP514 Lean 源码包中；本轮未重跑。
 
 本研究使用 AI 工具（包括 OpenAI GPT-6.2）协助数学探索、Lean 形式化、文献研读及稿件撰写和编辑。实际核验成果及其边界在上文与补充材料中分别报告。
 
-\begingroup\small\begin{thebibliography}{99}
+\clearpage
+\begingroup\small\begin{thebibliography}{99}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
 \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
 \bibitem{christandl} M. Christandl, N. Datta, A. Ekert, and A. J. Landahl, Perfect State Transfer in Quantum Spin Networks, Phys. Rev. Lett. \textbf{92}, 187902 (2004), \href{https://doi.org/10.1103/PhysRevLett.92.187902}{doi:10.1103/PhysRevLett.92.187902}.
 \bibitem{numbertheoretic} C. Godsil, S. Kirkland, S. Severini, and J. Smith, Number-Theoretic Nature of Communication in Quantum Spin Systems, Phys. Rev. Lett. \textbf{109}, 050502 (2012), \href{https://doi.org/10.1103/PhysRevLett.109.050502}{doi:10.1103/PhysRevLett.109.050502}.
@@ -227,5 +230,13 @@ $\alpha$ 的所有分量均为代数数。由于 $\pi$ 为超越数，对于非�
 \bibitem{cj} J. H. Conway and A. J. Jones, Trigonometric diophantine equations (On vanishing sums of roots of unity), Acta Arith. \textbf{30}, 229--240 (1976), \href{https://doi.org/10.4064/aa-30-3-229-240}{doi:10.4064/aa-30-3-229-240}.
 \bibitem{lenstra} H. W. Lenstra, Jr., Vanishing sums of roots of unity, in \emph{Proceedings Bicentennial Congress Wiskundig Genootschap}, edited by P. C. Baayen, D. van Dulst, and J. Oosterhoff, Math. Centre Tracts 100/101 (Mathematisch Centrum, Amsterdam, 1979), pp. 249--268, Theorem 2.6, \href{https://pub.math.leidenuniv.nl/~lenstrahw/PUBLICATIONS/1979d/art.pdf}{author-hosted scan}.
 \bibitem{rockafellar} R. T. Rockafellar, \emph{Convex Analysis} (Princeton University Press, 1970), Theorems 6.3 and 17.1.
+
+\bibitem{pathuamEarly} PathUAM (Quantum4242), Uniform Average Mixing on Path Graphs: An Arithmetic Classification via Positive Fourier Densities, candidate preprint, \href{https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v0.1.0}{v0.1.0 (November 27, 2026)}.
+\bibitem{omega} The Omega Institute, TrureTuring formalization of odd prime powers and modulus $5p$, \href{https://github.com/the-omega-institute/trureturing/pull/42974}{PR 42974}, \href{https://github.com/the-omega-institute/trureturing/pull/42965}{PR 42965}, \href{https://github.com/the-omega-institute/trureturing/pull/43092}{PR 43092} (December 10--11, 2026).
+\bibitem{patel} Z. Patel, Random Observation Times on Paths: A Sharp Cutoff for Eight Sites and Two Infinite Families, \href{https://gist.github.com/Kapersky1337/3aba4c2ba1fc4db5b814948f3ef3e1a6}{working notes (December 13, 2026)}.
+\bibitem{gadagkar} R. Gadagkar, Uniform Average Mixing on Paths $P_{p^k-1}$ for All Odd Prime Powers $p^k$, \href{https://aixiv.online/abs/2612.04399}{aiXiv:2612.04399v1} (December 13, 2026).
+\bibitem{soorig} soorig, 1D-spin-chain-UAM, \href{https://github.com/soorig/1D-spin-chain-UAM/tree/5996a844fb207981c9efb83c482afe2c0ba84558}{Lean formalization at 5996a84} (December 13, 2026).
+\bibitem{vinnor} vinnor, Uniform Average Mixing on Every Path Without a Parity Collision, \href{https://github.com/vinnor/proof-ledger/tree/94894520c8ed730a7835c3fcbb80156ca3f3e9d1/conjectures/viren-path-mixing-1-5}{written proof at 9489452} (December 15, 2026).
+\bibitem{kuprel} B. Kuprel, Uniform Average Mixing on Paths and Parity Collisions, \href{https://github.com/Kuprel/oqm-60/tree/df9d5d993db363c83a0f813be2e1c654da42c686}{Lean project at df9d5d9}, \href{https://github.com/jpbruneton/open_quantum_problems/issues/147}{A60 contribution} (December 16, 2026).
 \end{thebibliography}\endgroup
 \end{document}

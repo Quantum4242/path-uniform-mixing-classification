@@ -1,22 +1,24 @@
 # Arithmetic Classification of Uniform Average Mixing on Open Quantum Spin Chains
 
-**PathUAM · CP528 revised manuscript · 18 December 2026**
+**PathUAM · CP529 literature-updated manuscript and integrated preprint · 18 December 2026**
 
-[中文说明](README.zh-CN.md) · [Current manuscript](publication/PathUAM-CP528-main-en.pdf) · [v1.0.1 release snapshot](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
+[中文说明](README.zh-CN.md) · [Complete preprint](publication/PathUAM-CP529-AI-Track-preprint.pdf) · [v1.0.1 release snapshot](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/tag/v1.0.1)
 
 ## Read and reproduce
 
 | Publication | File |
 |---|---|
-| English paper | [PDF (5 pages, illustrated)](publication/PathUAM-CP528-main-en.pdf) |
-| Chinese paper | [PDF (7 pages, illustrated)](publication/PathUAM-CP528-main-zh.pdf) |
+| AI Track preprint (main + proof) | [PDF (31 pages)](publication/PathUAM-CP529-AI-Track-preprint.pdf) |
+| English paper | [PDF (6 pages, illustrated)](publication/PathUAM-CP529-main-en.pdf) |
+| Chinese paper | [PDF (8 pages, illustrated)](publication/PathUAM-CP529-main-zh.pdf) |
 | Full mathematical supplement | [PDF (25 pages)](publication/PathUAM-CP524-supplement.pdf) · [Text](publication/supplement.md) |
 | Frozen Lean 4 source and scripts | [Source ZIP](https://github.com/Quantum4242/path-uniform-mixing-classification/releases/download/v1.0.1/PathUAM-CP514-source-release-candidate.zip) |
-| Complete research package | [Download ZIP](publication/PathUAM-CP528-bilingual-research-release.zip?raw=true) |
+| Complete research package | [Download ZIP](publication/PathUAM-CP529-bilingual-research-release.zip?raw=true) |
+| Submission metadata | [AI Track preparation](publication/AI-TRACK-SUBMISSION.md) |
 | Figure sources | [Vector PDFs and plotting script](publication/figures) |
 | Reproducibility and integrity | [Guide](publication/REPRODUCIBILITY.md) · [SHA-256 manifest](publication/SHA256SUMS) |
 
-Three original figures illustrate the exact three-site protocol, the complete arithmetic period, and the positive certificate margins and grid-existence argument. CP528 revises the scientific narrative, attribution, proof exposition and physical interpretation of both manuscripts, retaining the refined vector figures of CP527. The AI assistance statement explicitly names OpenAI GPT-6.2. The tagged v1.0.1 snapshot and frozen proof/code remain unchanged.
+Three original figures illustrate the exact three-site protocol, the complete arithmetic period, and the positive certificate margins and grid-existence argument. CP529 updates the related work through December 18, including contemporaneous full classification claims and the early November 27 candidate preprint, and integrates the full mathematical supplement into a single submission-ready PDF. The AI assistance statement explicitly names OpenAI GPT-6.2. The tagged v1.0.1 snapshot and frozen proof/code remain unchanged. No external preprint submission is claimed.
 
 ## Result
 
@@ -26,7 +28,7 @@ $$15\nmid q,\qquad 21\nmid q,\qquad (6\nmid q\ \text{or}\ q=6).$$
 
 The same distribution must work for all initial sites. For every admissible length, every real origin, and every nonzero real algebraic step in normalized time, an exactly uniform average can be realized on the prescribed one-sided time grid, with support at most $\lfloor N^2/4\rfloor+1$.
 
-The main contribution is the all-length sufficiency proof using positive Fourier densities and exact short-relation bounds on cyclotomic phase groups, together with the prescribed-grid existence theorem. The paper credits the known spectral obstructions of Kang and the finite exact certificates of Viren. No priority claim is made for overlapping results.
+The main contribution is the all-length sufficiency proof using positive Fourier densities and exact short-relation bounds on cyclotomic phase groups, together with the prescribed-grid existence theorem. The paper credits Kang's spectral obstructions, Viren's finite certificates, and later overlapping results by soorig, vinnor, Kuprel and other contemporaneous authors. No priority claim is made for overlapping results.
 
 ## Verification status
 
